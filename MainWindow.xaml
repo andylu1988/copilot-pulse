@@ -1,8 +1,12 @@
 <Window x:Class="CopilotPulse.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:CopilotPulse" Title="Copilot Pulse" Foreground="{DynamicResource SkinText}" Width="408" SizeToContent="Height" WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True" Background="Transparent" FontFamily="{DynamicResource SkinFont}" UseLayoutRounding="True" ShowInTaskbar="False">
   <Grid x:Name="DesktopRoot">
   <ScrollViewer x:Name="FullView" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-  <Border x:Name="Surface" MouseLeftButtonDown="DragHeader" Margin="10" CornerRadius="24" BorderThickness="1" BorderBrush="{DynamicResource SkinEdge}" Padding="0">
+  <Grid>
+  <Border x:Name="SurfaceShadow" Margin="10" CornerRadius="24" Background="#FF060D14" IsHitTestVisible="False">
+    <Border.CacheMode><BitmapCache/></Border.CacheMode>
     <Border.Effect><DropShadowEffect BlurRadius="18" ShadowDepth="3" Opacity="0.4"/></Border.Effect>
+  </Border>
+  <Border x:Name="Surface" MouseLeftButtonDown="DragHeader" Margin="10" CornerRadius="24" BorderThickness="1" BorderBrush="{DynamicResource SkinEdge}" Padding="0">
     <Border x:Name="PhotoShade" CornerRadius="23" Padding="0">
     <Grid>
     <Border x:Name="FullBackdrop" Background="{Binding Background, ElementName=Surface}" IsHitTestVisible="False" CornerRadius="{Binding CornerRadius, ElementName=PhotoShade}"><Border Background="{Binding Background, ElementName=PhotoShade}" CornerRadius="{Binding CornerRadius, ElementName=PhotoShade}"><local:Atmosphere x:Name="FullAtmosphere" SizeChanged="AtmosphereSizeChanged"/></Border></Border>
@@ -81,6 +85,7 @@
     </Grid>
   </Border>
   </Border>
+  </Grid>
   </ScrollViewer>
   <Grid x:Name="MiniHost" Margin="8" Height="114" Visibility="Collapsed" MouseLeftButtonDown="MiniMouseDown" MouseRightButtonUp="MiniContextMenu" MouseEnter="MiniEnter" MouseLeave="MiniLeave">
     <local:MoneyReadout x:Name="MiniDisplay" Tile="True" Height="96" VerticalAlignment="Top"/>

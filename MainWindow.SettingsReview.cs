@@ -31,7 +31,8 @@ public partial class MainWindow
             preferences.AnimationFps = fps; ApplySettings();
             Check("full and mini FPS " + fps, Math.Abs(FullAmount.AnimationIntervalMs - 1000.0 / fps) < .01 && Math.Abs(MiniDisplay.AnimationIntervalMs - 1000.0 / fps) < .01);
         }
-        Check("skin preview FPS", Math.Abs(skinWindow!.PreviewAnimationIntervalMs - 1000.0 / 60) < .01);
+        int previewFps = PlatformRuntime.EffectiveFps(60, true, settingsWindow!.IsActive, settingsWindow.WindowState == WindowState.Minimized);
+        Check("skin preview FPS", Math.Abs(skinWindow!.PreviewAnimationIntervalMs - 1000.0 / (previewFps > 0 ? previewFps : 60)) < .01);
         foreach (int seconds in SettingsPolicy.RefreshOptions)
         {
             Nodes<ComboBox>(settingsWindow!).ToArray()[1].SelectedIndex = Array.IndexOf(SettingsPolicy.RefreshOptions, seconds);

@@ -1,5 +1,12 @@
 # 变更记录 / Changelog
 
+## v1.15.1 · 2026-11-29
+
+修复 Windows ARM64 上 WebView2 频繁异常与缓存数据长期不刷新的问题：ARM64 默认保留嵌入式 WebView2，改用稳定的软件渲染、受控浏览器进程和空闲页挂起策略；登录入口不再因已有缓存被跳过，数据页恢复后可重新同步。同步优化矩阵皮肤资源加载、渲染缓存和托盘更新，降低空闲内存与重复界面工作。[发布说明 / Release notes](docs/RELEASE-v1.15.1.md)。
+
+Fixes ARM64 WebView2 crashes and stale cached-data refreshes. Embedded WebView2 remains enabled by default with stable software rendering, serialized navigation and low-memory idle parking; login opens even when cached data exists. Matrix assets, render caches and tray updates are also tightened to reduce idle memory. [Release notes](docs/RELEASE-v1.15.1.md).
+
+
 ## v1.15.0 · 2026-11-16
 
 原生 Windows ARM64 / x64 双架构安装包与在线更新自动切换原生 ARM64；`TieredPGO`、冻结渲染缓存、电源感知自适应帧率（最小化/失焦 `0 FPS`、电池与节电限帧）与后台 WebView2 低内存模式；一键左右贴边收纳（24 DIP 可交互裁剪边条、拖动保护、32 DIP 吸附、一键回中恢复）、可见用量增长脉冲与非计费预览、四种桌面显示预设、数据新鲜度状态外框、开机自启与分类设置整理。[完整介绍与截图](docs/RELEASE-v1.15.0.md) · [1.12.0 后全部更新](docs/UPDATES-SINCE-v1.12.0.md)。

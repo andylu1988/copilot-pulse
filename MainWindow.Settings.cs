@@ -17,7 +17,7 @@ public partial class MainWindow
     {
         if (settingsWindow != null) { settingsWindow.Show(); settingsWindow.Activate(); return; }
         settingsWindow = new SettingsWindow(preferences, ApplySettings, SkinEdited, BuildDesktopOptions) { Owner = this };
-        settingsWindow.Closed += (_, _) => settingsWindow = null;
+        settingsWindow.Closed += (_, _) => { settingsWindow = null; DisplayArt.TrimCaches(); };
         settingsWindow.Show();
     }
     private void ApplySettings()
@@ -90,7 +90,8 @@ internal sealed partial class SettingsWindow : Window
     private readonly Func<Window, string, UIElement>? desktopOptions;
     private bool building;
     private readonly Action appearanceChanged;
-    internal SkinPicker SkinEditor { get; private set; } = null!;
+    internal SkinPicker? SkinEditor { get; private set; }
+    private Grid? skinEditorHost;
     private StackPanel body = new();
     private TextBlock? zoneText, resetText;
     private TextBox? threshold;
@@ -118,7 +119,7 @@ internal sealed partial class SettingsWindow : Window
     }
     private void Build()
     {
-        building = true; BeginPages();
+        building = true; SkinEditor = null; skinEditorHost = null; BeginPages();
         Page("general", "常规", "General", "语言和采样频率", "Language and sampling interval");
         BuildStartupOption();
         Section("语言 / Language", "Language / 语言");
@@ -126,7 +127,7 @@ internal sealed partial class SettingsWindow : Window
         Section("数据刷新频率", "Data refresh interval");
         Choices(Array.ConvertAll(SettingsPolicy.RefreshOptions, n => UiText.T($"{n} 秒", $"{n} seconds")), Array.IndexOf(SettingsPolicy.RefreshOptions, preferences.RefreshSeconds), i => { preferences.RefreshSeconds = SettingsPolicy.RefreshOptions[i]; changed(); });
         Page("skins", "皮肤", "Skins", "选择皮肤、实时预览与特效调节", "Skin gallery, live preview and effects");
-        SkinEditor = new SkinPicker(preferences, () => { this.appearanceChanged(); ApplySkin(); }); body.Children.Add(SkinEditor);
+        skinEditorHost = new Grid(); body.Children.Add(skinEditorHost);
         Page("appearance", "外观", "Appearance", "皮肤动画与数字字体", "Skin animation and number font");
         Section("皮肤动画帧率", "Skin animation frame rate");
         Choices(Array.ConvertAll(SettingsPolicy.FpsOptions, n => $"{n} FPS"), Array.IndexOf(SettingsPolicy.FpsOptions, preferences.AnimationFps), i => { preferences.AnimationFps = SettingsPolicy.FpsOptions[i]; changed(); });
@@ -187,6 +188,13 @@ internal sealed partial class SettingsWindow : Window
         Link(UiText.T("使用文档", "User guide"), "https://github.com/andylu1988/copilot-pulse#readme");
         Link(UiText.T("EMU 项目", "EMU project"), "https://github.com/andylu_microsoft/copilot-pulse"); body.Children.Add(links);
         EndPages(); building = false;
+    }
+    private void EnsureSkinEditor()
+    {
+        if (SkinEditor != null || skinEditorHost == null) return;
+        DisplayArt.PrepareMatrix();
+        SkinEditor = new SkinPicker(preferences, () => { appearanceChanged(); ApplySkin(); });
+        skinEditorHost.Children.Add(SkinEditor);
     }
     private void CommitThreshold()
     {

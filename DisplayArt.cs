@@ -12,15 +12,52 @@ internal static partial class DisplayArt
     internal static readonly CultureInfo Us = CultureInfo.GetCultureInfo("en-US");
     private static readonly Dictionary<(string, byte), SolidColorBrush> brushCache = new();
     private static readonly Dictionary<(string, bool), Typeface> typefaceCache = new();
+    private static readonly Dictionary<(string, byte, bool, bool), LinearGradientBrush> beamCache = new();
+    private static readonly Dictionary<(string, byte, string, byte, double), LinearGradientBrush> gradientCache = new();
+    private static readonly Dictionary<(string, byte), RadialGradientBrush> radialCache = new();
+    private static byte Alpha(double alpha) => (byte)Math.Round(Math.Clamp(alpha, 0, 1) * 255);
     internal static SolidColorBrush Brush(string hex, double alpha = 1)
     {
-        byte a = (byte)Math.Round(Math.Clamp(alpha, 0, 1) * 255);
+        byte a = Alpha(alpha);
         if (brushCache.TryGetValue((hex, a), out var cached)) return cached;
         if (brushCache.Count >= 512) brushCache.Clear();
         var c = (Color)ColorConverter.ConvertFromString(hex);
         c.A = (byte)Math.Round(c.A * (a / 255.0));
         var brush = new SolidColorBrush(c); brush.Freeze();
         brushCache[(hex, a)] = brush;
+        return brush;
+    }
+    internal static LinearGradientBrush Beam(string color, double alpha, bool horizontal, bool tintedEdges = false)
+    {
+        byte a = Alpha(alpha);
+        var key = (color, a, horizontal, tintedEdges);
+        if (beamCache.TryGetValue(key, out var cached)) return cached;
+        if (beamCache.Count >= 128) beamCache.Clear();
+        var edge = tintedEdges ? Brush(color, 0).Color : Colors.Transparent;
+        var brush = new LinearGradientBrush(new GradientStopCollection {
+            new(edge, 0), new(Brush(color, a / 255.0).Color, .5), new(edge, 1)
+        }, new Point(0, 0), horizontal ? new Point(1, 0) : new Point(0, 1));
+        brush.Freeze(); beamCache[key] = brush;
+        return brush;
+    }
+    internal static LinearGradientBrush Gradient(string from, double fromAlpha, string to, double toAlpha, double angle)
+    {
+        byte first = Alpha(fromAlpha), last = Alpha(toAlpha);
+        var key = (from, first, to, last, angle);
+        if (gradientCache.TryGetValue(key, out var cached)) return cached;
+        if (gradientCache.Count >= 128) gradientCache.Clear();
+        var brush = new LinearGradientBrush(Brush(from, first / 255.0).Color, Brush(to, last / 255.0).Color, angle);
+        brush.Freeze(); gradientCache[key] = brush;
+        return brush;
+    }
+    internal static RadialGradientBrush Radial(string color, double alpha)
+    {
+        byte a = Alpha(alpha);
+        var key = (color, a);
+        if (radialCache.TryGetValue(key, out var cached)) return cached;
+        if (radialCache.Count >= 128) radialCache.Clear();
+        var brush = new RadialGradientBrush(Brush(color, a / 255.0).Color, Colors.Transparent);
+        brush.Freeze(); radialCache[key] = brush;
         return brush;
     }
     private static Typeface CachedTypeface(string font, bool bold)
@@ -63,7 +100,7 @@ internal static partial class DisplayArt
             for(double y=r.Top;y<r.Bottom;y+=id=="terminal"?3:14) dc.DrawLine(Line(p.Accent,id=="terminal"?.07:.05,.7),new Point(r.Left,y),new Point(r.Right,y));
             if(id=="cyber") for(double x=r.Left;x<r.Right;x+=22) dc.DrawLine(Line(p.Accent,.035,.6),new Point(x,r.Top),new Point(x,r.Bottom));
             double scan = r.Top + (time % 9 / 9) * r.Height;
-            var beam = new LinearGradientBrush(new GradientStopCollection { new(Brush(p.Accent,0).Color,0),new(Brush(p.Accent,.09).Color,.5),new(Brush(p.Accent,0).Color,1) },new Point(0,0),new Point(0,1));
+            var beam = Beam(p.Accent, .09, false, true);
             dc.DrawRectangle(beam,null,new Rect(r.Left,scan-6,r.Width,12));
         }
         if(id=="aurora")
@@ -71,7 +108,7 @@ internal static partial class DisplayArt
             for(int i=0;i<3;i++)
             {
                 double x=r.Left+r.Width*(.2+i*.32+Math.Sin(time*.35+i)*.09),y=r.Top+r.Height*(.3+Math.Cos(time*.22+i)*.2);
-                var glow=new RadialGradientBrush(Brush(i==1?p.Secondary:p.Accent,.22).Color,Colors.Transparent);
+                var glow = Radial(i == 1 ? p.Secondary : p.Accent, .22);
                 dc.DrawEllipse(glow,null,new Point(x,y),r.Width*.48,r.Height*.8);
             }
             dc.DrawLine(Line("#FFFFFF",.20,1),new Point(r.Left+20,r.Top+4),new Point(r.Right-28,r.Top+4));
@@ -183,7 +220,7 @@ internal static partial class DisplayArt
         {
             if(char.IsDigit(c))
             {
-                var glass=new LinearGradientBrush(Brush("#FFE0A5",.055).Color,Brush("#150C04",.18).Color,0);
+                var glass = Gradient("#FFE0A5", .055, "#150C04", .18, 0);
                 dc.DrawRoundedRectangle(glass,Line(p.Accent,.27,.8),new Rect(x,0,24,47),8,8);
                 dc.DrawLine(Line("#FFF0D4",.13,1),new Point(x+4,8),new Point(x+4,35));
                 var label=Text(c.ToString(),36,p.Accent,dpi,"Bahnschrift, Segoe UI");

@@ -29,6 +29,7 @@ public partial class TasksWindow : Window
     public TasksWindow(TaskRepository tasks, Func<Task<(IReadOnlyList<HistoryFrame>, IReadOnlyList<SamplingEvent>)>> load, Func<(string, string)> health, Action start, Action end, Action<string, string> rename)
     {
         InitializeComponent(); Icon = BrandIcon.Window;
+        TaskAtmosphere.IsUtilityBackdrop = true;
         this.tasks = tasks; this.load = load; this.health = health; this.start = start; this.end = end; this.rename = rename;
         MaxHeight = SystemParameters.WorkArea.Height - 30;
         SkinTheme.ApplySurface(TaskSurface, TaskShade, true);
@@ -41,7 +42,7 @@ public partial class TasksWindow : Window
         actions.Children.Add(templateButton = InsightUi.Button(UiText.T("保存为任务模板", "Save task template"), () => { if (Selected is {} task && Owner is MainWindow main) { main.SaveTaskTemplate(task.Name); Result.Text = UiText.T("任务模板已保存，下次开始计量时可选择。", "Template saved; select it when starting a task."); } }));
         TaskContent.Children.Insert(5, actions);
         Loaded += async (_, _) => await ReloadAsync(); timer.Tick += async (_, _) => await ReloadAsync(); timer.Start();
-        Closed += (_, _) => { closed = true; timer.Stop(); };
+        Closed += (_, _) => { closed = true; timer.Stop(); DisplayArt.TrimCaches(); };
     }
     internal void ApplyLanguage()
     {

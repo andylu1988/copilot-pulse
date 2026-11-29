@@ -73,7 +73,7 @@ public abstract class AnimatedDisplay : FrameworkElement
     private void HostWindowChanged(object? sender, EventArgs e) => RefreshAppearance();
     private int EffectiveTargetFps => PlatformRuntime.EffectiveFps(
         Preview ? 60 : SkinTheme.Settings.AnimationFps,
-        IsUtilityBackdrop,
+        Preview || IsUtilityBackdrop,
         hostWindow?.IsActive ?? true,
         hostWindow?.WindowState == WindowState.Minimized);
     private bool ShouldAnimate => IsLoaded && IsVisible && MotionAllowed && (HasAmbient || Pulse>0);
@@ -167,7 +167,7 @@ public sealed partial class MoneyReadout : AnimatedDisplay
         if (DisplayArt.Geek(p.Id)) { DrawGeekTile(dc, p, dpi); dc.Pop(); dc.Pop(); return; }
         if (DisplayArt.Advanced(p.Id))
         {
-            var shade = new RadialGradientBrush(DisplayArt.Brush(p.Bottom, .50).Color, Colors.Transparent);
+            var shade = DisplayArt.Radial(p.Bottom, .50);
             dc.DrawEllipse(shade, null, new Point(114, 51), 121, 33);
         }
         if(p.Id=="matrix") { DrawMatrixInstrument(dc,p,dpi); dc.Pop();dc.Pop();DrawGrowthScan(dc,p);return; }

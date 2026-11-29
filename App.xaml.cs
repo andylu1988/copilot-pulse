@@ -47,7 +47,8 @@ public partial class App : Application
         }
         base.OnStartup(e);
         TraceStartup("startup");
-        if (Array.IndexOf(e.Args, "--review-software") >= 0)
+        if (Array.IndexOf(e.Args, "--review-software") >= 0 ||
+            PlatformRuntime.IsArm64Process && !string.Equals(Environment.GetEnvironmentVariable("COPILOTPULSE_ALLOW_HARDWARE_RENDERING"), "1", StringComparison.Ordinal))
             System.Windows.Media.RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
         Demo = Array.IndexOf(e.Args, "--demo") >= 0;
         int appearanceReview = Array.IndexOf(e.Args, "--review-appearance");
@@ -81,7 +82,8 @@ public partial class App : Application
         if (sso >= 0 && sso + 1 < e.Args.Length) { SsoCheck = true; Smoke = true; DataDirectory = Path.GetFullPath(e.Args[sso + 1]); }
         int capture = Array.IndexOf(e.Args, "--capture");
         if (capture >= 0 && capture + 1 < e.Args.Length) CapturePath = Path.GetFullPath(e.Args[capture + 1]);
-        mutex = new Mutex(true, "Local\\CopilotPulse" + (Demo || Smoke ? ".Test." + Environment.ProcessId : ""), out bool first);
+        bool isolated = Demo || Smoke || string.Equals(Environment.GetEnvironmentVariable("COPILOTPULSE_ALLOW_MULTIPLE"), "1", StringComparison.Ordinal);
+        mutex = new Mutex(true, "Local\\CopilotPulse" + (isolated ? ".Test." + Environment.ProcessId : ""), out bool first);
         TraceStartup("mutex");
         if (!first) { MessageBox.Show("Copilot Pulse 已在运行。请从系统托盘打开。", "Copilot Pulse"); Shutdown(); return; }
         if (!Demo) Directory.CreateDirectory(DataDirectory);
@@ -103,15 +105,19 @@ public partial class App : Application
                 args.Handled = true; Shutdown(1); return;
             }
             // Never write authentication URLs or page contents to logs.
-            try { File.AppendAllText(Path.Combine(DataDirectory, "errors.log"), $"{DateTimeOffset.Now:O} {args.Exception.GetType().Name}: application error\n"); } catch { }
+            var diagnostic = $"{DateTimeOffset.Now:O} {args.Exception.GetType().Name} (0x{args.Exception.HResult:X8})\n{args.Exception.StackTrace}\n";
+            try { File.AppendAllText(Path.Combine(DataDirectory, "errors.log"), diagnostic); } catch { }
+            TraceStartup($"dispatcher exception {args.Exception.GetType().Name} (0x{args.Exception.HResult:X8})\n{args.Exception.StackTrace}");
             MessageBox.Show("组件遇到错误，请重新启动。用量及登录状态保留在本机。", "Copilot Pulse");
             args.Handled = true;
         };
-        // Build the atlas before WPF enters OnRender, avoiding nested rendering
-        // and first-use font work when a Matrix page becomes visible.
         var startup = System.Diagnostics.Stopwatch.StartNew();
-        DisplayArt.PrepareMatrix();
-        TraceStartup("matrix prepared");
+        if (AppearanceReviewPath != null || StartSkin == "matrix")
+        {
+            DisplayArt.PrepareMatrix();
+            TraceStartup("matrix prepared");
+        }
+        else TraceStartup("matrix deferred");
         if (AppearanceReviewPath != null) { Directory.CreateDirectory(AppearanceReviewPath); File.WriteAllText(Path.Combine(AppearanceReviewPath, "atlas-timing.txt"), $"Atlas initialization: {startup.Elapsed.TotalMilliseconds:0.0} ms\n"); }
         var window = new MainWindow();
         TraceStartup("window constructed");

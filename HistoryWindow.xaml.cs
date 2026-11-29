@@ -33,6 +33,7 @@ public partial class HistoryWindow : Window
     {
         InitializeComponent();
         Icon = BrandIcon.Window;
+        HistoryAtmosphere.IsUtilityBackdrop = true;
         GlassChrome.SetSource(this, HistoryBackdrop);
         this.repository = repository;
         this.demo = demo;
@@ -52,7 +53,7 @@ public partial class HistoryWindow : Window
         Loaded += async (_, _) => await ReloadAsync();
         todayRefresh.Tick += async (_, _) => { if (IsVisible) await ReloadAsync(); };
         if (repository != null) repository.Changed += OnHistoryChanged;
-        Closed += (_, _) => { closed = true; todayRefresh.Stop(); if (repository != null) repository.Changed -= OnHistoryChanged; };
+        Closed += (_, _) => { closed = true; todayRefresh.Stop(); if (repository != null) repository.Changed -= OnHistoryChanged; DisplayArt.TrimCaches(); };
         UpdateButtons();
         UiText.Apply(this);
     }

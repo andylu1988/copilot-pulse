@@ -34,8 +34,7 @@ internal static partial class DisplayArt
     }
     private static void Halo(DrawingContext dc, Point center, double rx, double ry, string color, double alpha)
     {
-        var glow = new RadialGradientBrush(Brush(color, alpha).Color, Colors.Transparent);
-        dc.DrawEllipse(glow, null, center, rx, ry);
+        dc.DrawEllipse(Radial(color, alpha), null, center, rx, ry);
     }
     private static void GlowLine(DrawingContext dc, Point a, Point b, string color, double alpha, double width = 1)
     {
@@ -125,7 +124,7 @@ internal static partial class DisplayArt
         var sun = new Point(r.Left + r.Width * .78, horizon - sunRadius * .48);
         Halo(dc, sun, sunRadius * 2.3, sunRadius * 1.8, p.Secondary, .38);
         dc.PushClip(new EllipseGeometry(sun, sunRadius, sunRadius));
-        var sunset = new LinearGradientBrush(Brush("#FFD583", .85).Color, Brush(p.Secondary, .65).Color, 90);
+        var sunset = Gradient("#FFD583", .85, p.Secondary, .65, 90);
         for (double y = sun.Y - sunRadius; y < sun.Y + sunRadius; y += 5)
         {
             double gap = Math.Max(.4, (y - sun.Y + sunRadius) / (2 * sunRadius) * 2.8);
@@ -200,7 +199,7 @@ internal static partial class DisplayArt
 
     // Mixed half-width kana, Latin symbols and numerals; glyph outlines are built only once.
     private const string RainAlphabet = "ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789:+=<>/*{}";
-    private static readonly Lazy<Geometry[]> RainGlyphs = new(() => RainAlphabet.Select((c, index) =>
+    private static Geometry[] CreateRainGlyphs() => RainAlphabet.Select((c, index) =>
     {
         var glyph = Text(c.ToString(), 10, "#FFFFFF", 1, "Yu Gothic, MS Gothic, Meiryo, Segoe UI Symbol, Consolas").BuildGeometry(new Point(0, 0));
         var bounds = glyph.Bounds;
@@ -216,36 +215,33 @@ internal static partial class DisplayArt
             transforms.Children.Add(new TranslateTransform(6.1, 0));
         }
         glyph.Transform = transforms; glyph.Freeze(); return glyph;
-    }).ToArray());
+    }).ToArray();
     // Rasterize the small, repeated glyphs once at 2x resolution rather than
     // tessellating thousands of kana outlines on the UI thread every frame.
-    private static readonly Lazy<System.Windows.Media.Imaging.BitmapSource[][]> RainSprites = new(() =>
+    private static readonly Lazy<byte[][][]> RainPixels = new(() =>
     {
+        var glyphs = CreateRainGlyphs();
         var colors = new[] { "#DEFFE8", "#64ED91", "#C1FFDA", "#45BA76" };
         var visual = new DrawingVisual();
         using (var context = visual.RenderOpen())
             for (int row = 0; row < colors.Length; row++)
-                for (int col = 0; col < RainGlyphs.Value.Length; col++)
+                for (int col = 0; col < glyphs.Length; col++)
                 {
                     context.PushTransform(new TranslateTransform(col * 7, row * 9));
-                    context.DrawGeometry(Brush(colors[row]), null, RainGlyphs.Value[col]); context.Pop();
+                    context.DrawGeometry(Brush(colors[row]), null, glyphs[col]); context.Pop();
                 }
-        var atlas = new System.Windows.Media.Imaging.RenderTargetBitmap(RainGlyphs.Value.Length * 14, 72, 192, 192, PixelFormats.Pbgra32);
+        var atlas = new System.Windows.Media.Imaging.RenderTargetBitmap(glyphs.Length * 14, 72, 192, 192, PixelFormats.Pbgra32);
         atlas.Render(visual); atlas.Freeze();
-        return colors.Select((_, row) => RainGlyphs.Value.Select((_, col) =>
+        return colors.Select((_, row) => glyphs.Select((_, col) =>
         {
             var pixels = new byte[14 * 18 * 4];
             atlas.CopyPixels(new Int32Rect(col * 14, row * 18, 14, 18), pixels, 14 * 4, 0);
-            var sprite = System.Windows.Media.Imaging.BitmapSource.Create(14, 18, 192, 192, PixelFormats.Pbgra32, null, pixels, 14 * 4);
-            sprite.Freeze(); return sprite;
+            return pixels;
         }).ToArray()).ToArray();
     });
-    internal static void PrepareMatrix() => _ = RainSprites.Value;
-    private static readonly Lazy<byte[][][]> RainPixels = new(() => RainSprites.Value.Select(palette => palette.Select(sprite =>
-    {
-        var pixels = new byte[14 * 18 * 4]; sprite.CopyPixels(pixels, 14 * 4, 0); return pixels;
-    }).ToArray()).ToArray());
+    internal static void PrepareMatrix() => _ = RainPixels.Value;
     private static readonly System.Collections.Generic.Dictionary<(int, int), (byte[] Buffer, System.Windows.Media.Imaging.WriteableBitmap Bitmap)> rainSurfaces = new();
+    internal static void TrimCaches() { rainSurfaces.Clear(); SkinTheme.TrimUnusedMatrixImages(); }
     private static void Matrix(DrawingContext dc, Rect r, SkinPalette p, double time, bool small)
     {
         // Composite the rain into one bitmap. Hundreds of separate opacity
@@ -280,7 +276,7 @@ internal static partial class DisplayArt
                 hash ^= hash >> 13; hash *= 1274126177u; hash ^= hash >> 16;
                 int palette = (col % 3 == 0 ? 0 : 2) + (row == 0 ? 0 : 1);
                 double opacity = row == 0 ? (col % 3 == 0 ? .94 : .70) : Math.Pow(1 - row / (double)trail, 1.25) * (col % 3 == 0 ? .76 : .54);
-                var glyph = RainPixels.Value[palette][hash % (uint)RainGlyphs.Value.Length];
+                var glyph = RainPixels.Value[palette][hash % (uint)RainPixels.Value[palette].Length];
                 int left = (int)Math.Round((x - r.Left) * scale), top = (int)Math.Round((y - r.Top) * scale);
                 for (int gy = 0; gy < 9; gy++) for (int gx = 0; gx < 7; gx++)
                 {
@@ -317,7 +313,7 @@ internal static partial class DisplayArt
             dc.DrawLine(Line(color, .9, 1.5), new Point(x, y), new Point(Math.Min(end, x + 9), y));
         }
         double scanX = r.Left + Cycle(time * .12) * r.Width;
-        var beam = new LinearGradientBrush(new GradientStopCollection { new(Colors.Transparent, 0), new(Brush(p.Secondary, .15).Color, .5), new(Colors.Transparent, 1) }, new Point(0, 0), new Point(1, 0));
+        var beam = Beam(p.Secondary, .15, true);
         dc.DrawRectangle(beam, null, new Rect(scanX - 12, r.Top, 24, r.Height));
     }
 }

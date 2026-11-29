@@ -25,7 +25,7 @@ public partial class MainWindow : Window
     private Consumption? data;
     private string status = "connecting";
     private DateTimeOffset nextRefresh;
-    private bool paused, closing;
+    private bool paused, closing, monitorDeferred;
     private int failures;
     private static readonly CultureInfo Us = CultureInfo.GetCultureInfo("en-US");
 
@@ -41,6 +41,7 @@ public partial class MainWindow : Window
         Topmost = preferences.Topmost;
         PinButton.Foreground = Brush(Topmost ? "#83D6EC" : "#7186A6");
         if (App.StartSkin != null) preferences.SkinId = SkinTheme.Find(App.StartSkin).Id;
+        if (preferences.SkinId == "matrix") DisplayArt.PrepareMatrix();
         MonthLabel.Text = DateTime.UtcNow.ToString("MMM yyyy", Us).ToUpperInvariant();
         Surface.SizeChanged += (_, _) => ApplyPhotoBackground();
         InitializeSkin();
@@ -61,6 +62,7 @@ public partial class MainWindow : Window
             if (history != null) history.Changed -= HistoryChanged;
             SavePreferences();
             monitor?.Dispose();
+            DisplayArt.TrimCaches();
             tray?.Dispose();
             trayIcon?.Dispose();
         };
@@ -121,16 +123,22 @@ public partial class MainWindow : Window
         timer.Tick += Tick;
         timer.Start();
         StartAutomaticUpdates();
-        await monitor.InitializeAsync();
+        monitorDeferred = !UsesEmbeddedBrowser();
+        if (!monitorDeferred) await monitor.InitializeAsync();
+        else SetStatus(data == null ? "login" : "cached");
+        if (closing || monitor == null) return;
         if (!App.Smoke && !preferences.SetupGuideShown && data == null) { preferences.SetupGuideShown = true; SavePreferences(); OpenInsights(2); }
-        if (App.OpenLogin && status == "login") monitor.ShowLogin();
+        if (App.OpenLogin) await EnsureMonitorAsync(true);
         if (App.HistoryAtStartup && !App.Smoke) OpenHistory(this, new RoutedEventArgs());
         if (App.SkinsAtStartup && !App.Smoke) OpenSkins(this, new RoutedEventArgs());
         if (App.Smoke)
         {
-            if (App.SsoCheck) for (int n = 0; n < 40 && status != "live"; n++) await Task.Delay(500);
-            File.WriteAllText("smoke-result.json", JsonSerializer.Serialize(new { status, hasData = data != null, accountCount = data?.Accounts.Count ?? 0, ssoEnabled = true, freshProfile = App.SsoCheck, diagnostics = await monitor.GetDiagnosticsAsync() }));
-            if (App.CapturePath != null) { await Task.Delay(300); Capture(App.CapturePath); }
+            if (App.SsoCheck) for (int n = 0; n < 40 && status != "live" && !closing; n++) await Task.Delay(500);
+            if (closing) return;
+            var diagnostics = await monitor.GetDiagnosticsAsync();
+            if (closing) return;
+            File.WriteAllText("smoke-result.json", JsonSerializer.Serialize(new { status, hasData = data != null, accountCount = data?.Accounts.Count ?? 0, ssoEnabled = true, freshProfile = App.SsoCheck, diagnostics }));
+            if (App.CapturePath != null) { await Task.Delay(300); if (closing) return; Capture(App.CapturePath); }
             Close();
         }
     }
@@ -242,12 +250,17 @@ public partial class MainWindow : Window
         UpdateTrayTooltip();
         RefreshSamplingHealth();
         RefreshNumericState();
-        if (data == null) { UpdateLabel.Text = UiText.Translate("尚未同步"); return; }
-        string time = data.FetchedAt.ToLocalTime().ToString(data.FetchedAt.LocalDateTime.Date == DateTime.Now.Date ? "HH:mm:ss" : "MM/dd HH:mm", Us);
-        UpdateLabel.Text = App.Demo ? "虚构示例 · 自动刷新未连接" : $"更新于 {time}";
-        if (status == "live" && !paused) UpdateLabel.Text += $" · {Math.Max(0, (int)(nextRefresh - DateTimeOffset.Now).TotalSeconds)}s";
-        if (paused) UpdateLabel.Text += " · 自动刷新已暂停";
-        UpdateLabel.Text = UiText.Translate(UpdateLabel.Text);
+        string text;
+        if (data == null) text = "尚未同步";
+        else
+        {
+            string time = data.FetchedAt.ToLocalTime().ToString(data.FetchedAt.LocalDateTime.Date == DateTime.Now.Date ? "HH:mm:ss" : "MM/dd HH:mm", Us);
+            text = App.Demo ? "虚构示例 · 自动刷新未连接" : $"更新于 {time}";
+            if (status == "live" && !paused) text += $" · {Math.Max(0, (int)(nextRefresh - DateTimeOffset.Now).TotalSeconds)}s";
+            if (paused) text += " · 自动刷新已暂停";
+        }
+        text = UiText.Translate(text);
+        if (!string.Equals(UpdateLabel.Text, text, StringComparison.Ordinal)) UpdateLabel.Text = text;
     }
 
     private async void Tick(object? sender, EventArgs e)
@@ -260,11 +273,38 @@ public partial class MainWindow : Window
         if (!closing && DateTimeOffset.Now - miniHistoryUpdated >= TimeSpan.FromMinutes(1)) { miniHistoryUpdated = DateTimeOffset.Now; await RefreshMiniHistoryAsync(); }
         if (paused || status == "syncing" || DateTimeOffset.Now < nextRefresh || closing) return;
         nextRefresh = DateTimeOffset.Now.AddSeconds(preferences.RefreshSeconds);
-        if (monitor != null) await monitor.RefreshAsync();
+        if (monitor != null && !monitorDeferred) await monitor.RefreshAsync();
     }
 
-    private async void RefreshNow(object sender, RoutedEventArgs e) { if (monitor != null) await monitor.RefreshAsync(); }
-    private void OpenSource(object sender, RoutedEventArgs e) { if (!App.Demo) monitor?.ShowLogin(); }
+    private async Task EnsureMonitorAsync(bool showLogin)
+    {
+        if (monitor == null || closing) return;
+        if (!UsesEmbeddedBrowser())
+        {
+            if (showLogin) OpenSourceExternally();
+            SetStatus(data == null ? "login" : "cached");
+            return;
+        }
+        if (monitorDeferred)
+        {
+            monitorDeferred = false;
+            await monitor.InitializeAsync(showLogin);
+        }
+        else if (showLogin) monitor.ShowLogin();
+        else await monitor.RefreshAsync();
+    }
+
+    private static bool UsesEmbeddedBrowser() =>
+        !string.Equals(Environment.GetEnvironmentVariable("COPILOTPULSE_DISABLE_WEBVIEW"), "1", StringComparison.Ordinal);
+
+    private static void OpenSourceExternally()
+    {
+        try { Process.Start(new ProcessStartInfo(SourceMonitor.Target) { UseShellExecute = true }); }
+        catch (Exception) { }
+    }
+
+    private async void RefreshNow(object sender, RoutedEventArgs e) { if (!App.Demo) await EnsureMonitorAsync(false); }
+    private async void OpenSource(object sender, RoutedEventArgs e) { if (!App.Demo) await EnsureMonitorAsync(true); }
     private void DragHeader(object sender, MouseButtonEventArgs e)
     {
         if (preferences.DesktopLocked || e.Handled || e.LeftButton != MouseButtonState.Pressed || !WindowDrag.CanDrag(e.OriginalSource as DependencyObject)) return;
@@ -355,7 +395,12 @@ public partial class MainWindow : Window
         if (length > 0 && char.IsHighSurrogate(text[length - 1])) length--;
         return text[..length];
     }
-    private void UpdateTrayTooltip() { if (tray != null) tray.Text = TrayUsageText(); }
+    private void UpdateTrayTooltip()
+    {
+        if (tray == null) return;
+        string text = TrayUsageText();
+        if (!string.Equals(tray.Text, text, StringComparison.Ordinal)) tray.Text = text;
+    }
 
     private Forms.ContextMenuStrip BuildTrayMenu()
     {

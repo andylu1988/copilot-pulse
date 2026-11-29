@@ -4,9 +4,11 @@
 
 Windows 桌面小组件，读取 Microsoft 内部 Copilot Consumption 页面，显示 Overall 月度累计、历史趋势和任务期间的观测增量。支持紧凑 / 完整 / 迷你模式、22 套皮肤、中英文界面、阈值提醒与本机持久化记录。
 
-**当前正式版：v1.15.0 · 2026-11-16 · Windows x64 / ARM64**
+**当前正式版：v1.15.1 · 2026-11-29 · Windows x64 / ARM64**
 
-[正式版下载](https://github.com/andylu1988/copilot-pulse/releases/latest) · [最新版介绍](docs/RELEASE-v1.15.0.md) · [1.12.0 之后全部更新](docs/UPDATES-SINCE-v1.12.0.md) · [中文指南](docs/USER-GUIDE.zh-CN.md) · [English guide](docs/USER-GUIDE.en.md) · [English](#v1150-highlights-native-windows-arm64-power-efficiency-and-desktop-tuck)
+[正式版下载](https://github.com/andylu1988/copilot-pulse/releases/latest) · [最新版介绍](docs/RELEASE-v1.15.1.md) · [1.12.0 之后全部更新](docs/UPDATES-SINCE-v1.12.0.md) · [中文指南](docs/USER-GUIDE.zh-CN.md) · [English guide](docs/USER-GUIDE.en.md) · [English](#v1150-highlights-native-windows-arm64-power-efficiency-and-desktop-tuck)
+
+`v1.15.1` 修复 ARM64 上 WebView2 崩溃和已有缓存时登录入口被跳过的问题，并降低矩阵皮肤及后台浏览器的空闲内存占用。`v1.15.0` 的原生双架构、桌面收纳和能效功能保持不变。
 
 > 下方均为当前实际应用渲染的 Matrix 皮肤截图，使用隔离的虚构账户、金额、任务和日期。静态截图是动画的一帧；正式菜单没有只读演示入口。 / Screenshots use the actual app, Matrix skin and isolated fictional data.
 
@@ -101,7 +103,7 @@ Windows 桌面小组件，读取 Microsoft 内部 Copilot Consumption 页面，�
 
 ## 安装、登录与数据 / Installation, sign-in and data
 
-1. 当前正式版为 [v1.15.0](https://github.com/andylu1988/copilot-pulse/releases/tag/v1.15.0)，支持 Windows 10 1809+ / Windows 11（提供 `x64` 与原生 `ARM64` 安装包），需 WebView2。
+1. 当前正式版为 [v1.15.1](https://github.com/andylu1988/copilot-pulse/releases/tag/v1.15.1)，支持 Windows 10 1809+ / Windows 11（提供 `x64` 与原生 `ARM64` 安装包），需 WebView2。
 2. 启动后点击 **连接 Microsoft 账户**，使用自己的、有源站权限的公司账户完成官方登录，等待首个成功同步。
 3. WebView2 尝试 Windows 公司账户 SSO，不保证复用浏览器会话或 PRT。安装包不含作者账号、会话或密钥。
 4. 正式版支持每小时检查、按系统架构（`x64` / `ARM64`）匹配下载校验、48 小时提醒期及静默安装重启客户端；Windows 无需重启。v1.15.0 正式版已启用双架构在线更新。

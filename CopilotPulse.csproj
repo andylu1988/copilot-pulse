@@ -10,10 +10,10 @@
     <ApplicationIcon>Assets\pulse-usage-v4-c.ico</ApplicationIcon>
     <AssemblyName>CopilotPulse</AssemblyName>
     <TieredPGO>true</TieredPGO>
-    <Version>1.15.0</Version>
-    <AssemblyVersion>1.15.0.0</AssemblyVersion>
-    <FileVersion>1.15.0.0</FileVersion>
-    <InformationalVersion>1.15.0</InformationalVersion>
+    <Version>1.15.1</Version>
+    <AssemblyVersion>1.15.1.0</AssemblyVersion>
+    <FileVersion>1.15.1.0</FileVersion>
+    <InformationalVersion>1.15.1</InformationalVersion>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3537.50" />

@@ -49,9 +49,15 @@ internal static class SkinTheme
     private static BitmapSource? custom;
     private static string? customPath;
     private static readonly Lazy<BitmapSource> Bayi = new(() => LoadImage(new Uri("pack://application:,,,/CopilotPulse;component/Assets/bayi-background.png")));
-    private static readonly Lazy<BitmapSource> MatrixMini = new(() => LoadImage(new Uri("pack://application:,,,/CopilotPulse;component/Assets/matrix-art-mini.png")));
-    private static readonly Lazy<BitmapSource> MatrixPortrait = new(() => LoadImage(new Uri("pack://application:,,,/CopilotPulse;component/Assets/matrix-art-portrait.png")));
-    private static readonly Lazy<BitmapSource> MatrixWide = new(() => LoadImage(new Uri("pack://application:,,,/CopilotPulse;component/Assets/matrix-art-wide.png")));
+    private static BitmapSource? matrixMini, matrixPortrait, matrixWide;
+    private static BitmapSource MatrixMini() => matrixMini ??= LoadImage(new Uri("pack://application:,,,/CopilotPulse;component/Assets/matrix-art-mini.png"));
+    private static BitmapSource MatrixPortrait() => matrixPortrait ??= LoadImage(new Uri("pack://application:,,,/CopilotPulse;component/Assets/matrix-art-portrait.png"));
+    private static BitmapSource MatrixWide() => matrixWide ??= LoadImage(new Uri("pack://application:,,,/CopilotPulse;component/Assets/matrix-art-wide.png"));
+    internal static void TrimUnusedMatrixImages()
+    {
+        if (Current.Id == "matrix") return;
+        matrixMini = matrixPortrait = matrixWide = null;
+    }
     internal static BitmapSource? CurrentImage => Current.Id == "bayi" ? Bayi.Value : Current.Id == "custom" ? custom : null;
     internal static bool HasImage => CurrentImage != null;
 
@@ -76,6 +82,8 @@ internal static class SkinTheme
         bool paletteChanged = Current.Id != Find(p.SkinId).Id || !Application.Current.Resources.Contains("SkinText");
         Settings = p;
         Current = Find(p.SkinId);
+        TrimUnusedMatrixImages();
+        if (Current.Id != "custom") { custom = null; customPath = null; }
         ImageError = null;
         if (Current.Id == "custom" && (customPath != p.CustomBackgroundPath || custom == null))
         {
@@ -152,7 +160,7 @@ internal static class SkinTheme
     {
         if (p.Id == "matrix")
         {
-            var asset = height < 160 ? MatrixMini.Value : width > height ? MatrixWide.Value : MatrixPortrait.Value;
+            var asset = height < 160 ? MatrixMini() : width > height ? MatrixWide() : MatrixPortrait();
             var art = new ImageBrush(asset) { Stretch = Stretch.Fill }; art.Freeze();
             return (art, DisplayArt.Brush(p.Bottom, height < 160 ? .08 : .16));
         }

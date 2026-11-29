@@ -27,6 +27,7 @@ internal sealed class UtilitySkin
         window.SizeChanged += (_, _) => Apply();
         window.Activated += (_, _) => Apply();
         window.Deactivated += (_, _) => atmosphere.RefreshAppearance();
+        window.Closed += (_, _) => DisplayArt.TrimCaches();
         ApplyTitleBar(window);
         Apply();
     }

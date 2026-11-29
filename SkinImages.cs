@@ -11,7 +11,7 @@ internal static class SkinImages
 {
     internal static bool IsImageError(Exception e) => e is IOException or FileFormatException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Runtime.InteropServices.COMException or System.Security.SecurityException or InvalidOperationException;
 
-    internal static BitmapSource LoadLocal(string path)
+    internal static BitmapSource LoadLocal(string path, int decodeLimit = 1600)
     {
         if (string.IsNullOrWhiteSpace(path) || !Path.IsPathFullyQualified(path)) throw new IOException("请选择本机图片。");
         var info = new FileInfo(path);
@@ -29,7 +29,7 @@ internal static class SkinImages
         catch (Exception e) when (e is NotSupportedException or System.Runtime.InteropServices.COMException or FileFormatException) { }
         stream.Position = 0;
         var image = new BitmapImage(); image.BeginInit(); image.CacheOption = BitmapCacheOption.OnLoad; image.StreamSource = stream;
-        if (width >= height) image.DecodePixelWidth = Math.Min(2560, width); else image.DecodePixelHeight = Math.Min(2560, height);
+        if (width >= height) image.DecodePixelWidth = Math.Min(decodeLimit, width); else image.DecodePixelHeight = Math.Min(decodeLimit, height);
         image.EndInit(); image.Freeze();
         Transform transform = orientation switch {
             2 => new ScaleTransform(-1, 1), 3 => new RotateTransform(180), 4 => new ScaleTransform(1, -1),
@@ -45,7 +45,7 @@ internal static class SkinImages
     {
         string extension = Path.GetExtension(source).ToLowerInvariant();
         if (!new[] { ".png", ".jpg", ".jpeg", ".bmp" }.Contains(extension)) throw new IOException("支持 PNG、JPG 和 BMP 图片。");
-        var bitmap = LoadLocal(source);
+        var bitmap = LoadLocal(source, 2560);
         var encoder = new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(bitmap));
         using var memory = new MemoryStream(); encoder.Save(memory);
         byte[] bytes = memory.ToArray();

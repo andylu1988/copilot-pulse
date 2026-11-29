@@ -25,7 +25,7 @@ internal static partial class DisplayArt
             for (double y = r.Top + 2; y < r.Bottom; y += 3)
                 dc.DrawLine(Line(p.Accent, .045, .6), new Point(r.Left + 3, y), new Point(r.Right - 3, y));
             double scan = r.Top + Cycle(time * .11) * r.Height;
-            var beam = new LinearGradientBrush(new GradientStopCollection { new(Colors.Transparent, 0), new(Brush(p.Accent, .14).Color, .5), new(Colors.Transparent, 1) }, new Point(0, 0), new Point(0, 1));
+            var beam = Beam(p.Accent, .14, false);
             dc.DrawRectangle(beam, null, new Rect(r.Left + 3, scan - 8, r.Width - 6, 16));
             // The scale is an instrument bezel, not a usage indicator.
             for (int i = 0; i <= 20; i++)

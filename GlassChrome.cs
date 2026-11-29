@@ -51,7 +51,14 @@ public static class GlassChrome
         internal readonly int Width, Height;
         internal ImagePixels(BitmapSource image)
         {
-            var converted = new FormatConvertedBitmap(image, PixelFormats.Pbgra32, null, 0);
+            BitmapSource sampled = image;
+            if (image.PixelWidth > 256 || image.PixelHeight > 256)
+            {
+                double scale = Math.Min(256.0 / image.PixelWidth, 256.0 / image.PixelHeight);
+                sampled = new TransformedBitmap(image, new ScaleTransform(scale, scale));
+                sampled.Freeze();
+            }
+            var converted = new FormatConvertedBitmap(sampled, PixelFormats.Pbgra32, null, 0);
             Width = converted.PixelWidth; Height = converted.PixelHeight;
             Bytes = new byte[Width * Height * 4]; converted.CopyPixels(Bytes, Width * 4, 0);
         }

@@ -10,6 +10,7 @@ public partial class MainWindow
 {
     private SkinPicker? skinWindow => settingsWindow?.SkinEditor;
     private readonly DispatcherTimer skinSaveTimer = new() { Interval = TimeSpan.FromMilliseconds(400) };
+    private readonly System.Windows.Media.RectangleGeometry atmosphereClip = new();
 
     private void InitializeSkin()
     {
@@ -22,8 +23,10 @@ public partial class MainWindow
 
     private void ApplyPhotoBackground()
     {
+        if (SkinTheme.Current.Id == "matrix") DisplayArt.PrepareMatrix();
         ContentStack.Margin = SkinTheme.Current.Id == "matrix" ? new Thickness(28,22,28,22) : new Thickness(23,19,23,18);
         SkinTheme.ApplySurface(Surface, PhotoShade, false);
+        SurfaceShadow.CornerRadius = Surface.CornerRadius;
         FullBackdrop.CornerRadius = PhotoShade.CornerRadius;
         UpdateAtmosphereClip();
         RefreshOutlineGeometry();
@@ -32,15 +35,17 @@ public partial class MainWindow
     private void AtmosphereSizeChanged(object sender, SizeChangedEventArgs e) => UpdateAtmosphereClip();
     private void UpdateAtmosphereClip()
     {
-        FullAtmosphere.Clip = new System.Windows.Media.RectangleGeometry(
-            new Rect(0, 0, Math.Max(0, FullAtmosphere.ActualWidth), Math.Max(0, FullAtmosphere.ActualHeight)),
-            PhotoShade.CornerRadius.TopLeft, PhotoShade.CornerRadius.TopLeft);
+        atmosphereClip.Rect = new Rect(0, 0, Math.Max(0, FullAtmosphere.ActualWidth), Math.Max(0, FullAtmosphere.ActualHeight));
+        atmosphereClip.RadiusX = atmosphereClip.RadiusY = PhotoShade.CornerRadius.TopLeft;
+        if (!ReferenceEquals(FullAtmosphere.Clip, atmosphereClip)) FullAtmosphere.Clip = atmosphereClip;
     }
 
     private void SkinEdited()
     {
         bool paletteChanged = SkinTheme.Current.Id != preferences.SkinId;
+        if (paletteChanged) DisplayArt.TrimCaches();
         SkinTheme.Configure(preferences);
+        if (paletteChanged) SkinTheme.TrimUnusedMatrixImages();
         ApplyPhotoBackground();
         PinButton.Foreground = Brush(Topmost ? SkinTheme.Current.Accent : SkinTheme.Current.Faint);
         StatusDot.Fill = Brush(paused ? "#C7A370" : status == "live" ? "#66D9B8" : status == "syncing" ? "#79B8F7" : "#C7A370");

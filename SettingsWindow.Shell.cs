@@ -8,7 +8,7 @@ namespace CopilotPulse;
 internal sealed partial class SettingsWindow
 {
     private readonly Border skinSurface = new(), skinShade = new();
-    private readonly Atmosphere atmosphere = new() { IsHitTestVisible = false };
+    private readonly Atmosphere atmosphere = new() { IsHitTestVisible = false, IsUtilityBackdrop = true };
     private readonly StackPanel navigation = new();
     private readonly ContentControl pageHost = new();
     private readonly TextBlock shellTitle = new(), saveStatus = new();
@@ -79,6 +79,7 @@ internal sealed partial class SettingsWindow
     internal void SelectPageForReview(string key)
     {
         if (!pages.TryGetValue(key, out var page)) return;
+        if (key == "skins") EnsureSkinEditor();
         selectedPage = key; pageHost.Content = page.View;
         foreach (var item in pages)
         {
