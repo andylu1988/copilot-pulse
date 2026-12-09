@@ -1,0 +1,49 @@
+<Window x:Class="CopilotPulse.UpdateWindow"
+        x:ClassModifier="internal"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="{Binding Title}"
+        Width="510"
+        SizeToContent="Height"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource SkinPanel}"
+        Foreground="{DynamicResource SkinText}">
+    <StackPanel Margin="24">
+        <TextBlock Text="{Binding Heading}"
+                   FontSize="24"
+                   FontWeight="SemiBold" />
+        <TextBlock Text="{Binding VersionSummary}"
+                   Margin="0,10,0,12" />
+        <ComboBox Style="{StaticResource SkinComboBoxStyle}"
+                  ItemsSource="{Binding Repositories}"
+                  SelectedItem="{Binding SelectedRepository, Mode=TwoWay}"
+                  IsEnabled="{Binding IsInteractive}"
+                  MinHeight="38"
+                  Padding="10,8" />
+        <TextBlock Text="{Binding Status}"
+                   TextWrapping="Wrap"
+                   Margin="0,12,0,12" />
+        <WrapPanel>
+            <Button Content="{Binding InstallButtonText}"
+                    IsEnabled="{Binding IsInteractive}"
+                    Click="OnInstallClick"
+                    Padding="10,8"
+                    Margin="0,0,6,8"
+                    FontWeight="SemiBold"
+                    BorderBrush="{DynamicResource SkinAccent}" />
+            <Button Content="{Binding CheckButtonText}"
+                    IsEnabled="{Binding IsInteractive}"
+                    Click="OnCheckClick"
+                    Padding="10,8"
+                    Margin="0,0,6,8" />
+            <Button Content="{Binding BrowserButtonText}"
+                    Click="OnBrowserClick"
+                    Padding="10,8"
+                    Margin="0,0,6,8" />
+        </WrapPanel>
+        <TextBlock Text="{Binding Footnote}"
+                   FontSize="11"
+                   TextWrapping="Wrap" />
+    </StackPanel>
+</Window>

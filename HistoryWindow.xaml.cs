@@ -183,9 +183,10 @@ public partial class HistoryWindow : Window
     {
         try
         {
-            var all = demo ?? await Task.Run(() => repository!.ReadAll());
+            var months = demo != null
+                ? demo.Select(f => HistoryRanges.Period(f.Time)).Distinct().OrderByDescending(m => m).ToList()
+                : (await Task.Run(() => repository!.AvailableMonths())).ToList();
             if (closed) return;
-            var months = all.Select(f => HistoryRanges.Period(f.Time)).Distinct().OrderByDescending(m => m).ToList();
             var menu = new ContextMenu { PlacementTarget = MonthPickerButton };
             if (months.Count == 0) menu.Items.Add(new MenuItem { Header = "还没有月份记录", IsEnabled = false });
             foreach (string month in months)
@@ -227,6 +228,8 @@ public partial class HistoryWindow : Window
     }
 
     private void CloseHistory(object sender, RoutedEventArgs e) => Close();
+#if ENABLE_REVIEW_HARNESS
     internal void HoverForReview() => Chart.InspectPointForReview(36);
     internal void ShowChangesForReview() { changes = true; UpdateButtons(); RenderChart(); }
+#endif
 }

@@ -56,12 +56,84 @@ public static class UpdatePolicy
         }
         throw new InvalidDataException($"This release has no Windows {(osArch == Architecture.Arm64 ? "ARM64" : "x64")} installer.");
     }
-    public static async Task VerifyAsync(string path, string digest)
+    public static readonly TimeSpan StagingRetention = TimeSpan.FromHours(24);
+    public static string UpdateStagingRoot => Path.Combine(Path.GetTempPath(), "CopilotPulse-update");
+    public static bool ShouldExcludeFromRuntimeCopy(string name, bool isDirectory)
     {
-        using var stream = File.OpenRead(path);
-        if (stream.Length is <= 0 or > 209715200) throw new InvalidDataException("Unexpected installer size.");
-        string actual = Convert.ToHexString(await SHA256.HashDataAsync(stream));
-        if (!string.Equals(actual, digest, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("Installer SHA256 verification failed. Download again.");
+        if (isDirectory)
+            return name.Equals("history", StringComparison.OrdinalIgnoreCase)
+                || name.Equals("WebView2", StringComparison.OrdinalIgnoreCase)
+                || name.Equals("migration-backups", StringComparison.OrdinalIgnoreCase)
+                || name.Equals("sampling", StringComparison.OrdinalIgnoreCase)
+                || name.Equals("archives", StringComparison.OrdinalIgnoreCase)
+                || name.Equals("skins", StringComparison.OrdinalIgnoreCase);
+        return name.Equals("preferences.json", StringComparison.OrdinalIgnoreCase)
+            || name.Equals("consumption.json", StringComparison.OrdinalIgnoreCase)
+            || name.Equals("connection.json", StringComparison.OrdinalIgnoreCase)
+            || name.Equals("instance.lock", StringComparison.OrdinalIgnoreCase)
+            || name.Equals("tasks.json", StringComparison.OrdinalIgnoreCase)
+            || name.Equals("reminders.json", StringComparison.OrdinalIgnoreCase)
+            || name.Equals("update-state.json", StringComparison.OrdinalIgnoreCase)
+            || name.Equals("migration.json", StringComparison.OrdinalIgnoreCase)
+            || name.Equals("smoke-result.json", StringComparison.OrdinalIgnoreCase)
+            || name.EndsWith(".log", StringComparison.OrdinalIgnoreCase)
+            || name.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase)
+            || name.EndsWith(".lock", StringComparison.OrdinalIgnoreCase)
+            || name.EndsWith(".jsonl", StringComparison.OrdinalIgnoreCase);
+    }
+    public static int CleanupStaleStaging(string? root = null, TimeSpan? maxAge = null, DateTimeOffset? now = null, string? currentBaseDirectory = null)
+    {
+        string targetRoot = Path.GetFullPath(root ?? UpdateStagingRoot);
+        if (!Directory.Exists(targetRoot)) return 0;
+        TimeSpan retention = maxAge ?? StagingRetention;
+        if (retention < TimeSpan.Zero) retention = TimeSpan.Zero;
+        DateTime cutoffUtc = (now ?? DateTimeOffset.UtcNow).UtcDateTime - retention;
+        string? protectedBase = null;
+        string? candidateBase = currentBaseDirectory ?? AppContext.BaseDirectory;
+        if (!string.IsNullOrWhiteSpace(candidateBase))
+            protectedBase = Path.TrimEndingDirectorySeparator(Path.GetFullPath(candidateBase));
+        int removed = 0;
+        foreach (string directory in Directory.EnumerateDirectories(targetRoot))
+        {
+            try
+            {
+                var info = new DirectoryInfo(directory);
+                if ((info.Attributes & FileAttributes.ReparsePoint) != 0) continue;
+                string full = Path.TrimEndingDirectorySeparator(info.FullName);
+                if (protectedBase != null && (string.Equals(protectedBase, full, StringComparison.OrdinalIgnoreCase) ||
+                    protectedBase.StartsWith(full + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)))
+                    continue;
+                DateTime newestUtc = info.LastWriteTimeUtc;
+                foreach (var entry in info.EnumerateFileSystemInfos("*", SearchOption.TopDirectoryOnly))
+                {
+                    if (entry.LastWriteTimeUtc > newestUtc) newestUtc = entry.LastWriteTimeUtc;
+                }
+                if (newestUtc > cutoffUtc) continue;
+                Directory.Delete(full, true);
+                removed++;
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        }
+        return removed;
+    }
+    public static async Task VerifyAsync(string path, string digest, bool verifyAuthenticode = false, string? currentExecutablePath = null)
+    {
+        using (var stream = File.OpenRead(path))
+        {
+            if (stream.Length is <= 0 or > 209715200) throw new InvalidDataException("Unexpected installer size.");
+            string actual = Convert.ToHexString(await SHA256.HashDataAsync(stream));
+            if (!string.Equals(actual, digest, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("Installer SHA256 verification failed. Download again.");
+        }
+        if (verifyAuthenticode && OperatingSystem.IsWindows())
+        {
+            string? running = currentExecutablePath ?? Environment.ProcessPath;
+            if (!string.IsNullOrWhiteSpace(running) && File.Exists(running))
+            {
+                AuthenticodePolicy.EnsureUpdateSignatureCompatible(
+                    AuthenticodePolicy.Inspect(running),
+                    AuthenticodePolicy.Inspect(path));
+            }
+        }
     }
 }
 
@@ -92,7 +164,7 @@ internal sealed class UpdateService
     }
     internal async Task<string> DownloadAsync(UpdateRelease release, CancellationToken cancel)
     {
-        string directory = Path.Combine(Path.GetTempPath(), "CopilotPulse-update", Guid.NewGuid().ToString("N"));
+        string directory = Path.Combine(UpdatePolicy.UpdateStagingRoot, Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
         string path = Path.Combine(directory, release.AssetName);
         try
@@ -112,10 +184,14 @@ internal sealed class UpdateService
                     await output.WriteAsync(buffer.AsMemory(0, read), cancel);
                 }
             }
-            await UpdatePolicy.VerifyAsync(path, release.Digest);
+            await UpdatePolicy.VerifyAsync(path, release.Digest, verifyAuthenticode: true);
             return path;
         }
-        catch { if (File.Exists(path)) File.Delete(path); throw; }
+        catch
+        {
+            try { if (Directory.Exists(directory)) Directory.Delete(directory, true); } catch { }
+            throw;
+        }
     }
     private static async Task<string> CliAsync(IEnumerable<string> arguments, CancellationToken cancel)
     {

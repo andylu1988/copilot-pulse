@@ -13,9 +13,6 @@ using Microsoft.Win32;
 
 namespace CopilotPulse;
 
-public sealed record DiagnosticCheck(string Name, string State, string Detail);
-public sealed record DiagnosticReport(DateTimeOffset CheckedUtc, string Version, string TimeZone, bool Demo, IReadOnlyList<DiagnosticCheck> Checks);
-
 internal static class InsightUi
 {
     internal static TextBlock Text(string text, double size = 13) { var label = new TextBlock { Text = text, FontSize = size, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 5, 0, 8) }; label.SetResourceReference(TextBlock.ForegroundProperty, "SkinText"); return label; }
@@ -104,11 +101,15 @@ internal sealed class InsightsWindow : Window
         activityLoaded = true;
         if (loadActivity != null) await loadActivity(activity, this);
     }
+#if ENABLE_REVIEW_HARNESS
     internal bool ActivityReadyForReview => activity.Children.Count >= 3;
+#endif
     internal void ApplySkin() => skin.Apply();
     internal Task ReloadAsync() { if (!closed) RenderForecast(); return Task.CompletedTask; }
     private void RenderForecast() => RenderForecast(consumption(), DateTimeOffset.UtcNow);
+#if ENABLE_REVIEW_HARNESS
     internal void ReviewForecast(Consumption value, IReadOnlyList<HistoryFrame> history, DateTimeOffset now, Preferences? settings = null) => RenderForecast(value, now, settings);
+#endif
     private void RenderForecast(Consumption? value, DateTimeOffset now, Preferences? settings = null)
     {
         forecast.Children.Clear();
@@ -154,6 +155,7 @@ internal sealed class InsightsWindow : Window
         panel.Children.Add(InsightUi.Text(UiText.T($"源读数：{value.FetchedAt.ToLocalTime():yyyy-MM-dd HH:mm:ss} · 页面数据可能延迟，预测仅供参考。", $"Source reading: {value.FetchedAt.ToLocalTime():yyyy-MM-dd HH:mm:ss} · Source data may lag; estimates are indicative."), 11));
         forecast.Children.Add(InsightUi.Card(panel));
     }
+#if ENABLE_REVIEW_HARNESS
     internal string ForecastReviewText()
     {
         var texts = new List<string>();
@@ -165,6 +167,7 @@ internal sealed class InsightsWindow : Window
         }
         Walk(forecast); return string.Join("\n", texts);
     }
+#endif
     private static string ForecastReason(ForecastState state) => state switch
     {
         ForecastState.InvalidReading => UiText.T("源时间或数值无效，已暂停预测；请检查系统时钟并重新采样。", "Invalid source time or values. Prediction paused; check the system clock and refresh."),

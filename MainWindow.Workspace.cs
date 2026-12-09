@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -25,16 +25,24 @@ public partial class MainWindow
     [DllImport("user32.dll", EntryPoint = "GetWindowLongW")] private static extern int ReadWindowStyle(IntPtr window, int index);
     [DllImport("user32.dll", EntryPoint = "SetWindowLongW")] private static extern int WriteWindowStyle(IntPtr window, int index, int value);
     [StructLayout(LayoutKind.Sequential)] private struct DesktopRect { public int Left, Top, Right, Bottom; }
+    private const string WhatsNewVersion = "1.15.0";
+    private void UpdateDesktopTimer()
+    {
+        if (closing || App.Demo || App.Smoke) { desktopTimer.Stop(); return; }
+        bool needed = preferences.HideForFullscreen || preferences.EdgeTuck || fullscreenHidden || tucked;
+        if (needed) { if (!desktopTimer.IsEnabled) desktopTimer.Start(); }
+        else desktopTimer.Stop();
+    }
     private void InitializeWorkspace()
     {
         preferences.TaskTemplates ??= new();
         desktopTimer.Tick += (_, _) => DesktopTick();
-        if (!App.Demo && !App.Smoke) desktopTimer.Start();
+        UpdateDesktopTimer();
         Closing += (_, _) => { desktopTimer.Stop(); };
         MouseEnter += (_, _) => { desktopIdle = DateTimeOffset.UtcNow; RevealTucked(); };
         MouseMove += (_, _) => desktopIdle = DateTimeOffset.UtcNow;
         _ = RefreshArchivesAsync();
-        if (!App.Demo && !App.Smoke && preferences.LastSeenVersion != "1.15.0")
+        if (!App.Demo && !App.Smoke && preferences.LastSeenVersion != WhatsNewVersion)
             Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(ShowWhatsNew));
     }
     private void ShowWhatsNew()
@@ -45,7 +53,7 @@ public partial class MainWindow
         body.Children.Add(new TextBlock { Text = UiText.T("• 原生 Windows ARM64 / x64 双架构与在线自动切换\n• 电源感知自适应帧率、冻结渲染缓存与后台低内存采集\n• 一键贴边收纳与中央恢复、桌面显示预设与可见增长脉冲\n• 数据新鲜度外框、开机启动与分类设置页", "• Native Windows ARM64 / x64 packages and automatic arch upgrade\n• Power-aware FPS pacing, frozen render caches and idle WebView2 memory target\n• Immediate edge tuck & center recovery, desktop presets and visible growth pulse\n• Data freshness frame, launch at sign-in and organized settings"), TextWrapping = TextWrapping.Wrap, LineHeight = 25 });
         body.Children.Add(InsightUi.Button(UiText.T("打开桌面与收纳设置", "Open desktop & tuck settings"), () => { window.Close(); OpenWorkspace(); }));
         body.Children.Add(InsightUi.Button(UiText.T("知道了", "Got it"), () => window.Close()));
-        window.Closed += (_, _) => { preferences.LastSeenVersion = "1.15.0"; SavePreferences(); };
+        window.Closed += (_, _) => { preferences.LastSeenVersion = WhatsNewVersion; SavePreferences(); };
         window.Show();
     }
     private void ToggleAmountPrivacy()
@@ -76,7 +84,7 @@ public partial class MainWindow
     private void RestoreDesktopInteraction()
     {
         SetClickThrough(false); preferences.DesktopLocked = false; fullscreenHidden = false;
-        RevealTucked(); Show(); Activate(); SavePreferences();
+        RevealTucked(); UpdateDesktopTimer(); Show(); Activate(); SavePreferences();
     }
     private void TuckedStripEnter(object sender, System.Windows.Input.MouseEventArgs e)
     {
@@ -102,6 +110,8 @@ public partial class MainWindow
         TuckedStrip.Opacity = 0;
         DesktopRoot.Clip = null;
         desktopIdle = DateTimeOffset.UtcNow;
+        UpdateDesktopTimer();
+        UpdateMainTimerInterval();
         if (wasTucked) ShowDesktopStatus(UiText.T("已展开 Copilot Pulse", "Copilot Pulse revealed"));
     }
     private void BeginDesktopDrag()
@@ -127,6 +137,8 @@ public partial class MainWindow
             TuckedStrip.Visibility = Visibility.Collapsed;
             TuckedStrip.Opacity = 0;
             DesktopRoot.Clip = null;
+            UpdateDesktopTimer();
+            UpdateMainTimerInterval();
         }
         untuckedLeft = Left;
         desktopIdle = DateTimeOffset.UtcNow;
@@ -138,6 +150,7 @@ public partial class MainWindow
         preferences.EdgeTuck = false;
         preferences.HideForFullscreen = false;
         fullscreenHidden = false;
+        UpdateDesktopTimer();
         var area = System.Windows.Forms.Screen.FromHandle(new WindowInteropHelper(this).Handle).WorkingArea;
         var origin = PointToScreen(new Point()); var dpi = VisualTreeHelper.GetDpi(this);
         Left += (area.Left + (area.Width - ActualWidth * dpi.DpiScaleX) / 2 - origin.X) / dpi.DpiScaleX;
@@ -176,6 +189,8 @@ public partial class MainWindow
         TuckedStrip.Opacity = 1;
         // Off-screen content must not leak onto an adjacent monitor.
         DesktopRoot.Clip = new RectangleGeometry(new Rect(dockRight ? 0 : Math.Max(0, ActualWidth - 24), 0, 24, ActualHeight));
+        UpdateDesktopTimer();
+        UpdateMainTimerInterval();
         if (showStatus)
             ShowDesktopStatus(UiText.T(dockRight ? "已收纳到右侧 · 移入或点击边条展开" : "已收纳到左侧 · 移入或点击边条展开",
                 dockRight ? "Tucked right · hover or click the strip to reveal" : "Tucked left · hover or click the strip to reveal"));
@@ -217,7 +232,7 @@ public partial class MainWindow
             full = (style & 0x40000000) == 0 && rect.Left <= screen.Left && rect.Top <= screen.Top && rect.Right >= screen.Right && rect.Bottom >= screen.Bottom && foreground != DesktopShell() && !IsDesktopWindow(foreground);
         }
         if (full && IsVisible && !OwnedWindows.Cast<Window>().Any(w => w.IsVisible)) { fullscreenHidden = true; Hide(); }
-        else if (!full && fullscreenHidden) { fullscreenHidden = false; Show(); }
+        else if (!full && fullscreenHidden) { fullscreenHidden = false; Show(); UpdateDesktopTimer(); }
         if (!preferences.EdgeTuck || preferences.DesktopLocked || clickThrough || !IsVisible || IsMouseOver || OwnedWindows.Cast<Window>().Any(w => w.IsVisible) || DateTimeOffset.UtcNow - desktopIdle < TimeSpan.FromSeconds(3)) return;
         if (!tucked)
         {
@@ -242,25 +257,16 @@ public partial class MainWindow
         archiveDue = DateTimeOffset.UtcNow.AddHours(1);
         var tasks = measurementTasks?.Tasks.Select(t => t.Copy()).ToArray() ?? Array.Empty<MeasurementTask>();
         var zone = TimeZoneInfo.Local;
+        string tasksPath = Path.Combine(App.DataDirectory, "tasks.json");
         try
         {
-            await Task.Run(() => {
-                var frames = history.ReadAll();
-                string current = HistoryRanges.Period(DateTimeOffset.UtcNow);
-                var directory = Path.Combine(App.DataDirectory, "archives"); Directory.CreateDirectory(directory);
-                foreach (var month in frames.Select(f => f.Period).Distinct().Where(m => string.CompareOrdinal(m, current) < 0))
-                {
-                    string path = Path.Combine(directory, month + ".json");
-                    File.WriteAllText(path + ".tmp", JsonSerializer.Serialize(ActivitySummary.Month(month, frames, tasks, zone), Store.Json));
-                    File.Move(path + ".tmp", path, true);
-                }
-            });
+            await Task.Run(() => MonthlyArchiveService.RefreshStaleArchives(history, Path.Combine(App.DataDirectory, "archives"), tasksPath, tasks, zone, DateTimeOffset.UtcNow));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { archiveDue = DateTimeOffset.UtcNow.AddMinutes(5); }
     }
     private void OpenWorkspace()
     {
-        OpenPreferences(); settingsWindow!.SelectPageForReview("desktop");
+        OpenPreferences(); settingsWindow!.SelectPage("desktop");
     }
     private UIElement BuildDesktopOptions(Window window, string section)
     {
@@ -303,13 +309,13 @@ public partial class MainWindow
         options.Children.Add(actions);
         options.Children.Add(InsightUi.Button(UiText.T("移回中央，停止自动隐藏", "Center and stop automatic hiding"), () => { window.Close(); CenterDesktop(); }));
         Note("收纳后，移入屏幕边条即可展开。拖回中央后保持展开。", "Hover over the edge strip to reveal. Drag back to the center to keep the panel open.");
-        Toggle("拖近屏幕边缘时吸附", "Snap near screen edges", preferences.EdgeSnap, v => { preferences.EdgeSnap = v; if (!v) { preferences.EdgeTuck = false; RevealTucked(); settingsWindow?.RebuildDesktopPage(); } });
-        Toggle("贴边后自动收纳", "Automatically tuck at a screen edge", preferences.EdgeTuck, v => { preferences.EdgeTuck = v; if (v) preferences.EdgeSnap = true; else RevealTucked(); settingsWindow?.RebuildDesktopPage(); });
+        Toggle("拖近屏幕边缘时吸附", "Snap near screen edges", preferences.EdgeSnap, v => { preferences.EdgeSnap = v; if (!v) { preferences.EdgeTuck = false; RevealTucked(); UpdateDesktopTimer(); settingsWindow?.RebuildDesktopPage(); } });
+        Toggle("贴边后自动收纳", "Automatically tuck at a screen edge", preferences.EdgeTuck, v => { preferences.EdgeTuck = v; if (v) preferences.EdgeSnap = true; else RevealTucked(); UpdateDesktopTimer(); settingsWindow?.RebuildDesktopPage(); });
         Note("开启后：贴近左 / 右边缘，松开鼠标并移开 3 秒。拖动和打开设置时暂停收纳。", "When enabled: dock left or right, release and move the pointer away for 3 seconds. Tuck pauses during dragging and while settings are open.");
         Toggle("锁定窗口位置", "Lock window position", preferences.DesktopLocked, v => { RevealTucked(); preferences.DesktopLocked = v; });
         var advanced = new StackPanel();
         var hide = new CheckBox { Content = UiText.T("全屏应用时隐藏", "Hide for fullscreen apps"), IsChecked = preferences.HideForFullscreen, Margin = new Thickness(0, 8, 0, 8) };
-        hide.Click += (_, _) => { preferences.HideForFullscreen = hide.IsChecked == true; SavePreferences(); }; advanced.Children.Add(hide);
+        hide.Click += (_, _) => { preferences.HideForFullscreen = hide.IsChecked == true; UpdateDesktopTimer(); SavePreferences(); }; advanced.Children.Add(hide);
         advanced.Children.Add(InsightUi.Button(UiText.T("开启鼠标穿透", "Enable click-through"), () => { window.Close(); SetClickThrough(true); }));
         advanced.Children.Add(new TextBlock { Text = UiText.T("穿透后通过托盘或 Ctrl+Alt+P 恢复操作。", "Restore interaction from the tray or Ctrl+Alt+P."), FontSize = 11, TextWrapping = TextWrapping.Wrap });
         options.Children.Add(new Expander { Header = UiText.T("高级窗口行为", "Advanced window behavior"), Content = advanced, Margin = new Thickness(0, 16, 0, 0) });
@@ -323,10 +329,12 @@ public partial class MainWindow
         var zone = TimeZoneInfo.Local;
         try
         {
-            var frames = await Task.Run(() => demoHistory ?? history?.ReadAll() ?? Array.Empty<HistoryFrame>());
+            var available = demoHistory != null
+                ? demoHistory.Select(f => f.Period).ToArray()
+                : await Task.Run(() => history?.AvailableMonths() ?? Array.Empty<string>());
             if (!owner.IsVisible) return;
             statusText.Text = ""; statusText.Visibility = Visibility.Collapsed;
-            var months = frames.Select(f => f.Period).Append(HistoryRanges.Period(DateTimeOffset.UtcNow)).Distinct().OrderByDescending(m => m).ToArray();
+            var months = available.Append(HistoryRanges.Period(DateTimeOffset.UtcNow)).Distinct().OrderByDescending(m => m).ToArray();
             var select = new ComboBox { ItemsSource = months, SelectedIndex = 0, Width = 124, FontWeight = FontWeights.Normal }; select.SetResourceReference(FrameworkElement.StyleProperty, "SkinComboBoxStyle");
             var content = new StackPanel();
             var report = new Border { Child = content, Background = SkinTheme.Resolve(SkinTheme.Current.Chart), BorderBrush = SkinTheme.Resolve(SkinTheme.Current.Edge), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(14), Padding = new Thickness(14), Margin = new Thickness(0, 14, 2, 8) }; panel.Children.Add(report);
@@ -335,10 +343,22 @@ public partial class MainWindow
             var total = new TextBlock { FontSize = 23, FontWeight = FontWeights.SemiBold, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Foreground = SkinTheme.Resolve(SkinTheme.Current.Accent) };
             heading.Children.Add(total); content.Children.Add(heading);
             var calendar = new StackPanel(); content.Children.Add(calendar);
+            var monthCache = new Dictionary<string, MonthlyArchive>(StringComparer.Ordinal);
             async Task RenderMonth()
             {
                 string? month = select.SelectedItem as string; if (month == null) return;
-                var archive = await Task.Run(() => ActivitySummary.Month(month, frames, tasks, zone));
+                if (!monthCache.TryGetValue(month, out var archive))
+                {
+                    var start = HistoryRanges.Start(month, DateTimeOffset.UtcNow);
+                    var end = start.AddMonths(1).AddTicks(-1);
+                    archive = await Task.Run(() => {
+                        var monthFrames = demoHistory != null
+                            ? demoHistory.Where(f => f.Time >= start && f.Time <= end).ToArray()
+                            : history?.ReadRange(start, end) ?? Array.Empty<HistoryFrame>();
+                        return ActivitySummary.Month(month, monthFrames, tasks, zone);
+                    });
+                    monthCache[month] = archive;
+                }
                 if ((string?)select.SelectedItem != month || !owner.IsVisible) return;
                 calendar.Children.Clear();
                 string amount = preferences.HideAmounts ? "••••" : archive.LastObserved?.ToString("C2", Us) ?? "—";
@@ -366,13 +386,19 @@ public partial class MainWindow
                 decimal maximum = Math.Max(.01m, archive.Days.Max(d => d.Delta ?? 0));
                 var accent = (Color)ColorConverter.ConvertFromString(SkinTheme.Current.Accent);
                 var surface = (Color)ColorConverter.ConvertFromString(SkinTheme.Current.Panel);
-                SolidColorBrush Heat(double strength) => new(Color.FromRgb((byte)(surface.R + (accent.R - surface.R) * strength), (byte)(surface.G + (accent.G - surface.G) * strength), (byte)(surface.B + (accent.B - surface.B) * strength)));
+                SolidColorBrush Heat(double strength)
+                {
+                    double clamped = double.IsFinite(strength) ? Math.Clamp(strength, 0, 1) : 0;
+                    var brush = new SolidColorBrush(Color.FromRgb((byte)(surface.R + (accent.R - surface.R) * clamped), (byte)(surface.G + (accent.G - surface.G) * clamped), (byte)(surface.B + (accent.B - surface.B) * clamped)));
+                    brush.Freeze();
+                    return brush;
+                }
                 int offset = ((int)archive.Days[0].Date.DayOfWeek + 6) % 7;
                 for (int i = 0; i < offset; i++) grid.Children.Add(new Border());
                 foreach (var day in archive.Days)
                 {
                     bool future = day.Date > DateTime.Today, today = day.Date == DateTime.Today;
-                    double strength = day.Delta.HasValue ? .14 + .62 * Math.Sqrt((double)(day.Delta.Value / maximum)) : 0;
+                    double strength = ActivitySummary.HeatStrength(day.Delta, maximum);
                     string value = !day.Delta.HasValue ? UiText.T("无连续采样", "No continuous samples") : preferences.HideAmounts ? "••••" : day.Delta.Value.ToString("C2", Us);
                     var tile = new Grid();
                     var ink = strength > .52 ? SkinTheme.Resolve(SkinTheme.Current.Chart) : SkinTheme.Resolve(future ? SkinTheme.Current.Faint : SkinTheme.Current.Text);

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -117,7 +117,7 @@ public partial class MainWindow
         check(Texts(updateMatrix).Any(t => t.Contains(PlatformRuntime.RuntimeBadge(false))) && Texts(updateMatrix).Any(t => t.Contains("ARM64")), "Update window displays architecture matching guidance");
         CaptureControl(updateMatrix, Path.Combine(directory, "update-arm64-runtime-matrix.png"));
         updateMatrix.Close();
-        OpenDiagnostics(); await Task.Delay(220);
+        OpenDiagnostics(); await diagnosticsWindow!.ReloadAsync(); await Task.Delay(120);
         check(Texts(diagnosticsWindow!).Any(t => t.Contains("TieredPGO")), "Diagnostics window includes TieredPGO and power optimization profile");
         CaptureControl(diagnosticsWindow!, Path.Combine(directory, "diagnostics-arm64-runtime-matrix.png"));
         diagnosticsWindow!.Close();

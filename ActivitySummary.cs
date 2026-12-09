@@ -30,6 +30,12 @@ public static class ActivitySummary
         }
         return result;
     }
+    public static double HeatStrength(decimal? delta, decimal maximum)
+    {
+        if (!delta.HasValue || delta.Value <= 0) return 0;
+        double ratio = Math.Clamp((double)(delta.Value / Math.Max(.01m, maximum)), 0, 1);
+        return .14 + .62 * Math.Sqrt(ratio);
+    }
     public static MonthlyArchive Month(string month, IReadOnlyList<HistoryFrame> frames, IReadOnlyList<MeasurementTask> tasks, TimeZoneInfo zone)
     {
         var start = DateTimeOffset.ParseExact(month + "-01 +00:00", "yyyy-MM-dd zzz", System.Globalization.CultureInfo.InvariantCulture);

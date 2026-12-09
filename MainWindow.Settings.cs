@@ -49,7 +49,7 @@ public partial class MainWindow
         }
         _ = RefreshMiniHistoryAsync();
         EvaluateWarning(false);
-        ConfigureHotkeys(); EvaluateReminders(true);
+        ConfigureHotkeys(); EvaluateReminders(true); UpdateDesktopTimer();
         insightsWindow?.Close(); diagnosticsWindow?.Close();
         SavePreferences();
     }

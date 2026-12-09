@@ -14,38 +14,48 @@ internal static class UpdateHandoff
     // Run a copy of the current client outside its install directory so setup can replace all files.
     internal static async Task LaunchAsync(string installer, UpdateRelease release, string[]? reviewArguments = null)
     {
-        await UpdatePolicy.VerifyAsync(installer, release.Digest);
         string application = Environment.ProcessPath ?? throw new IOException("Application path unavailable.");
-        string stage = Path.Combine(Path.GetTempPath(), "CopilotPulse-update", Guid.NewGuid().ToString("N"));
+        await UpdatePolicy.VerifyAsync(installer, release.Digest, verifyAuthenticode: true, currentExecutablePath: application);
+        string stage = Path.Combine(UpdatePolicy.UpdateStagingRoot, Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(stage);
-        await Task.Run(() => CopyRuntime(AppContext.BaseDirectory, stage));
-        using var parent = Process.GetCurrentProcess();
-        string ticketPath = Path.Combine(stage, "update-ticket.json");
-        File.WriteAllText(ticketPath, JsonSerializer.Serialize(new UpdateTicket(parent.Id, parent.StartTime.ToUniversalTime(), application, Path.GetFullPath(installer), release.Digest, release.Version.ToString(), reviewArguments ?? Array.Empty<string>())));
-        var start = new ProcessStartInfo(Path.Combine(stage, "CopilotPulse.exe")) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = stage };
-        start.ArgumentList.Add("--apply-update"); start.ArgumentList.Add(ticketPath);
-        using var helper = Process.Start(start) ?? throw new IOException("Update helper unavailable.");
-        for (int n = 0; n < 150; n++)
+        try
         {
-            if (File.Exists(ticketPath + ".ready")) return;
-            if (helper.HasExited) throw new IOException("Update helper failed to start.");
-            await Task.Delay(100);
+            await Task.Run(() => CopyRuntime(AppContext.BaseDirectory, stage));
+            using var parent = Process.GetCurrentProcess();
+            string ticketPath = Path.Combine(stage, "update-ticket.json");
+            File.WriteAllText(ticketPath, JsonSerializer.Serialize(new UpdateTicket(parent.Id, parent.StartTime.ToUniversalTime(), application, Path.GetFullPath(installer), release.Digest, release.Version.ToString(), reviewArguments ?? Array.Empty<string>())));
+            var start = new ProcessStartInfo(Path.Combine(stage, "CopilotPulse.exe")) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = stage };
+            start.ArgumentList.Add("--apply-update"); start.ArgumentList.Add(ticketPath);
+            using var helper = Process.Start(start) ?? throw new IOException("Update helper unavailable.");
+            for (int n = 0; n < 150; n++)
+            {
+                if (File.Exists(ticketPath + ".ready")) return;
+                if (helper.HasExited) throw new IOException("Update helper failed to start.");
+                await Task.Delay(100);
+            }
+            if (!helper.HasExited) helper.Kill();
+            throw new IOException("Update helper did not become ready.");
         }
-        if (!helper.HasExited) helper.Kill();
-        throw new IOException("Update helper did not become ready.");
+        catch
+        {
+            try { if (Directory.Exists(stage)) Directory.Delete(stage, true); } catch { }
+            throw;
+        }
     }
     private static void CopyRuntime(string source, string target)
     {
         foreach (string file in Directory.GetFiles(source))
         {
+            if ((File.GetAttributes(file) & FileAttributes.ReparsePoint) != 0) continue;
             string name = Path.GetFileName(file);
-            if (name.EndsWith(".log", StringComparison.OrdinalIgnoreCase) || name is "preferences.json" or "consumption.json" or "connection.json" or "instance.lock") continue;
+            if (UpdatePolicy.ShouldExcludeFromRuntimeCopy(name, false)) continue;
             File.Copy(file, Path.Combine(target, name));
         }
         foreach (string directory in Directory.GetDirectories(source))
         {
+            if ((File.GetAttributes(directory) & FileAttributes.ReparsePoint) != 0) continue;
             string name = Path.GetFileName(directory);
-            if (name is "history" or "WebView2" or "migration-backups") continue;
+            if (UpdatePolicy.ShouldExcludeFromRuntimeCopy(name, true)) continue;
             string destination = Path.Combine(target, name); Directory.CreateDirectory(destination); CopyRuntime(directory, destination);
         }
     }
@@ -58,9 +68,9 @@ internal static class UpdateHandoff
             if (!string.Equals(Path.GetDirectoryName(ticketPath), Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory), StringComparison.OrdinalIgnoreCase)) throw new IOException("Invalid helper ticket.");
             ticket = JsonSerializer.Deserialize<UpdateTicket>(File.ReadAllText(ticketPath)) ?? throw new IOException("Missing update ticket.");
             if (Path.GetFileName(ticket.Application) != "CopilotPulse.exe" || !File.Exists(ticket.Application) || !Path.IsPathFullyQualified(ticket.Application)) throw new IOException("Invalid application path.");
-            string updateRoot = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "CopilotPulse-update")) + Path.DirectorySeparatorChar;
+            string updateRoot = Path.GetFullPath(UpdatePolicy.UpdateStagingRoot) + Path.DirectorySeparatorChar;
             if (!Path.GetFullPath(ticket.Installer).StartsWith(updateRoot, StringComparison.OrdinalIgnoreCase) || Path.GetExtension(ticket.Installer) != ".exe") throw new IOException("Invalid installer path.");
-            await UpdatePolicy.VerifyAsync(ticket.Installer, ticket.Digest);
+            await UpdatePolicy.VerifyAsync(ticket.Installer, ticket.Digest, verifyAuthenticode: true, currentExecutablePath: ticket.Application);
             using (var parent = Process.GetProcessById(ticket.ParentId))
             {
                 if (parent.StartTime.ToUniversalTime() != ticket.ParentStartedUtc || !string.Equals(parent.MainModule?.FileName, ticket.Application, StringComparison.OrdinalIgnoreCase)) throw new IOException("Parent process changed.");
@@ -70,7 +80,7 @@ internal static class UpdateHandoff
                 parentExited = true;
             }
             // Recheck immediately before execution, after the old client has released its files and locks.
-            await UpdatePolicy.VerifyAsync(ticket.Installer, ticket.Digest);
+            await UpdatePolicy.VerifyAsync(ticket.Installer, ticket.Digest, verifyAuthenticode: true, currentExecutablePath: ticket.Application);
             var start = new ProcessStartInfo(ticket.Installer) { UseShellExecute = false, CreateNoWindow = true };
             foreach (string argument in new[] { "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CLOSEAPPLICATIONS", "/NORESTARTAPPLICATIONS", "/DIR=" + Path.GetDirectoryName(ticket.Application), "/LOG=" + ticketPath + ".setup.log" }) start.ArgumentList.Add(argument);
             using var setup = Process.Start(start) ?? throw new IOException("Installer unavailable.");

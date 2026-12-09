@@ -77,7 +77,7 @@ public partial class MainWindow
 
     private void OpenSkins(object sender, RoutedEventArgs e)
     {
-        OpenPreferences(); settingsWindow!.SelectPageForReview("skins");
+        OpenPreferences(); settingsWindow!.SelectPage("skins");
     }
 
     private MenuItem BuildSkinMenu()
@@ -94,10 +94,12 @@ public partial class MainWindow
         return root;
     }
 
+#if ENABLE_REVIEW_HARNESS
     // Compatibility for the existing isolated visual-review workflow.
     private void TogglePhotoBackground(object sender, RoutedEventArgs e)
     {
         preferences.SkinId = SkinTheme.Current.Photo ? "midnight" : "bayi";
         SkinEdited();
     }
+#endif
 }

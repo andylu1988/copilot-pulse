@@ -82,12 +82,31 @@ public sealed class TaskRepository
         var task = new MeasurementTask { Name = CleanName(name), StartUtc = start.ToUniversalTime(), Cadence = Math.Clamp(cadence, 15, 900) };
         Commit(tasks.Append(task).ToList()); return task;
     }
+    private static DateTimeOffset MinimumEndUtc(MeasurementTask task)
+    {
+        var minimum = task.StartUtc;
+        if (task.SettlementRequestedUtc.HasValue && task.SettlementRequestedUtc.Value > minimum)
+            minimum = task.SettlementRequestedUtc.Value;
+        if (task.LastSettlementSampleUtc.HasValue && task.LastSettlementSampleUtc.Value > minimum)
+            minimum = task.LastSettlementSampleUtc.Value;
+        if (task.Markers != null)
+        {
+            foreach (var marker in task.Markers)
+            {
+                if (marker != null && marker.TimeUtc > minimum) minimum = marker.TimeUtc;
+            }
+        }
+        return minimum.ToUniversalTime();
+    }
     public void End(string id, DateTimeOffset end)
     {
         var task = tasks.Single(t => t.Id == id);
         if (task.EndUtc != null) return;
-        if (end < task.StartUtc) throw new InvalidOperationException("End before start; check the system clock");
-        Change(id, t => { t.EndUtc = end.ToUniversalTime(); if (t.SettlementResult.Length == 0) t.SettlementResult = "manual"; });
+        var endUtc = end.ToUniversalTime();
+        if (endUtc < task.StartUtc) throw new InvalidOperationException("End before start; check the system clock");
+        var minimumEnd = MinimumEndUtc(task);
+        if (endUtc < minimumEnd) endUtc = minimumEnd;
+        Change(id, t => { t.EndUtc = endUtc; if (t.SettlementResult.Length == 0) t.SettlementResult = "manual"; });
     }
     private void Change(string id, Action<MeasurementTask> change) => Commit(tasks.Select(t => { if (t.Id != id) return t; var copy = t.Copy(); change(copy); return copy; }).ToList());
     public void Rename(string id, string name) => Change(id, t => t.Name = CleanName(name));
@@ -113,8 +132,15 @@ public sealed class TaskRepository
         if (!sample && !timeout) return false;
         bool complete = timeout || task.SettlementSamples + (sample ? 1 : 0) >= 3;
         Change(task.Id, t => {
-            if (sample) { t.LastSettlementSampleUtc = sampleUtc; t.SettlementSamples++; }
-            if (complete) { t.EndUtc = now.ToUniversalTime(); t.SettlementResult = t.SettlementSamples >= 3 ? "observed" : "timeout"; }
+            if (sample) { t.LastSettlementSampleUtc = sampleUtc!.Value.ToUniversalTime(); t.SettlementSamples++; }
+            if (complete)
+            {
+                var endUtc = now.ToUniversalTime();
+                var minimumEnd = MinimumEndUtc(t);
+                if (endUtc < minimumEnd) endUtc = minimumEnd;
+                t.EndUtc = endUtc;
+                t.SettlementResult = t.SettlementSamples >= 3 ? "observed" : "timeout";
+            }
         });
         return complete;
     }
@@ -150,22 +176,33 @@ public sealed class SamplingRepository
         byte[] bytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(sample) + "\n");
         stream.Write(bytes); stream.Flush(true);
     }
-    public IReadOnlyList<SamplingEvent> ReadAll()
+    public IReadOnlyList<SamplingEvent> ReadAll() => ReadRange(DateTimeOffset.MinValue, DateTimeOffset.MaxValue);
+    public IReadOnlyList<SamplingEvent> ReadRange(DateTimeOffset from, DateTimeOffset until)
     {
-        if (directory == null) return memory.ToList();
+        if (directory == null) return memory.Where(e => e.Time >= from && e.Time <= until).OrderBy(e => e.Time).ToList();
+        if (!Directory.Exists(directory)) return Array.Empty<SamplingEvent>();
+        string firstMonth = (from > DateTimeOffset.MinValue.AddDays(2) ? from.UtcDateTime.AddDays(-2) : DateTime.MinValue).ToString("yyyy-MM", CultureInfo.InvariantCulture);
+        string lastMonth = (until < DateTimeOffset.MaxValue.AddDays(-2) ? until.UtcDateTime.AddDays(2) : DateTime.MaxValue).ToString("yyyy-MM", CultureInfo.InvariantCulture);
         var result = new List<SamplingEvent>();
-        if (!Directory.Exists(directory)) return result;
-        foreach (string file in Directory.EnumerateFiles(directory, "????-??.jsonl").OrderBy(p => p))
+        foreach (string file in Directory.EnumerateFiles(directory, "????-??.jsonl").OrderBy(p => p, StringComparer.Ordinal))
         {
+            string month = Path.GetFileNameWithoutExtension(file);
+            if (string.CompareOrdinal(month, firstMonth) < 0 || string.CompareOrdinal(month, lastMonth) > 0) continue;
             using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
             using var reader = new StreamReader(stream);
             while (reader.ReadLine() is { } line)
             {
-                try { var item = JsonSerializer.Deserialize<SamplingEvent>(line); if (item != null && item.Time != default && SamplingHealth.KnownStates.Contains(item.State)) result.Add(item); }
+                try
+                {
+                    var item = JsonSerializer.Deserialize<SamplingEvent>(line);
+                    if (item != null && item.Time != default && SamplingHealth.KnownStates.Contains(item.State) && item.Time >= from && item.Time <= until)
+                        result.Add(item);
+                }
                 catch (JsonException) { /* Ignore an interrupted final journal line. */ }
             }
         }
-        return result.OrderBy(e => e.Time).ToList();
+        result.Sort((a, b) => a.Time.CompareTo(b.Time));
+        return result;
     }
 }
 
@@ -181,11 +218,55 @@ public static class SamplingHealth
         if (!last.HasValue || source == "network" || (now - last.Value).TotalSeconds > Math.Max(120, cadence * 2 + 30)) return "delayed";
         return "fresh";
     }
+    public static IReadOnlyList<T> SliceSorted<T>(IReadOnlyList<T> items, Func<T, DateTimeOffset> timeSelector, DateTimeOffset from, DateTimeOffset until)
+    {
+        int count = items.Count;
+        if (count == 0 || until < from) return Array.Empty<T>();
+        int lo = 0, hi = count;
+        while (lo < hi)
+        {
+            int mid = lo + ((hi - lo) >> 1);
+            if (timeSelector(items[mid]) < from) lo = mid + 1;
+            else hi = mid;
+        }
+        int start = lo;
+        lo = start; hi = count;
+        while (lo < hi)
+        {
+            int mid = lo + ((hi - lo) >> 1);
+            if (timeSelector(items[mid]) <= until) lo = mid + 1;
+            else hi = mid;
+        }
+        int end = lo;
+        if (start >= end) return Array.Empty<T>();
+        var slice = new T[end - start];
+        for (int i = 0; i < slice.Length; i++) slice[i] = items[start + i];
+        return slice;
+    }
+    private static List<T> CollectWindow<T>(IReadOnlyList<T> items, Func<T, DateTimeOffset> timeSelector, DateTimeOffset start, DateTimeOffset end)
+    {
+        var result = new List<T>();
+        bool sorted = true;
+        DateTimeOffset prev = DateTimeOffset.MinValue;
+        for (int i = 0; i < items.Count; i++)
+        {
+            var item = items[i];
+            var time = timeSelector(item);
+            if (time >= start && time <= end)
+            {
+                if (result.Count > 0 && time < prev) sorted = false;
+                prev = time;
+                result.Add(item);
+            }
+        }
+        if (!sorted) result.Sort((a, b) => timeSelector(a).CompareTo(timeSelector(b)));
+        return result;
+    }
     public static TaskMetrics Measure(MeasurementTask task, IReadOnlyList<HistoryFrame> history, IReadOnlyList<SamplingEvent> events, DateTimeOffset now)
     {
         var end = task.EndUtc ?? now;
-        var frames = history.Where(f => f.Time >= task.StartUtc && f.Time <= end).OrderBy(f => f.Time).ToList();
-        var attempts = events.Where(e => e.Time >= task.StartUtc && e.Time <= end).OrderBy(e => e.Time).ToList();
+        var frames = CollectWindow(history, f => f.Time, task.StartUtc, end);
+        var attempts = CollectWindow(events, e => e.Time, task.StartUtc, end);
         var gaps = new List<SamplingGap>();
         DateTimeOffset previous = task.StartUtc;
         int cadence = Math.Max(15, task.Cadence);

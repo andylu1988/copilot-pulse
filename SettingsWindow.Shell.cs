@@ -72,11 +72,14 @@ internal sealed partial class SettingsWindow
         var description = Label(UiText.T(descriptionZh, descriptionEn), 11); description.SetResourceReference(TextBlock.ForegroundProperty, "SkinMuted");
         var view = new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
         var button = new Button { Content = UiText.T(zh, en), Height = 39, FontSize = 12, HorizontalContentAlignment = HorizontalAlignment.Left, Padding = new Thickness(13, 7, 10, 7), Margin = new Thickness(0, 0, 0, 8) };
-        button.Click += (_, _) => SelectPageForReview(key);
+        button.Click += (_, _) => SelectPage(key);
         pages.Add(key, (button, view)); navigation.Children.Add(button);
     }
-    private void EndPages() => SelectPageForReview(pages.ContainsKey(selectedPage) ? selectedPage : "general");
-    internal void SelectPageForReview(string key)
+    private void EndPages() => SelectPage(pages.ContainsKey(selectedPage) ? selectedPage : "general");
+#if ENABLE_REVIEW_HARNESS
+    internal void SelectPageForReview(string key) => SelectPage(key);
+#endif
+    internal void SelectPage(string key)
     {
         if (!pages.TryGetValue(key, out var page)) return;
         if (key == "skins") EnsureSkinEditor();
@@ -89,6 +92,7 @@ internal sealed partial class SettingsWindow
         }
         page.View.ScrollToTop();
     }
+#if ENABLE_REVIEW_HARNESS
     internal void VerifyFixedChromeForReview()
     {
         UpdateLayout();
@@ -100,4 +104,5 @@ internal sealed partial class SettingsWindow
             throw new InvalidOperationException("Settings close/footer are not fixed within window bounds");
         if (pageHost.Content is ScrollViewer top) top.ScrollToTop();
     }
+#endif
 }

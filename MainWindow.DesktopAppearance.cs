@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -167,7 +167,7 @@ public partial class MainWindow
         preferences.ReduceMotion = preset == "quiet";
         SetDisplayMode(preset is "focus" or "quiet" ? "mini" : "compact");
         RefreshDisplayEffects(); RefreshNumericState(); RefreshUsageProgress();
-        _ = RefreshMiniHistoryAsync(); SavePreferences();
+        _ = RefreshMiniHistoryAsync(); SavePreferences(); UpdateDesktopTimer();
         settingsWindow?.RebuildDesktopPage();
     }
     private void AddDesktopPresets(StackPanel options, Window owner)

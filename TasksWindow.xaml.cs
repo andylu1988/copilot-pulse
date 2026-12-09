@@ -16,6 +16,7 @@ public partial class TasksWindow : Window
 {
     private readonly TaskRepository tasks;
     private readonly Func<Task<(IReadOnlyList<HistoryFrame> Frames, IReadOnlyList<SamplingEvent> Events)>> load;
+    private readonly Func<Task<(IReadOnlyList<HistoryFrame> Frames, IReadOnlyList<SamplingEvent> Events)>> loadAll;
     private readonly Func<(string Label, string Hint)> health;
     private readonly Action start, end;
     private readonly Action<string, string> rename;
@@ -26,11 +27,11 @@ public partial class TasksWindow : Window
     private string? editingTaskId;
     private Button? repeatButton, templateButton;
     private MeasurementTask? Selected => tasks.Tasks.FirstOrDefault(t => t.Id == (TaskList.SelectedItem as TaskRow)?.Id);
-    public TasksWindow(TaskRepository tasks, Func<Task<(IReadOnlyList<HistoryFrame>, IReadOnlyList<SamplingEvent>)>> load, Func<(string, string)> health, Action start, Action end, Action<string, string> rename)
+    public TasksWindow(TaskRepository tasks, Func<Task<(IReadOnlyList<HistoryFrame>, IReadOnlyList<SamplingEvent>)>> load, Func<(string, string)> health, Action start, Action end, Action<string, string> rename, Func<Task<(IReadOnlyList<HistoryFrame>, IReadOnlyList<SamplingEvent>)>>? loadAll = null)
     {
         InitializeComponent(); Icon = BrandIcon.Window;
         TaskAtmosphere.IsUtilityBackdrop = true;
-        this.tasks = tasks; this.load = load; this.health = health; this.start = start; this.end = end; this.rename = rename;
+        this.tasks = tasks; this.load = load; this.loadAll = loadAll ?? load; this.health = health; this.start = start; this.end = end; this.rename = rename;
         MaxHeight = SystemParameters.WorkArea.Height - 30;
         SkinTheme.ApplySurface(TaskSurface, TaskShade, true);
         Resources[typeof(Button)] = new Style(typeof(Button), (Style)FindResource("GlassButtonStyle"));
@@ -41,7 +42,14 @@ public partial class TasksWindow : Window
         actions.Children.Add(repeatButton = InsightUi.Button(UiText.T("再测一次", "Measure again"), () => { if (Selected is {} task && !tasks.Tasks.Any(t => t.EndUtc == null) && Owner is MainWindow main) main.RepeatFromHistory(task.Name); }));
         actions.Children.Add(templateButton = InsightUi.Button(UiText.T("保存为任务模板", "Save task template"), () => { if (Selected is {} task && Owner is MainWindow main) { main.SaveTaskTemplate(task.Name); Result.Text = UiText.T("任务模板已保存，下次开始计量时可选择。", "Template saved; select it when starting a task."); } }));
         TaskContent.Children.Insert(5, actions);
-        Loaded += async (_, _) => await ReloadAsync(); timer.Tick += async (_, _) => await ReloadAsync(); timer.Start();
+        Loaded += async (_, _) => await ReloadAsync();
+        timer.Tick += async (_, _) =>
+        {
+            if (!IsVisible || closed) return;
+            var h = this.health(); HealthLabel.Text = h.Label; HealthHint.Text = h.Hint;
+            if (this.tasks.Tasks.Any(t => t.EndUtc == null)) await ReloadAsync();
+        };
+        timer.Start();
         Closed += (_, _) => { closed = true; timer.Stop(); DisplayArt.TrimCaches(); };
     }
     internal void ApplyLanguage()
@@ -65,8 +73,12 @@ public partial class TasksWindow : Window
             var loaded = await load(); if (closed) return;
             frames = loaded.Frames; events = loaded.Events;
             string? id = (TaskList.SelectedItem as TaskRow)?.Id;
+            var now = DateTimeOffset.UtcNow;
             var rows = tasks.Tasks.OrderByDescending(t => t.StartUtc).Select(t => {
-                var m = SamplingHealth.Measure(t, frames, events, DateTimeOffset.UtcNow);
+                var end = t.EndUtc ?? now;
+                var taskFrames = SamplingHealth.SliceSorted(frames, f => f.Time, t.StartUtc, end);
+                var taskEvents = SamplingHealth.SliceSorted(events, e => e.Time, t.StartUtc, end);
+                var m = SamplingHealth.Measure(t, taskFrames, taskEvents, now);
                 return new TaskRow(t.Id, UiText.TaskName(t.Name), t.StartUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm"), t.EndUtc?.ToLocalTime().ToString("yyyy-MM-dd HH:mm") ?? (t.SettlementRequestedUtc.HasValue ? UiText.T("等待结算", "Settling") : UiText.T("记录中", "Recording")), m.Delta.HasValue ? HistoryChart.Signed(m.Delta.Value) : "—", m.Samples);
             }).ToList();
             TaskList.ItemsSource = rows;
@@ -79,7 +91,9 @@ public partial class TasksWindow : Window
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Result.Text = UiText.T("读取失败，原始记录已保留。请检查磁盘或权限。", "Could not read data. Original records retained; check disk and permissions."); }
         finally { loading = false; }
     }
+#if ENABLE_REVIEW_HARNESS
     internal void TaskListForReview(string id) { TaskList.SelectedItem = TaskList.Items.Cast<TaskRow>().Single(r => r.Id == id); }
+#endif
     private void SelectionChanged(object sender, SelectionChangedEventArgs e) { if (!loading) ShowSelected(); }
     private void ShowSelected()
     {
@@ -92,15 +106,17 @@ public partial class TasksWindow : Window
         // Avoid replacing text while a user edits the note.
         if (!TaskName.IsKeyboardFocusWithin || editingTaskId != task.Id) { TaskName.Text = UiText.TaskName(task.Name); editingTaskId = task.Id; }
         var now = DateTimeOffset.UtcNow;
-        var m = SamplingHealth.Measure(task, frames, events, now);
+        var end = task.EndUtc ?? now;
+        var subset = SamplingHealth.SliceSorted(frames, f => f.Time, task.StartUtc, end);
+        var taskEvents = SamplingHealth.SliceSorted(events, e => e.Time, task.StartUtc, end);
+        var m = SamplingHealth.Measure(task, subset, taskEvents, now);
         SelectionSummary.Text = LocalSummary(task, m);
         SelectionHealth.Text = UiText.T($"估计缺失 {m.Gaps.Sum(g => (long)g.EstimatedMissing)} 次 · 失败刷新 {m.FailedAttempts} 次 · 重试 {m.RetryAttempts} 次 · 最近成功 {m.LastSuccess?.ToLocalTime().ToString("MM/dd HH:mm:ss") ?? "—"}", $"~{m.Gaps.Sum(g => (long)g.EstimatedMissing)} missing · {m.FailedAttempts} failed refreshes · {m.RetryAttempts} retries · Last success {m.LastSuccess?.ToLocalTime().ToString("MM/dd HH:mm:ss") ?? "—"}");
-        var subset = frames.Where(f => f.Time >= task.StartUtc && f.Time <= (task.EndUtc ?? now)).ToList();
         TaskChart.Accent = SkinTheme.Current.Accent;
         TaskChart.SetMarkers(task.Markers ?? new());
-        TaskChart.SetData(m.Delta.HasValue ? HistoryMath.RecordedSeries(subset, null) : Array.Empty<HistoryPoint>(), from: task.StartUtc, until: task.EndUtc ?? now);
+        TaskChart.SetData(m.Delta.HasValue ? HistoryMath.RecordedSeries(subset, null) : Array.Empty<HistoryPoint>(), from: task.StartUtc, until: end);
         var details = m.Gaps.Select(g => UiText.T($"缺失区间 {g.From.ToLocalTime():MM/dd HH:mm:ss} → {g.Until.ToLocalTime():MM/dd HH:mm:ss} · 约 {g.EstimatedMissing} 次", $"Gap {g.From.ToLocalTime():MM/dd HH:mm:ss} → {g.Until.ToLocalTime():MM/dd HH:mm:ss} · ~{g.EstimatedMissing} samples"));
-        SamplingDetails.Text = string.Join("\n", (task.Markers ?? new()).Select(m => $"{m.TimeUtc.ToLocalTime():MM/dd HH:mm:ss}  ▸ {m.Name}").Concat(new[] { UiText.T("结算状态：", "Settlement: ") + SettlementText(task) }).Concat(details).Concat(events.Where(e => e.Time >= task.StartUtc && e.Time <= (task.EndUtc ?? now)).TakeLast(100).Select(e => $"{e.Time.ToLocalTime():MM/dd HH:mm:ss}  {e.State}  ({e.Cadence}s)")));
+        SamplingDetails.Text = string.Join("\n", (task.Markers ?? new()).Select(m => $"{m.TimeUtc.ToLocalTime():MM/dd HH:mm:ss}  ▸ {m.Name}").Concat(new[] { UiText.T("结算状态：", "Settlement: ") + SettlementText(task) }).Concat(details).Concat(taskEvents.TakeLast(100).Select(e => $"{e.Time.ToLocalTime():MM/dd HH:mm:ss}  {e.State}  ({e.Cadence}s)")));
         if (SamplingDetails.Text.Length == 0) SamplingDetails.Text = UiText.T("无缺失标记或刷新事件。旧历史没有刷新日志。", "No gaps or refresh events. Older history has no refresh log.");
     }
     private static string SettlementText(MeasurementTask task) => task.SettlementResult switch
@@ -116,18 +132,39 @@ public partial class TasksWindow : Window
     private void CopySummary(object sender, RoutedEventArgs e)
     {
         if (Selected is not { } t) return;
-        try { Clipboard.SetText(LocalSummary(t, SamplingHealth.Measure(t, frames, events, DateTimeOffset.UtcNow))); Result.Text = UiText.T("摘要已复制。", "Summary copied."); }
+        try
+        {
+            var now = DateTimeOffset.UtcNow;
+            var end = t.EndUtc ?? now;
+            var subset = SamplingHealth.SliceSorted(frames, f => f.Time, t.StartUtc, end);
+            var taskEvents = SamplingHealth.SliceSorted(events, e => e.Time, t.StartUtc, end);
+            Clipboard.SetText(LocalSummary(t, SamplingHealth.Measure(t, subset, taskEvents, now)));
+            Result.Text = UiText.T("摘要已复制。", "Summary copied.");
+        }
         catch (System.Runtime.InteropServices.COMException) { Result.Text = UiText.T("剪贴板暂不可用，请重试。", "Clipboard busy; try again."); }
     }
     private static string LocalSummary(MeasurementTask task, TaskMetrics m) => UiText.T(
         $"{UiText.TaskName(task.Name)} · {task.StartUtc.ToLocalTime():yyyy-MM-dd HH:mm} → {(task.EndUtc.HasValue ? task.EndUtc.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm") : "记录中")} · 净增量 {(m.Delta.HasValue ? HistoryChart.Signed(m.Delta.Value) + " USD" : "—")} · {m.Samples} 个有效采样",
         TaskExport.Summary(task, m));
-    private void ExportImage(object sender, RoutedEventArgs e) { if (Selected is {} t) InsightUi.Export(this, InsightUi.TaskReport(t, frames, DateTimeOffset.UtcNow, Anonymous.IsChecked == true)); }
+    private void ExportImage(object sender, RoutedEventArgs e) { if (Selected is {} t) InsightUi.Export(this, InsightUi.TaskReport(t, SamplingHealth.SliceSorted(frames, f => f.Time, t.StartUtc, t.EndUtc ?? DateTimeOffset.UtcNow), DateTimeOffset.UtcNow, Anonymous.IsChecked == true)); }
     private async void ExportSelected(object sender, RoutedEventArgs e) => await ExportAsync(false);
     private async void ExportAll(object sender, RoutedEventArgs e) => await ExportAsync(true);
     private async Task ExportAsync(bool all)
     {
-        await ReloadAsync();
+        IReadOnlyList<HistoryFrame> exportFrames;
+        IReadOnlyList<SamplingEvent> exportEvents;
+        if (all)
+        {
+            (exportFrames, exportEvents) = await loadAll();
+            if (closed) return;
+        }
+        else
+        {
+            await ReloadAsync();
+            if (closed) return;
+            exportFrames = frames;
+            exportEvents = events;
+        }
         var task = Selected; if (!all && task == null) return;
         var dialog = new SaveFileDialog { Title = UiText.T("导出观测数据", "Export observed data"), Filter = "CSV (*.csv)|*.csv|JSON (*.json)|*.json", FileName = "CopilotPulse-" + (all ? "history" : "task") + "-" + DateTime.Now.ToString("yyyyMMdd-HHmmss"), AddExtension = true };
         if (dialog.ShowDialog(this) != true) return;
@@ -135,15 +172,17 @@ public partial class TasksWindow : Window
         {
             var now = DateTimeOffset.UtcNow;
             var selectedTasks = all ? tasks.Tasks.ToArray() : new[] { task! };
-            var selectedFrames = all ? frames : frames.Where(f => f.Time >= task!.StartUtc && f.Time <= (task.EndUtc ?? now)).ToList();
-            var selectedEvents = all ? events : events.Where(e => e.Time >= task!.StartUtc && e.Time <= (task.EndUtc ?? now)).ToList();
+            var selectedFrames = all ? exportFrames : SamplingHealth.SliceSorted(exportFrames, f => f.Time, task!.StartUtc, task.EndUtc ?? now);
+            var selectedEvents = all ? exportEvents : SamplingHealth.SliceSorted(exportEvents, e => e.Time, task!.StartUtc, task.EndUtc ?? now);
             string text = dialog.FilterIndex == 2 ? TaskExport.Json(selectedTasks, selectedFrames, selectedEvents, now, Anonymous.IsChecked == true) : TaskExport.Csv(selectedTasks, selectedFrames, selectedEvents, now, Anonymous.IsChecked == true);
             await File.WriteAllTextAsync(dialog.FileName, text, new UTF8Encoding(true));
             Result.Text = UiText.T("已导出：", "Exported: ") + dialog.FileName;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Result.Text = UiText.T("导出失败，请选择可写目录。", "Export failed. Choose a writable folder."); }
     }
+#if ENABLE_REVIEW_HARNESS
     internal void SelectForReview(int index) { TaskList.SelectedIndex = index; ShowSelected(); DetailsExpander.IsExpanded = true; }
+#endif
 }
 
 internal sealed class TaskNameDialog : Window

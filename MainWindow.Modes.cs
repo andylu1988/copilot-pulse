@@ -35,6 +35,7 @@ public partial class MainWindow
         MiniTools.Visibility=Visibility.Collapsed;
         RefreshOutlineGeometry();
         RefreshDisplayEffects();
+        UpdateMainTimerInterval();
         if(IsLoaded) Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle,new Action(KeepOnCurrentScreen));
     }
     private void KeepOnCurrentScreen()

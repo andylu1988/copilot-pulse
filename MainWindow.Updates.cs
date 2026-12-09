@@ -21,11 +21,21 @@ public partial class MainWindow
     private string? stagedInstaller;
     private bool checkingUpdate, freshUpdateCheck, installingUpdate;
 
-    private static bool IsLocalWorkspacePreview => typeof(App).Assembly.GetName().Version == new Version(1, 14, 0, 1);
+    private static bool IsLocalWorkspacePreview => typeof(App).Assembly.GetName().Version is { Revision: > 0 };
+    private static readonly SolidColorBrush WarningForegroundBrush = CreateFrozenBrush(255, 215, 122);
+    private static readonly SolidColorBrush WarningBackgroundBrush = CreateFrozenBrush(56, 42, 18);
+
+    private static SolidColorBrush CreateFrozenBrush(byte r, byte g, byte b)
+    {
+        var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
+        brush.Freeze();
+        return brush;
+    }
 
     private void StartAutomaticUpdates()
     {
         if (App.Demo || App.Smoke || IsLocalWorkspacePreview) return; // Local preview must not install production releases.
+        _ = Task.Run(() => UpdatePolicy.CleanupStaleStaging());
         updateState = Store.Read<AutoUpdateState>("update-state.json") ?? new();
         if (!Version.TryParse(updateState.Version, out var pending) || pending <= UpdatePolicy.Current)
         {
@@ -145,10 +155,10 @@ public partial class MainWindow
         bool warningActive = data != null && usageWarnings.Active(data, preferences).Count > 0;
         if (warningActive)
         {
-            UsageProgress.Foreground = new SolidColorBrush(Color.FromRgb(255, 215, 122));
-            MiniUsageProgress.Foreground = new SolidColorBrush(Color.FromRgb(255, 215, 122));
+            UsageProgress.Foreground = WarningForegroundBrush;
+            MiniUsageProgress.Foreground = WarningForegroundBrush;
             MiniUsageProgress.FontWeight = FontWeights.Bold;
-            MiniUsageProgress.Background = new SolidColorBrush(Color.FromRgb(56, 42, 18));
+            MiniUsageProgress.Background = WarningBackgroundBrush;
             MiniUsageProgress.Padding = new Thickness(4, 1, 4, 1);
             mini = "⚠ " + mini;
         }
@@ -176,7 +186,7 @@ public partial class MainWindow
                 : key == "task" ? UiText.T("任务 Δ ", "Task Δ ") + FormatDelta(miniBaselineDelta)
                 : UiText.Range(key) + " Δ " + FormatDelta(key == "today" ? miniTodayDelta : miniSecondaryDelta);
             mini = (warningActive ? "⚠ " : "") + secondary;
-            MiniUsageProgress.FontWeight = FontWeights.SemiBold;
+            MiniUsageProgress.FontWeight = warningActive ? FontWeights.Bold : FontWeights.SemiBold;
         }
         MiniUsageProgress.Text = mini;
         MiniUsageProgress.ToolTip = text;

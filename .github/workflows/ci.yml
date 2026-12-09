@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run JS parser tests
+        run: node --test tests/parser.test.cjs
+
+      - name: Run unit tests
+        run: dotnet test tests/CopilotPulse.Tests/CopilotPulse.Tests.csproj -c Release --verbosity normal
+
+      - name: Build Windows x64 (Release)
+        run: dotnet build CopilotPulse.csproj -c Release -r win-x64 --self-contained false
+
+      - name: Build Windows ARM64 (Release)
+        run: dotnet build CopilotPulse.csproj -c Release -r win-arm64 --self-contained false
+
+      - name: Build Windows x64 (Debug / Review Harness)
+        run: dotnet build CopilotPulse.csproj -c Debug -r win-x64 --self-contained false
+
+  package-x64:
+    needs: verify
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Ensure Inno Setup 6
+        shell: pwsh
+        run: |
+          $iscc = 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path -LiteralPath $iscc)) {
+            choco install innosetup -y --no-progress
+          }
+          if (-not (Test-Path -LiteralPath $iscc)) { throw 'ISCC.exe unavailable.' }
+          "ISCC_PATH=$iscc" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+      - name: Download official WebView2 Bootstrapper
+        shell: pwsh
+        run: |
+          $bootstrapper = Join-Path $env:RUNNER_TEMP 'MicrosoftEdgeWebview2Setup.exe'
+          Invoke-WebRequest -Uri 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile $bootstrapper -UseBasicParsing
+          "WEBVIEW_BOOTSTRAPPER=$bootstrapper" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+      - name: Build win-x64 Installer
+        shell: pwsh
+        run: |
+          $outDir = Join-Path $env:RUNNER_TEMP 'installer-out'
+          $buildDir = Join-Path $env:RUNNER_TEMP 'installer-build'
+          & .\installer\Build-Installer.ps1 `
+            -CompilerPath $env:ISCC_PATH `
+            -WebViewBootstrapper $env:WEBVIEW_BOOTSTRAPPER `
+            -Runtime win-x64 `
+            -OutputDirectory $outDir `
+            -BuildDirectory $buildDir
+
+      - name: Upload x64 Installer Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: copilot-pulse-installer-win-x64
+          path: |
+            ${{ runner.temp }}/installer-out/CopilotPulse-Setup-*-x64.exe
+            ${{ runner.temp }}/installer-out/CopilotPulse-Setup-*-x64.exe.sha256
+          retention-days: 14
+          if-no-files-found: error

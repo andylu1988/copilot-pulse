@@ -43,7 +43,7 @@ public partial class MainWindow
                 SavePreferences();
             }
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or System.Text.Json.JsonException)
         {
             measurementTasks = null;
             taskStorageError = UiText.T("任务记录暂不可读写，原文件已保留。请检查磁盘和权限。", "Task storage unavailable; original file retained. Check disk and permissions.");
@@ -86,7 +86,7 @@ public partial class MainWindow
             return task == null || TryTaskWrite(() => measurementTasks.End(task.Id, DateTimeOffset.UtcNow));
         }
         string name = UiText.T("未命名任务", "Untitled task");
-        if (!App.Demo || App.TasksReviewPath == null && App.HistoryReviewPath == null)
+        if (!App.Demo || !App.Options.IsReviewSession)
         {
             var dialog = new TaskNameDialog(this, preferences.TaskTemplates);
             if (dialog.ShowDialog() != true) return false;
@@ -182,12 +182,27 @@ public partial class MainWindow
         if (AmountDetailsHidden()) return;
         if (measurementTasks == null) { MessageBox.Show(this, taskStorageError, "Copilot Pulse"); return; }
         if (tasksWindow != null) { tasksWindow.Show(); tasksWindow.Activate(); return; }
+        Task<(IReadOnlyList<HistoryFrame>, IReadOnlyList<SamplingEvent>)> LoadScoped() => Task.Run<(IReadOnlyList<HistoryFrame>, IReadOnlyList<SamplingEvent>)>(() =>
+        {
+            if (demoHistory != null)
+                return (demoHistory, samplingLog?.ReadAll() ?? Array.Empty<SamplingEvent>());
+            if (measurementTasks.Tasks.Count == 0)
+                return (Array.Empty<HistoryFrame>(), Array.Empty<SamplingEvent>());
+            DateTimeOffset minStart = measurementTasks.Tasks.Min(t => t.StartUtc);
+            DateTimeOffset maxEnd = measurementTasks.Tasks.Max(t => t.EndUtc ?? DateTimeOffset.UtcNow);
+            return (history?.ReadRange(minStart, maxEnd) ?? Array.Empty<HistoryFrame>(),
+                    samplingLog?.ReadRange(minStart, maxEnd) ?? Array.Empty<SamplingEvent>());
+        });
+        Task<(IReadOnlyList<HistoryFrame>, IReadOnlyList<SamplingEvent>)> LoadAll() => Task.Run<(IReadOnlyList<HistoryFrame>, IReadOnlyList<SamplingEvent>)>(() =>
+            (demoHistory ?? history?.ReadAll() ?? Array.Empty<HistoryFrame>(),
+             samplingLog?.ReadAll() ?? Array.Empty<SamplingEvent>()));
         tasksWindow = new TasksWindow(measurementTasks,
-            () => Task.Run<(IReadOnlyList<HistoryFrame>, IReadOnlyList<SamplingEvent>)>(() => (demoHistory ?? history?.ReadAll() ?? Array.Empty<HistoryFrame>(), samplingLog?.ReadAll() ?? Array.Empty<SamplingEvent>())),
+            LoadScoped,
             SamplingHealthText,
             () => { if (!DateTimeOffset.TryParse(preferences.MeasurementBaselineUtc, out _)) ToggleRecordPoint(this, new RoutedEventArgs()); },
             () => { if (DateTimeOffset.TryParse(preferences.MeasurementBaselineUtc, out _)) ToggleRecordPoint(this, new RoutedEventArgs()); },
-            (id, name) => { TryTaskWrite(() => measurementTasks.Rename(id, name)); _ = RefreshMiniHistoryAsync(); }) { Owner = this };
+            (id, name) => { TryTaskWrite(() => measurementTasks.Rename(id, name)); _ = RefreshMiniHistoryAsync(); },
+            LoadAll) { Owner = this };
         tasksWindow.Closed += (_, _) => tasksWindow = null;
         tasksWindow.Show();
     }
@@ -199,6 +214,7 @@ public partial class MainWindow
         Process.Start(info);
     }
 
+#if ENABLE_REVIEW_HARNESS
     private async Task ReviewTasksAsync(string directory)
     {
         Directory.CreateDirectory(directory);
@@ -354,4 +370,5 @@ public partial class MainWindow
             CaptureControl(settingsWindow!, Path.Combine(directory, $"release-skins-{lang}.png")); settingsWindow!.Close();
         }
     }
+#endif
 }

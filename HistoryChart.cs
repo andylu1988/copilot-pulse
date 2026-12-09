@@ -25,7 +25,24 @@ public sealed class HistoryChart : FrameworkElement
     private double minValue, maxValue, minTime, maxTime;
     private DateTimeOffset? rangeStart, rangeEnd;
     private static readonly CultureInfo Us = CultureInfo.GetCultureInfo("en-US");
+    private static readonly Typeface ChartTypeface = new("Segoe UI, Microsoft YaHei UI");
+    private static readonly SolidColorBrush SelectionFill = CreateFrozenBrush(Color.FromArgb(60, 100, 210, 255));
+    private static readonly Dictionary<(string Skin, string Hex, int Width20, bool Dashed, bool RoundJoin), Pen> penCache = new();
+    private static SolidColorBrush CreateFrozenBrush(Color color) { var b = new SolidColorBrush(color); b.Freeze(); return b; }
     private static SolidColorBrush Brush(string hex) => SkinTheme.Resolve(hex);
+    private static Pen PenLine(string hex, double width = 1, bool dashed = false, bool roundJoin = false)
+    {
+        int w20 = (int)Math.Round(width * 20);
+        var key = (SkinTheme.Current.Id, hex, w20, dashed, roundJoin);
+        if (penCache.TryGetValue(key, out var cached)) return cached;
+        if (penCache.Count >= 128) penCache.Clear();
+        var pen = new Pen(Brush(hex), width);
+        if (dashed) pen.DashStyle = DashStyles.Dash;
+        if (roundJoin) pen.LineJoin = PenLineJoin.Round;
+        pen.Freeze();
+        penCache[key] = pen;
+        return pen;
+    }
 
     public HistoryChart()
     {
@@ -89,12 +106,14 @@ public sealed class HistoryChart : FrameworkElement
     private int Nearest(double x)
     {
         double stamp = minTime + (x - plot.Left) / plot.Width * (maxTime - minTime);
-        return Enumerable.Range(0, points.Count).Where(i => points[i].Time.ToUnixTimeMilliseconds() >= minTime && points[i].Time.ToUnixTimeMilliseconds() <= maxTime).OrderBy(i => Math.Abs(points[i].Time.ToUnixTimeMilliseconds() - stamp)).DefaultIfEmpty(-1).First();
+        return HistoryMath.NearestIndex(points, stamp, minTime, maxTime);
     }
+#if ENABLE_REVIEW_HARNESS
     internal void ZoomForReview(DateTimeOffset from, DateTimeOffset until) => ZoomTo(from.ToUnixTimeMilliseconds(), until.ToUnixTimeMilliseconds());
     internal void InspectPointForReview(int index) { hovered = points.Count == 0 ? -1 : Math.Clamp(index, 0, points.Count - 1); InvalidateVisual(); }
+#endif
 
-    private FormattedText Label(string text, double size, string color) => new(SkinTheme.Settings.HideAmounts && (text.Contains("$") || decimal.TryParse(text, System.Globalization.NumberStyles.Any, Us, out _)) ? "••••" : text, Us, FlowDirection.LeftToRight, new Typeface("Segoe UI, Microsoft YaHei UI"), size, Brush(color), VisualTreeHelper.GetDpi(this).PixelsPerDip);
+    private FormattedText Label(string text, double size, string color) => new(SkinTheme.Settings.HideAmounts && (text.Contains("$") || decimal.TryParse(text, System.Globalization.NumberStyles.Any, Us, out _)) ? "••••" : text, Us, FlowDirection.LeftToRight, ChartTypeface, size, Brush(color), VisualTreeHelper.GetDpi(this).PixelsPerDip);
     private decimal? Value(HistoryPoint point) => Changes ? point.Delta : point.Value;
     private Point Position(int index, double value) => new(plot.Left + (points[index].Time.ToUnixTimeMilliseconds() - minTime) / (maxTime - minTime) * plot.Width, plot.Bottom - (value - minValue) / (maxValue - minValue) * plot.Height);
 
@@ -116,7 +135,7 @@ public sealed class HistoryChart : FrameworkElement
                 var label = Label(message, 14, "#879FBE");
                 dc.DrawText(label, new Point(Math.Max(8, (ActualWidth - label.Width) / 2), ActualHeight / 2 - 12));
             }
-            else dc.DrawLine(new Pen(Brush("#35465D"), 1), new Point(4, ActualHeight / 2), new Point(ActualWidth - 4, ActualHeight / 2));
+            else dc.DrawLine(PenLine("#35465D"), new Point(4, ActualHeight / 2), new Point(ActualWidth - 4, ActualHeight / 2));
             return;
         }
         minValue = valid.Min(x => (double)x.value!.Value);
@@ -138,14 +157,14 @@ public sealed class HistoryChart : FrameworkElement
             foreach (var marker in markers.Where(m => m.TimeUtc.ToUnixTimeMilliseconds() >= minTime && m.TimeUtc.ToUnixTimeMilliseconds() <= maxTime))
             {
                 double x = plot.Left + (marker.TimeUtc.ToUnixTimeMilliseconds() - minTime) / (maxTime - minTime) * plot.Width;
-                dc.DrawLine(new Pen(Brush(Accent), 1) { DashStyle = DashStyles.Dash }, new Point(x, plot.Top), new Point(x, plot.Bottom));
+                dc.DrawLine(PenLine(Accent, 1, dashed: true), new Point(x, plot.Top), new Point(x, plot.Bottom));
                 var note = Label(marker.Name.Length > 16 ? marker.Name[..16] + "…" : marker.Name, 10, Accent);
                 dc.DrawText(note, new Point(Math.Clamp(x, plot.Left, Math.Max(plot.Left, plot.Right - note.Width)), 8));
             }
             for (int i = 0; i <= 4; i++)
             {
                 double y = plot.Top + plot.Height * i / 4;
-                dc.DrawLine(new Pen(Brush("#24374F"), 1), new Point(plot.Left, y), new Point(plot.Right, y));
+                dc.DrawLine(PenLine("#24374F"), new Point(plot.Left, y), new Point(plot.Right, y));
                 var label = Label((maxValue - (maxValue - minValue) * i / 4).ToString("N2", Us), 10, "#7E94B2");
                 dc.DrawText(label, new Point(plot.Left - label.Width - 12, y - label.Height / 2));
             }
@@ -159,20 +178,21 @@ public sealed class HistoryChart : FrameworkElement
             }
         }
         if (!Mini) DrawBoundaries(dc);
-        var pen = new Pen(Brush(Accent), Mini ? 1.6 : 2) { LineJoin = PenLineJoin.Round };
+        var pen = PenLine(Accent, Mini ? 1.6 : 2, roundJoin: true);
         dc.PushClip(new RectangleGeometry(new Rect(plot.Left - 4, plot.Top - 4, plot.Width + 8, plot.Height + 8)));
         if (Changes)
         {
             double zero = Position(0, 0).Y;
-            dc.DrawLine(new Pen(Brush("#58728E"), 1), new Point(plot.Left, zero), new Point(plot.Right, zero));
+            dc.DrawLine(PenLine("#58728E"), new Point(plot.Left, zero), new Point(plot.Right, zero));
             // Render per-pixel min/max changes so a dense month does not hide spikes.
             foreach (var group in valid.GroupBy(v => (int)Position(v.i, (double)v.value!.Value).X))
             {
                 foreach (var item in new[] { group.MinBy(v => v.value)!, group.MaxBy(v => v.value)! }.Distinct())
                 {
                     var at = Position(item.i, (double)item.value!.Value);
-                    var color = Brush(item.value < 0 ? "#F1B58B" : Accent);
-                    dc.DrawLine(new Pen(color, Math.Clamp(plot.Width / Math.Max(1, valid.Count) * 0.6, 1, 9)), new Point(at.X, zero), at);
+                    string colorHex = item.value < 0 ? "#F1B58B" : Accent;
+                    var color = Brush(colorHex);
+                    dc.DrawLine(PenLine(colorHex, Math.Clamp(plot.Width / Math.Max(1, valid.Count) * 0.6, 1, 9)), new Point(at.X, zero), at);
                     if (item.value == 0) dc.DrawEllipse(color, null, at, 1.8, 1.8);
                 }
             }
@@ -207,8 +227,8 @@ public sealed class HistoryChart : FrameworkElement
             var positives = valid.Where(x => x.p.Delta > 0).Select(x => x.p.Delta!.Value).OrderBy(x => x).ToArray();
             decimal median = positives.Length == 0 ? 0 : positives[positives.Length / 2];
             foreach (var v in valid.Where(x => x.p.Delta < 0 || median > 0 && x.p.Delta > Math.Max(1m, median * 5)).Take(200))
-                dc.DrawEllipse(null, new Pen(Brush("#FFBC70"), 2), Position(v.i, (double)v.value!.Value), 5, 5);
-            if (dragStart.HasValue) dc.DrawRectangle(new SolidColorBrush(Color.FromArgb(60, 100, 210, 255)), new Pen(Brush(Accent), 1), new Rect(Math.Min(dragStart.Value, dragEnd), plot.Top, Math.Abs(dragEnd - dragStart.Value), plot.Height));
+                dc.DrawEllipse(null, PenLine("#FFBC70", 2), Position(v.i, (double)v.value!.Value), 5, 5);
+            if (dragStart.HasValue) dc.DrawRectangle(SelectionFill, PenLine(Accent), new Rect(Math.Min(dragStart.Value, dragEnd), plot.Top, Math.Abs(dragEnd - dragStart.Value), plot.Height));
         }
         dc.Pop();
         if (!Mini && IsZoomed) dc.DrawText(Label(UiText.T("已缩放 · 双击/右键恢复", "Zoomed · Double/right-click resets"), 10, Accent), new Point(plot.Left + 5, 5));
@@ -216,9 +236,9 @@ public sealed class HistoryChart : FrameworkElement
         {
             var point = points[hovered];
             double x = Position(hovered, 0).X;
-            dc.DrawLine(new Pen(Brush("#708FAD"), 1) { DashStyle = DashStyles.Dash }, new Point(x, plot.Top), new Point(x, plot.Bottom));
+            dc.DrawLine(PenLine("#708FAD", 1, dashed: true), new Point(x, plot.Top), new Point(x, plot.Bottom));
             var amount = Value(point);
-            if (amount.HasValue) dc.DrawEllipse(Brush(Accent), new Pen(Brush("#E5F8FF"), 1.5), Position(hovered, (double)amount.Value), 4, 4);
+            if (amount.HasValue) dc.DrawEllipse(Brush(Accent), PenLine("#E5F8FF", 1.5), Position(hovered, (double)amount.Value), 4, 4);
             string delta = point.Delta.HasValue ? UiText.T($"较上次 {Signed(point.Delta.Value)} · 间隔 {point.IntervalSeconds / 60:0.#} 分钟", $"Change {Signed(point.Delta.Value)} · {point.IntervalSeconds / 60:0.#} min") : point.Reason;
             if (point.Delta < 0) delta += UiText.T(" · 金额修正/下降", " · Correction/drop");
             var first = Label(point.Time.ToLocalTime().ToString("MM/dd HH:mm:ss", Us), 11, "#A9BDD6");
@@ -226,7 +246,7 @@ public sealed class HistoryChart : FrameworkElement
             var third = Label(UiText.Translate(delta), 10, "#91AAC9");
             double width = Math.Max(210, third.Width + 26), left = Math.Clamp(x + 14, 5, Math.Max(5, ActualWidth - width - 6));
             var box = new Rect(left, 5, width, 90);
-            dc.DrawRoundedRectangle(Brush("#21334C"), new Pen(Brush("#4B6687"), 1), box, 9, 9);
+            dc.DrawRoundedRectangle(Brush("#21334C"), PenLine("#4B6687"), box, 9, 9);
             dc.DrawText(first, new Point(left + 12, 13)); dc.DrawText(second, new Point(left + 12, 33)); dc.DrawText(third, new Point(left + 12, 66));
         }
     }
@@ -238,7 +258,7 @@ public sealed class HistoryChart : FrameworkElement
         {
             double stamp = time.ToUnixTimeMilliseconds(); if (stamp < minTime || stamp > maxTime) return;
             double x = plot.Left + (stamp - minTime) / (maxTime - minTime) * plot.Width;
-            dc.DrawLine(new Pen(Brush(color), 1) { DashStyle = DashStyles.Dash }, new Point(x, plot.Top), new Point(x, plot.Bottom));
+            dc.DrawLine(PenLine(color, 1, dashed: true), new Point(x, plot.Top), new Point(x, plot.Bottom));
             var text = Label(label, 9, color);
             double labelX = Math.Clamp(x + 3, plot.Left, Math.Max(plot.Left, plot.Right - text.Width));
             if (!spaceLabels || labelX >= lastDayLabelX + text.Width + 12)

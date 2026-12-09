@@ -33,6 +33,7 @@ public partial class MainWindow
         }
         int previewFps = PlatformRuntime.EffectiveFps(60, true, settingsWindow!.IsActive, settingsWindow.WindowState == WindowState.Minimized);
         Check("skin preview FPS", Math.Abs(skinWindow!.PreviewAnimationIntervalMs - 1000.0 / (previewFps > 0 ? previewFps : 60)) < .01);
+        settingsWindow!.SelectPageForReview("general"); settingsWindow.UpdateLayout();
         foreach (int seconds in SettingsPolicy.RefreshOptions)
         {
             Nodes<ComboBox>(settingsWindow!).ToArray()[1].SelectedIndex = Array.IndexOf(SettingsPolicy.RefreshOptions, seconds);
@@ -86,7 +87,7 @@ public partial class MainWindow
         SetDisplayMode("full"); preferences.SkinId = "midnight"; ApplySettings();
 
         preferences.WarningEnabled = false; ApplySettings(); Check("warning disabled hidden", WarningBox.Visibility == Visibility.Collapsed);
-        Check("mini warning clears when disabled", !MiniUsageProgress.Text.StartsWith("⚠ ") && MiniUsageProgress.FontWeight == FontWeights.Normal);
+        Check("mini warning clears when disabled", !MiniUsageProgress.Text.StartsWith("⚠ ") && MiniUsageProgress.FontWeight == (preferences.MiniDualMetrics ? FontWeights.SemiBold : FontWeights.Normal));
         preferences.WarningEnabled = true; preferences.WarningMode = "amount"; preferences.WarningAmount = 2000; ApplySettings();
         Check("below-threshold progress remains visible", UsageProgress.Visibility == Visibility.Visible && UsageProgress.Text.Contains("61.73%") && WarningBox.Visibility == Visibility.Collapsed);
         Check("mini warning clears below threshold", !MiniUsageProgress.Text.StartsWith("⚠ "));
@@ -105,11 +106,12 @@ public partial class MainWindow
         preferences.WarningMode = "percent"; ApplySettings();
         Check("quota percentage uses numeric limit", UsageProgress.Text.Contains("1.20%"));
         Check("unknown quota has no invented percentage", SettingsPolicy.QuotaPercent(new Account { Cost = 50, Percent = 75 }) == null);
-        updateState = new AutoUpdateState { Repository = preferences.UpdateRepository, Version = "1.12.0", FirstSeenUtc = DateTimeOffset.UtcNow };
+        var nextVersion = new Version(UpdatePolicy.Current.Major, UpdatePolicy.Current.Minor + 1, 0);
+        updateState = new AutoUpdateState { Repository = preferences.UpdateRepository, Version = nextVersion.ToString(), FirstSeenUtc = DateTimeOffset.UtcNow };
         RefreshUpdateBadge(); await Task.Delay(80);
         Check("new version button visible", NewVersionButton.Visibility == Visibility.Visible);
         var headerButtons = (StackPanel)NewVersionButton.Parent;
-        Check("update notice directly before mini", headerButtons.Children.IndexOf(NewVersionButton) + 1 == headerButtons.Children.Cast<UIElement>().ToList().FindIndex(b => b is Button mini && mini.Content?.ToString() == "迷你"));
+        Check("update notice directly before mini", headerButtons.Children.IndexOf(NewVersionButton) + 1 == headerButtons.Children.Cast<UIElement>().ToList().FindIndex(b => b is Button mini && mini.Content?.ToString()?.StartsWith("迷你", StringComparison.Ordinal) == true));
         Check("notice header fits without overlap", headerButtons.ActualWidth <= ContentStack.ActualWidth);
         Check("notice explains local restart deadline", NewVersionButton.ToolTip.ToString()!.Contains("自动安装并重启"));
         Capture(Path.Combine(directory, "widget-new-version.png"));
@@ -125,7 +127,7 @@ public partial class MainWindow
         var expectedVersion = UpdatePolicy.NormalizeVersion(typeof(MainWindow).Assembly.GetName().Version!);
         Check("local display matches actual application assembly", UpdatePolicy.Current == expectedVersion);
         var events = new List<string>();
-        var candidate = new UpdateRelease(new Version(1,12,0), "v1.12.0", preferences.UpdateRepository, "review.exe", "", "");
+        var candidate = new UpdateRelease(nextVersion, "v" + nextVersion, preferences.UpdateRepository, "review.exe", "", "");
         var reviewPath = Path.Combine(directory, "review-download.bin");
         var steps = new UpdateActions(
             (_, _) => { events.Add("check"); return Task.FromResult<UpdateRelease?>(candidate); },
@@ -148,7 +150,7 @@ public partial class MainWindow
         Check("About exists in three-dot menu", BuildSettingsMenu().Items.OfType<MenuItem>().Any(i => i.Header?.ToString() == "关于…"));
         bool acknowledgedBeforeAbout = updateState.Acknowledged;
         OpenAbout(); await aboutWindow!.CheckLatestAsync(); await Task.Delay(100);
-        Check("About shows local and cloud versions", Texts(aboutWindow).Any(t => t.Contains(UpdatePolicy.Current.ToString())) && Texts(aboutWindow).Any(t => t.Contains("1.12.0")));
+        Check("About shows local and cloud versions", Texts(aboutWindow).Count(t => t.Contains(UpdatePolicy.Current.ToString())) >= 2);
         Check("About preserves automatic update acknowledgement", updateState.Acknowledged == acknowledgedBeforeAbout);
         CaptureControl(aboutWindow, Path.Combine(directory, "about-zh.png")); aboutWindow.Close();
         preferences.Language = "en"; ApplySettings(); OpenAbout(); await aboutWindow!.CheckLatestAsync(); await Task.Delay(100);

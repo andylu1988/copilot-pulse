@@ -11,10 +11,12 @@ internal sealed partial class SettingsWindow
         c.SetResourceReference(Control.ForegroundProperty, "SkinText");
         c.Click += (_, _) => { update(c.IsChecked == true); changed(); }; body.Children.Add(c);
     }
+#if ENABLE_REVIEW_HARNESS
     internal void ShowRemindersForReview()
     {
         SelectPageForReview("notifications");
     }
+#endif
     private void BuildReminderSettings()
     {
         Page("notifications", "通知", "Notifications", "提醒频率与免打扰", "Reminder frequency and quiet hours");
