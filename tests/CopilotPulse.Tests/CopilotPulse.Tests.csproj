@@ -23,6 +23,7 @@
     <Compile Include="..\..\DiagnosticsViewModel.cs" Link="Source\DiagnosticsViewModel.cs" />
     <Compile Include="..\..\ErrorLogPolicy.cs" Link="Source\ErrorLogPolicy.cs" />
     <Compile Include="..\..\History.cs" Link="Source\History.cs" />
+    <Compile Include="..\..\IntegrationService.cs" Link="Source\IntegrationService.cs" />
     <Compile Include="..\..\Models.cs" Link="Source\Models.cs" />
     <Compile Include="..\..\MonthlyArchiveService.cs" Link="Source\MonthlyArchiveService.cs" />
     <Compile Include="..\..\PlatformRuntime.cs" Link="Source\PlatformRuntime.cs" />

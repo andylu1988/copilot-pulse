@@ -51,7 +51,7 @@ public partial class MainWindow
         StatusDot.Fill = Brush(paused ? "#C7A370" : status == "live" ? "#66D9B8" : status == "syncing" ? "#79B8F7" : "#C7A370");
         MiniHistory.Accent = SkinTheme.Current.Accent;
         MiniHistory.InvalidateVisual();
-        if (paletteChanged && data != null) RenderData(data);
+        if (paletteChanged && data != null) { lastAccountCardsSignature = null; RenderData(data); }
         ApplyDisplayMode();
         RefreshDisplayEffects();
         historyWindow?.ApplySkin(paletteChanged);

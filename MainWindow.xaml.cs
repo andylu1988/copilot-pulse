@@ -25,8 +25,9 @@ public partial class MainWindow : Window
     private Consumption? data;
     private string status = "connecting";
     private DateTimeOffset nextRefresh;
-    private bool paused, closing, monitorDeferred;
+    private bool paused, closing, monitorDeferred, zeroAccountsExpanded;
     private int failures;
+    private string? lastAccountCardsSignature;
     private static readonly CultureInfo Us = CultureInfo.GetCultureInfo("en-US");
 
     public MainWindow()
@@ -37,6 +38,10 @@ public partial class MainWindow : Window
             SurfaceShadow.Effect = null;
             SurfaceShadow.Opacity = 0.28;
             SurfaceShadow.Margin = new Thickness(9, 11, 9, 8);
+        }
+        else
+        {
+            AccountCards.CacheMode = new BitmapCache();
         }
         Icon = BrandIcon.Window;
         BrandLogo.Source = BrandIcon.Window;
@@ -58,6 +63,11 @@ public partial class MainWindow : Window
         Closing += (_, _) =>
         {
             closing = true;
+            if (OperatingSystem.IsWindows())
+            {
+                Microsoft.Win32.SystemEvents.SessionSwitch -= OnSessionSwitch;
+                Microsoft.Win32.SystemEvents.PowerModeChanged -= OnPowerModeChanged;
+            }
             timer.Stop();
             StopAutomaticUpdates();
             settingsWindow?.Close();
@@ -74,6 +84,41 @@ public partial class MainWindow : Window
             trayIcon?.Dispose();
         };
         LocationChanged += (_, _) => DesktopLocationChanged();
+        if (OperatingSystem.IsWindows())
+        {
+            Microsoft.Win32.SystemEvents.SessionSwitch += OnSessionSwitch;
+            Microsoft.Win32.SystemEvents.PowerModeChanged += OnPowerModeChanged;
+        }
+    }
+
+    private void OnSessionSwitch(object sender, Microsoft.Win32.SessionSwitchEventArgs e)
+    {
+        if (e.Reason is Microsoft.Win32.SessionSwitchReason.SessionLock or Microsoft.Win32.SessionSwitchReason.ConsoleDisconnect or Microsoft.Win32.SessionSwitchReason.RemoteDisconnect)
+            PlatformRuntime.SetSessionLocked(true);
+        else if (e.Reason is Microsoft.Win32.SessionSwitchReason.SessionUnlock or Microsoft.Win32.SessionSwitchReason.ConsoleConnect or Microsoft.Win32.SessionSwitchReason.RemoteConnect)
+            HandleSessionResume();
+    }
+
+    private void OnPowerModeChanged(object sender, Microsoft.Win32.PowerModeChangedEventArgs e)
+    {
+        if (e.Mode == Microsoft.Win32.PowerModes.Suspend)
+            PlatformRuntime.SetSessionLocked(true);
+        else if (e.Mode == Microsoft.Win32.PowerModes.Resume)
+            HandleSessionResume();
+    }
+
+    private void HandleSessionResume()
+    {
+        PlatformRuntime.SetSessionLocked(false);
+        if (!closing && !Dispatcher.HasShutdownStarted)
+        {
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (closing || paused || App.Demo || App.Smoke) return;
+                nextRefresh = DateTimeOffset.Now.AddSeconds(3);
+                UpdateMainTimerInterval();
+            }));
+        }
     }
 
     internal void ActivateFromSecondInstance()
@@ -137,6 +182,7 @@ public partial class MainWindow : Window
             if (cached?.Ok == true && cached.Accounts.Count > 0) { RecordHistory(cached); RenderData(cached); SetStatus("cached"); }
         }
         monitor = new SourceMonitor();
+        monitor.ColdSleepEnabled = preferences.WebViewColdSleep;
         monitor.Received += d => { if (closing) return; RecordHistory(d); RenderData(d); AdvanceTaskSettlement(d.FetchedAt); EvaluateWarning(true); if (!App.Smoke) Store.Write("consumption.json", d); };
         monitor.Status += s => { if (!closing) { RecordSamplingEvent(s); SetStatus(s); } };
         nextRefresh = DateTimeOffset.Now.AddSeconds(preferences.RefreshSeconds);
@@ -178,20 +224,81 @@ public partial class MainWindow : Window
     private static TextBlock Text(string text, double size, string color, bool bold = false) => new() { Text = text, FontSize = size, Foreground = Brush(color), FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal };
     private static string Money(decimal value) => SkinTheme.Settings.HideAmounts ? "••••" : value.ToString("C2", Us);
 
+    private static string BuildAccountSignature(Consumption received, Preferences prefs, bool zeroExpanded)
+    {
+        var sb = new System.Text.StringBuilder();
+        sb.Append(received.Total.ToString(CultureInfo.InvariantCulture)).Append('|')
+            .Append(prefs.HideAmounts).Append('|')
+            .Append(SkinTheme.Current.Id).Append('|')
+            .Append(prefs.PhotoBackground).Append('|')
+            .Append(prefs.NumberFont).Append('|')
+            .Append(UiText.Language).Append('|')
+            .Append(prefs.CollapseZeroAccounts).Append('|')
+            .Append(zeroExpanded);
+        foreach (var a in received.Accounts)
+        {
+            sb.Append(';').Append(a.Name).Append('|').Append(a.Login).Append('|').Append(a.Kind).Append('|')
+                .Append(a.Cost.ToString(CultureInfo.InvariantCulture)).Append('|')
+                .Append(a.Limit?.ToString(CultureInfo.InvariantCulture) ?? "").Append('|')
+                .Append(a.LimitLabel).Append('|').Append(a.Percent.ToString("R", CultureInfo.InvariantCulture));
+        }
+        return sb.ToString();
+    }
+
     private void RenderData(Consumption received)
     {
         if (data == null || data.Total != received.Total) lastAmountChange = DateTimeOffset.UtcNow;
         data = received;
         RefreshNumericState();
-        AccountsLabel.Text = $"{data.Accounts.Count} 个企业账户";
+        AccountsLabel.Text = UiText.T($"{data.Accounts.Count} 个企业账户", $"{data.Accounts.Count} enterprise accounts");
         MonthLabel.Text = data.FetchedAt.UtcDateTime.ToString("MMM yyyy", Us).ToUpperInvariant();
         EmptyState.Visibility = Visibility.Collapsed;
-        AccountCards.Children.Clear();
-        for (int i = 0; i < data.Accounts.Count; i++) AccountCards.Children.Add(CreateCard(data.Accounts[i], i));
+        string signature = BuildAccountSignature(data, preferences, zeroAccountsExpanded);
+        if (!string.Equals(signature, lastAccountCardsSignature, StringComparison.Ordinal))
+        {
+            lastAccountCardsSignature = signature;
+            AccountCards.Children.Clear();
+            var ordered = data.Accounts.OrderByDescending(a => a.Cost).ToArray();
+            var positive = ordered.Where(a => a.Cost > 0m).ToArray();
+            var zero = ordered.Where(a => a.Cost <= 0m).ToArray();
+            if (preferences.CollapseZeroAccounts && positive.Length > 0 && zero.Length > 0)
+            {
+                for (int i = 0; i < positive.Length; i++) AccountCards.Children.Add(CreateCard(positive[i], i));
+                string zeroMoney = Money(0m);
+                string toggleText = zeroAccountsExpanded
+                    ? UiText.T($"收起 {zero.Length} 个零用量账户 · {zeroMoney} ▴", $"Hide {zero.Length} zero-usage accounts · {zeroMoney} ▴")
+                    : UiText.T($"展开其余 {zero.Length} 个零用量账户 · {zeroMoney} ▾", $"Show {zero.Length} zero-usage accounts · {zeroMoney} ▾");
+                var toggle = new Button
+                {
+                    Content = toggleText,
+                    Style = (Style)FindResource("GlassButtonStyle"),
+                    FontSize = 10,
+                    Padding = new Thickness(10, 6, 10, 6),
+                    Margin = new Thickness(0, 0, 0, zeroAccountsExpanded ? 10 : 0),
+                    HorizontalContentAlignment = HorizontalAlignment.Center
+                };
+                toggle.Click += (_, _) =>
+                {
+                    zeroAccountsExpanded = !zeroAccountsExpanded;
+                    lastAccountCardsSignature = null;
+                    if (data != null) RenderData(data);
+                };
+                AccountCards.Children.Add(toggle);
+                if (zeroAccountsExpanded)
+                {
+                    for (int i = 0; i < zero.Length; i++) AccountCards.Children.Add(CreateCard(zero[i], positive.Length + i));
+                }
+            }
+            else
+            {
+                for (int i = 0; i < ordered.Length; i++) AccountCards.Children.Add(CreateCard(ordered[i], i));
+            }
+            UiText.Apply(this);
+        }
         EvaluateWarning(false);
-        UiText.Apply(this);
         RefreshUpdateBadge();
         UpdateTimestamp();
+        ExportStatusSummaryIfEnabled();
     }
 
     private UIElement CreateCard(Account account, int index)
@@ -270,13 +377,13 @@ public partial class MainWindow : Window
     {
         if (closing) return;
         TimeSpan next;
-        if (IsVisible && !tucked && preferences.DisplayMode != "mini" && status == "live" && !paused && data != null)
+        if (IsVisible && !tucked && !PlatformRuntime.SessionLocked && preferences.DisplayMode != "mini" && status == "live" && !paused && data != null)
         {
             next = TimeSpan.FromSeconds(1);
         }
         else
         {
-            double untilRefresh = !paused && status != "syncing" ? (nextRefresh - DateTimeOffset.Now).TotalSeconds : 5;
+            double untilRefresh = !PlatformRuntime.SessionLocked && !paused && status != "syncing" ? (nextRefresh - DateTimeOffset.Now).TotalSeconds : 5;
             int seconds = (int)Math.Clamp(Math.Ceiling(Math.Max(1, untilRefresh)), 1, 5);
             next = TimeSpan.FromSeconds(seconds);
         }
@@ -309,7 +416,7 @@ public partial class MainWindow : Window
         EvaluateReminders();
         UpdateTimestamp();
         if (!closing && DateTimeOffset.Now - miniHistoryUpdated >= TimeSpan.FromMinutes(1)) { miniHistoryUpdated = DateTimeOffset.Now; await RefreshMiniHistoryAsync(); }
-        if (paused || status == "syncing" || DateTimeOffset.Now < nextRefresh || closing) { UpdateMainTimerInterval(); return; }
+        if (PlatformRuntime.SessionLocked || paused || status == "syncing" || DateTimeOffset.Now < nextRefresh || closing) { UpdateMainTimerInterval(); return; }
         nextRefresh = DateTimeOffset.Now.AddSeconds(preferences.RefreshSeconds);
         UpdateMainTimerInterval();
         if (monitor != null && !monitorDeferred) await monitor.RefreshAsync();

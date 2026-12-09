@@ -12,7 +12,8 @@ public sealed record ReminderEvaluationInput(
     DateTimeOffset NowUtc,
     DateTimeOffset SamplingWatchStartedUtc,
     bool Paused,
-    TimeZoneInfo LocalZone);
+    TimeZoneInfo LocalZone,
+    decimal? SpikeDelta = null);
 
 public sealed record ReminderEvaluationResult(
     IReadOnlyList<ReminderNotification> Notifications,
@@ -50,6 +51,15 @@ public static class ReminderCoordinator
         if (fresh && active)
         {
             Send(thresholdKey, UiText.T("用量警告", "Usage warning"), input.WarningMessage);
+        }
+
+        if (fresh && preferences.SpikeAlertEnabled && input.SpikeDelta is decimal spikeDelta && spikeDelta >= preferences.SpikeAmount)
+        {
+            string spikeKey = $"spike:{month}:{preferences.SpikeWindowMinutes}:{preferences.SpikeAmount.ToString(CultureInfo.InvariantCulture)}";
+            string spikeBody = preferences.HideAmounts
+                ? UiText.T($"最近 {preferences.SpikeWindowMinutes} 分钟用量增量已达到设定突增阈值。", $"Usage increase over the last {preferences.SpikeWindowMinutes} minutes reached your spike threshold.")
+                : UiText.T($"最近 {preferences.SpikeWindowMinutes} 分钟新增 +${spikeDelta:0.00}，已达到突增阈值 ${preferences.SpikeAmount:0.##}。", $"Usage increased +${spikeDelta:0.00} in the last {preferences.SpikeWindowMinutes} minutes (threshold ${preferences.SpikeAmount:0.##}).");
+            Send(spikeKey, UiText.T("用量突增警告", "Usage spike alert"), spikeBody);
         }
 
         if (fresh && preferences.WarningEnabled && !active && state.ThresholdActive && state.ThresholdKey == thresholdKey && preferences.RecoveryReminder)

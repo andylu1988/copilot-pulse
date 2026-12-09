@@ -9,9 +9,19 @@ public static class SettingsPolicy
 {
     public static readonly int[] RefreshOptions = { 15, 30, 60, 120, 300, 600 };
     public static readonly int[] FpsOptions = { 10, 15, 20, 30, 60 };
+    public static readonly int[] SpikeWindowOptions = { 10, 15, 30, 60 };
     public static readonly string[] NumberFonts = { "skin", "Segoe UI", "Bahnschrift", "Consolas", "Cascadia Mono", "Georgia", "Impact" };
     public static string ResolveFont(string fallback, Preferences p) => p.NumberFont == "skin" ? fallback : p.NumberFont;
     public static decimal? QuotaPercent(Account a) => a.Limit > 0 ? a.Cost / a.Limit.Value * 100 : null;
+    public static bool IsValidWebhookUrl(string? url)
+    {
+        if (!Uri.TryCreate(url?.Trim(), UriKind.Absolute, out var uri)) return false;
+        if (uri.Scheme == Uri.UriSchemeHttps && !string.IsNullOrWhiteSpace(uri.Host)) return true;
+        return uri.Scheme == Uri.UriSchemeHttp
+            && (uri.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase)
+                || uri.Host == "127.0.0.1"
+                || uri.Host == "::1");
+    }
     public static void Normalize(Preferences p)
     {
         if (!RefreshOptions.Contains(p.RefreshSeconds)) p.RefreshSeconds = 60;
@@ -22,6 +32,9 @@ public static class SettingsPolicy
         p.WarningMode = p.WarningMode == "amount" ? "amount" : "percent";
         p.WarningPercent = Math.Clamp(p.WarningPercent, 1, 100);
         p.WarningAmount = Math.Clamp(p.WarningAmount, .01m, 1_000_000_000m);
+        if (!SpikeWindowOptions.Contains(p.SpikeWindowMinutes)) p.SpikeWindowMinutes = 15;
+        p.SpikeAmount = Math.Clamp(p.SpikeAmount, 0.01m, 100_000m);
+        p.WebhookUrl = (p.WebhookUrl ?? "").Trim();
         if (p.ReminderRepeatMinutes is not (0 or 60 or 240 or 1440)) p.ReminderRepeatMinutes = 60;
         p.QuietStartHour = Math.Clamp(p.QuietStartHour, 0, 23);
         p.QuietEndHour = Math.Clamp(p.QuietEndHour, 0, 23);
@@ -30,12 +43,57 @@ public static class SettingsPolicy
         p.MiniReturnMode = p.MiniReturnMode is "compact" or "full" ? p.MiniReturnMode : p.Compact ? "compact" : "full";
         p.MiniHistoryRange = string.IsNullOrWhiteSpace(p.MiniHistoryRange) ? "" : HistoryRanges.Normalize(p.MiniHistoryRange);
         if (p.MiniShowRecordDelta) p.MiniHistoryRange = "";
-        if (p.MiniSecondaryMetric is not ("auto" or "total" or "task" or "today" or "24h" or "7d" or "month")) p.MiniSecondaryMetric = "auto";
+        if (p.MiniSecondaryMetric is not ("auto" or "total" or "task" or "today" or "24h" or "7d" or "month" or "rate")) p.MiniSecondaryMetric = "auto";
         if (!string.IsNullOrWhiteSpace(p.MeasurementBaselineUtc))
         {
             if (DateTimeOffset.TryParse(p.MeasurementBaselineUtc, CultureInfo.InvariantCulture, DateTimeStyles.AllowWhiteSpaces | DateTimeStyles.AssumeUniversal, out var baseline)) p.MeasurementBaselineUtc = baseline.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture);
             else p.MeasurementBaselineUtc = "";
         }
+    }
+}
+
+public sealed record UsageProgressDisplay(string FullText, string MiniText);
+
+public static class UsageProgressPolicy
+{
+    public static UsageProgressDisplay Format(Consumption? data, Preferences preferences, DateTimeOffset nowUtc, Func<decimal, string> formatMoney)
+    {
+        if (data == null) return new("", "");
+        string text;
+        string mini;
+        if (preferences.WarningEnabled && preferences.WarningMode == "amount")
+        {
+            decimal percent = data.Total / preferences.WarningAmount * 100;
+            text = UiText.T($"已达金额阈值的 {percent:0.00}% · 阈值 {formatMoney(preferences.WarningAmount)}", $"{percent:0.00}% of amount threshold · {formatMoney(preferences.WarningAmount)}");
+            mini = UiText.T($"阈值进度 {percent:0.00}%", $"Threshold {percent:0.00}%");
+        }
+        else
+        {
+            var available = data.Accounts.Select(SettingsPolicy.QuotaPercent).Where(p => p.HasValue).Select(p => p!.Value).ToArray();
+            if (available.Length > 0)
+            {
+                decimal max = available.Max();
+                text = UiText.T($"最高账户配额使用 {max:0.00}%", $"Highest account quota used {max:0.00}%");
+                if (preferences.WarningEnabled) text += UiText.T($" · 警告线 {preferences.WarningPercent:0.##}%", $" · Warn at {preferences.WarningPercent:0.##}%");
+                mini = UiText.T($"最高配额 {max:0.00}%", $"Max quota {max:0.00}%");
+            }
+            else if (preferences.WarningEnabled)
+            {
+                text = UiText.T("页面未提供具体配额，百分比警告不可用（可改用金额阈值）", "No numeric quota; percentage warning unavailable (use amount threshold)");
+                mini = UiText.T("配额百分比 —", "Quota —");
+            }
+            else
+            {
+                text = "";
+                mini = "";
+            }
+        }
+        if (data.FetchedAt.UtcDateTime.Month != nowUtc.Month || data.FetchedAt.UtcDateTime.Year != nowUtc.Year)
+        {
+            string cached = UiText.T("上月缓存", "Previous month cached");
+            text = text.Length == 0 ? cached : text + " · " + cached;
+        }
+        return new(text, mini);
     }
 }
 

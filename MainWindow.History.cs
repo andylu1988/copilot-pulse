@@ -17,7 +17,7 @@ public partial class MainWindow
     private IReadOnlyList<HistoryFrame>? demoHistory;
     private int miniRevision;
     private DateTimeOffset miniHistoryUpdated;
-    private decimal? miniBaselineDelta, miniTrendDelta, miniTodayDelta, miniSecondaryDelta;
+    private decimal? miniBaselineDelta, miniTrendDelta, miniTodayDelta, miniSecondaryDelta, recentBurnRatePerHour, recentSpikeDelta;
     private bool ShowMiniHistoryDelta => !ShowMiniTaskDelta && !string.IsNullOrEmpty(preferences.MiniHistoryRange);
     private string MiniMetricCaption => ShowMiniTaskDelta ? UiText.T("任务增量", "TASK DELTA") : ShowMiniHistoryDelta ? UiText.Range(preferences.MiniHistoryRange) + UiText.T("增量", " DELTA") : UiText.T("本月累计", "MONTH TO DATE");
     private bool HasActiveMeasurement => DateTimeOffset.TryParse(preferences.MeasurementBaselineUtc, out _);
@@ -56,9 +56,10 @@ public partial class MainWindow
             var miniStart = HistoryRanges.Start(miniRange, now); var miniEnd = HistoryRanges.End(miniRange, now);
             var todayStart = HistoryRanges.Start("today", now);
             string secondaryRange = EffectiveMiniSecondaryMetric;
-            if (secondaryRange is "total" or "task") secondaryRange = "today";
+            if (secondaryRange is "total" or "task" or "rate") secondaryRange = "today";
             var secondaryStart = HistoryRanges.Start(secondaryRange, now); var secondaryEnd = HistoryRanges.End(secondaryRange, now);
-            var sharedStart = new[] { miniStart, todayStart, secondaryStart }.Min();
+            var spikeStart = now.AddMinutes(-Math.Max(60, preferences.SpikeWindowMinutes));
+            var sharedStart = new[] { miniStart, todayStart, secondaryStart, spikeStart }.Min();
             var sharedEnd = new[] { miniEnd, now, secondaryEnd }.Max();
             var sharedFrames = demoHistory ?? (history == null ? Array.Empty<HistoryFrame>() : await Task.Run(() => history.ReadRange(sharedStart, sharedEnd)));
             var miniFrames = sharedFrames.Where(f => f.Time >= miniStart && f.Time <= miniEnd).ToArray();
@@ -67,6 +68,8 @@ public partial class MainWindow
             miniSecondaryDelta = HistoryMath.BaselineNetChange(sharedFrames.Where(f => f.Time >= secondaryStart && f.Time <= secondaryEnd).ToArray(), null);
             miniTrendDelta = HistoryMath.BaselineNetChange(miniFrames, null);
             miniTodayDelta = HistoryMath.BaselineNetChange(todayFrames, null);
+            recentBurnRatePerHour = UsageInsights.RecentTotalRate(sharedFrames, TimeSpan.FromHours(1), now)?.PerHour;
+            recentSpikeDelta = preferences.SpikeAlertEnabled ? UsageInsights.RecentSpikeDelta(sharedFrames, preferences.SpikeWindowMinutes, now) : null;
             BaselinePanel.Visibility = hasBaseline ? Visibility.Visible : Visibility.Collapsed;
             RecordPointButton.Content = hasBaseline ? UiText.T("结束并保存计量", "End & save measurement") : UiText.T("开始任务计量", "Start measurement");
             RefreshMiniRecordDeltaButton();
@@ -95,9 +98,12 @@ public partial class MainWindow
             MiniHistory.SetData(points, from: preferences.HistoryRange == "today" ? start : null, until: preferences.HistoryRange == "today" ? now : null);
             HistorySummary.Text = UiText.Translate(App.Demo ? "示例趋势 · 点击展开" : history?.LastError ?? $"{HistoryRanges.Label(preferences.HistoryRange)} · {frames.Count:N0} 次记录 · 点击展开");
             RefreshUsageProgress();
+            ExportStatusSummaryIfEnabled();
+            if (recentSpikeDelta.HasValue && preferences.SpikeAlertEnabled && recentSpikeDelta.Value >= preferences.SpikeAmount)
+                EvaluateReminders(force: true);
             if (tasksWindow != null) _ = tasksWindow.ReloadAsync();
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { if (closing || request != miniRevision) return; HistorySummary.Text = "历史暂不可读 · 点击查看"; HistoryNetGrowth.Text = $"{HistoryRanges.Label(preferences.HistoryRange)}净增长 —"; BaselineAmount.Text = "—"; BaselineSamples.Text = UiText.T("历史暂不可读", "History temporarily unavailable"); miniBaselineDelta = miniTrendDelta = miniTodayDelta = miniSecondaryDelta = null; RefreshUsageProgress(); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { if (closing || request != miniRevision) return; HistorySummary.Text = "历史暂不可读 · 点击查看"; HistoryNetGrowth.Text = $"{HistoryRanges.Label(preferences.HistoryRange)}净增长 —"; BaselineAmount.Text = "—"; BaselineSamples.Text = UiText.T("历史暂不可读", "History temporarily unavailable"); miniBaselineDelta = miniTrendDelta = miniTodayDelta = miniSecondaryDelta = recentBurnRatePerHour = recentSpikeDelta = null; RefreshUsageProgress(); }
     }
 
     private void HistoryViewChanged()

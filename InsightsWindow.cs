@@ -149,6 +149,14 @@ internal sealed class InsightsWindow : Window
                     ? UiText.T($"提醒阈值 ${f.Target:N2} · 已达 {(f.Target > 0 ? value.Total/f.Target.Value*100 : 100):0.##}% · 距阈值 ${f.Remaining:N2}", $"Alert threshold ${f.Target:N2} · {(f.Target > 0 ? value.Total/f.Target.Value*100 : 100):0.##}% reached · ${f.Remaining:N2} to threshold")
                     : UiText.T($"已用 {100-f.RemainingPercent.Value:0.##}% · 剩余 ${f.Remaining:N2} · 额度按页面数值上限合计", $"Used {100-f.RemainingPercent.Value:0.##}% · Remaining ${f.Remaining:N2} · Quota sums explicit source limits"), 11));
             }
+            var effectivePrefs = settings ?? (Owner as MainWindow)?.ForecastPreferences ?? new Preferences();
+            var pacing = QuotaForecasting.Pacing(value, effectivePrefs, now);
+            if (pacing != null)
+            {
+                panel.Children.Add(InsightUi.Text(UiText.T(
+                    $"本月时间进度 {pacing.ElapsedRatio * 100:0.#}% · 金额进度 {pacing.UsedRatio * 100:0.#}% · 剩余日均可用 ${pacing.DailyAllowanceRemaining:N2}",
+                    $"Month elapsed {pacing.ElapsedRatio * 100:0.#}% · Budget used {pacing.UsedRatio * 100:0.#}% · ${pacing.DailyAllowanceRemaining:N2}/day remaining"), 11));
+            }
             panel.Children.Add(InsightUi.Text(UiText.T($"本月累计 ${value.Total:N2} · 日均 ${f.Rate!.PerHour*24:N2}", $"Month-to-date ${value.Total:N2} · Daily average ${f.Rate!.PerHour*24:N2}"), 12));
             panel.Children.Add(InsightUi.Text(UiText.T("计算：本月累计 ÷ 本月已过时间 × 本月总时长。按 UTC 配额月计算，无需历史采样。", "Calculation: month-to-date total ÷ elapsed month × full month. Uses the UTC quota month; no history required."), 11));
         }

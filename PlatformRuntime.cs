@@ -23,6 +23,17 @@ internal static class PlatformRuntime
 
     private static long cachedTick = long.MinValue;
     private static PowerSnapshot cachedPower;
+    private static volatile bool sessionLocked;
+
+    internal static bool SessionLocked => sessionLocked;
+    internal static event Action<bool>? SessionStateChanged;
+
+    internal static void SetSessionLocked(bool locked)
+    {
+        if (sessionLocked == locked) return;
+        sessionLocked = locked;
+        SessionStateChanged?.Invoke(locked);
+    }
 
     internal static Architecture ProcessArchitecture => RuntimeInformation.ProcessArchitecture;
     internal static Architecture OsArchitecture => RuntimeInformation.OSArchitecture;
@@ -81,13 +92,13 @@ internal static class PlatformRuntime
     internal static int EffectiveFps(int requestedFps, bool utilityBackdrop, bool windowActive, bool windowMinimized)
     {
         var power = CurrentPower();
-        return EffectiveFps(requestedFps, utilityBackdrop, windowActive, windowMinimized, ProcessArchitecture, power.OnBattery, power.EnergySaver);
+        return EffectiveFps(requestedFps, utilityBackdrop, windowActive, windowMinimized, ProcessArchitecture, power.OnBattery, power.EnergySaver, sessionLocked);
     }
 
-    internal static int EffectiveFps(int requestedFps, bool utilityBackdrop, bool windowActive, bool windowMinimized, Architecture processArchitecture, bool onBattery, bool energySaver)
+    internal static int EffectiveFps(int requestedFps, bool utilityBackdrop, bool windowActive, bool windowMinimized, Architecture processArchitecture, bool onBattery, bool energySaver, bool isSessionLocked = false)
     {
         int fps = Math.Clamp(requestedFps, 10, 60);
-        if (windowMinimized || (utilityBackdrop && !windowActive)) return 0;
+        if (isSessionLocked || windowMinimized || (utilityBackdrop && !windowActive)) return 0;
         if (energySaver) return Math.Min(fps, 15);
         if (processArchitecture == Architecture.Arm64)
         {

@@ -29,7 +29,7 @@ public partial class MainWindow
         nextRefresh = DateTimeOffset.Now.AddSeconds(preferences.RefreshSeconds);
         SkinEdited();
         skinWindow?.RefreshSelection();
-        if (data != null) RenderData(data);
+        if (data != null) { lastAccountCardsSignature = null; RenderData(data); }
         SetStatus(status);
         UiText.Apply(this);
         if (tasksWindow != null) { tasksWindow.ApplyLanguage(); _ = tasksWindow.ReloadAsync(); }
@@ -51,6 +51,8 @@ public partial class MainWindow
         EvaluateWarning(false);
         ConfigureHotkeys(); EvaluateReminders(true); UpdateDesktopTimer();
         insightsWindow?.Close(); diagnosticsWindow?.Close();
+        if (monitor != null) monitor.ColdSleepEnabled = preferences.WebViewColdSleep;
+        ExportStatusSummaryIfEnabled();
         SavePreferences();
     }
     private void EvaluateWarning(bool notify)
@@ -126,6 +128,11 @@ internal sealed partial class SettingsWindow : Window
         Choices(new[] { "简体中文", "English" }, preferences.Language == "en" ? 1 : 0, i => { preferences.Language = i == 1 ? "en" : "zh-CN"; changed(); Build(); });
         Section("数据刷新频率", "Data refresh interval");
         Choices(Array.ConvertAll(SettingsPolicy.RefreshOptions, n => UiText.T($"{n} 秒", $"{n} seconds")), Array.IndexOf(SettingsPolicy.RefreshOptions, preferences.RefreshSeconds), i => { preferences.RefreshSeconds = SettingsPolicy.RefreshOptions[i]; changed(); });
+        Section("内存与状态集成", "Memory & local status export");
+        Check("后台空闲后释放 WebView2 进程（极致省内存）", "Release background WebView2 process when idle (ultra-low memory)", preferences.WebViewColdSleep, v => preferences.WebViewColdSleep = v);
+        Label(UiText.T("开启后在后台采集完成约 15 秒后释放浏览器实例，保留登录会话，下次刷新时重新启动；适合刷新间隔较长或低内存设备。", "Releases the browser instance ~15s after background refresh while keeping your sign-in profile; best for longer intervals or low-memory devices."), 10);
+        Check("导出只读脱敏状态摘要 (status-summary.json)", "Export sanitized local summary (status-summary.json)", preferences.ExportStatusSummary, v => preferences.ExportStatusSummary = v);
+        Label(UiText.T("写入数据目录供终端提示符 / 外部工具读取，仅含汇总数值、速率与状态，不含账户名或登录凭据。", "Writes summary metrics to the data folder for terminal prompts or tools; excludes account names and credentials."), 10);
         Page("skins", "皮肤", "Skins", "选择皮肤、实时预览与特效调节", "Skin gallery, live preview and effects");
         skinEditorHost = new Grid(); body.Children.Add(skinEditorHost);
         Page("appearance", "外观", "Appearance", "皮肤动画与数字字体", "Skin animation and number font");

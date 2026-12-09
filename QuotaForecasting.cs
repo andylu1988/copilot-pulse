@@ -121,4 +121,22 @@ public static class QuotaForecasting
             HasGaps = points.Skip(1).Any(p => p.BreakBefore), ProjectedCost = projected,
             ProjectedPercent = projectedPercent, DepletesBeforeReset = depletes, Depletion = depletedAt };
     }
+
+    public sealed record BudgetPacing(decimal UsedRatio, decimal ElapsedRatio, decimal Budget, decimal Total, decimal Remaining, decimal DailyAllowanceRemaining, string Status);
+
+    public static BudgetPacing? Pacing(Consumption? value, Preferences preferences, DateTimeOffset now)
+    {
+        if (value?.Ok != true || !preferences.WarningEnabled || preferences.WarningMode != "amount" || preferences.WarningAmount <= 0)
+            return null;
+        if (HistoryRanges.Period(value.FetchedAt) != HistoryRanges.Period(now))
+            return null;
+        var monthStart = HistoryRanges.Start("month", now);
+        var monthEnd = monthStart.AddMonths(1);
+        decimal elapsed = Math.Clamp((decimal)((now - monthStart).TotalSeconds / (monthEnd - monthStart).TotalSeconds), 0m, 1m);
+        decimal used = value.Total / preferences.WarningAmount;
+        decimal remaining = Math.Max(0m, preferences.WarningAmount - value.Total);
+        decimal remainingDays = Math.Max(1m / 24m, (decimal)(monthEnd - now).TotalDays);
+        string status = used >= 1m ? "exceeded" : used > elapsed + 0.05m ? "ahead" : used + 0.05m < elapsed ? "under" : "on-track";
+        return new BudgetPacing(used, elapsed, preferences.WarningAmount, value.Total, remaining, remaining / remainingDays, status);
+    }
 }

@@ -22,11 +22,12 @@ public sealed class SourceMonitor : IDisposable
     private readonly WebViewRecoveryPolicy recovery = new();
     private CancellationTokenSource browserLifetime = new();
     private const string ParkedUri = "about:blank";
-    private bool ready, busy, disposed, needsRecreate, windowsAccountHintApplied, parkedIdle, parking, windowRequested;
+    private bool ready, busy, disposed, needsRecreate, windowsAccountHintApplied, parkedIdle, parking, windowRequested, coldSleeping;
     private bool lastSourceVerified, canParkIdle;
     private int parkingGeneration;
     private Task? parkingTask;
     private string lastSourceHost = "", lastExtractionReason = "";
+    public bool ColdSleepEnabled { get; set; }
     public bool IsVisible => window.IsVisible;
     public event Action<Consumption>? Received;
     public event Action<string>? Status;
@@ -181,6 +182,7 @@ public sealed class SourceMonitor : IDisposable
             if (disposed || web.CoreWebView2 == null) return false;
             AttachCoreHandlers(web.CoreWebView2);
             ready = true;
+            coldSleeping = false;
             needsRecreate = false;
             parkedIdle = false;
             parking = false;
@@ -394,6 +396,11 @@ public sealed class SourceMonitor : IDisposable
 
     private async Task<object> GetDiagnosticsCoreAsync()
     {
+        if (coldSleeping && lastSourceVerified && !window.IsVisible && !disposed)
+        {
+            var empty = JsonSerializer.Deserialize<JsonElement>("{}");
+            return new { initialized = true, windowsPrincipalAvailable = WindowsSso.HasWindowsPrincipal, windowsAccountHintApplied, sourceHost = lastSourceHost, sourcePage = true, parkedIdle = true, coldSleeping = true, prompts = empty, extractionReason = lastExtractionReason, pageShape = empty };
+        }
         if (!ready || disposed || web.CoreWebView2 == null)
             return new { initialized = false, runtimeMissing = recovery.RuntimeMissing, recoveryFailures = recovery.ConsecutiveFailures, extractionReason = lastExtractionReason };
         if (lastSourceVerified && !window.IsVisible && (parkedIdle || parking || IsParked(web.Source)))
@@ -542,6 +549,32 @@ public sealed class SourceMonitor : IDisposable
             SetMemoryTarget(true);
         }
         finally { parking = false; }
+        if (parkedIdle && ColdSleepEnabled && !windowRequested && !window.IsVisible && !busy && !disposed && !App.Smoke && !App.SsoCheck)
+            _ = ColdSleepAfterIdleAsync(generation, ct);
+    }
+
+    private async Task ColdSleepAfterIdleAsync(int generation, CancellationToken ct)
+    {
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(15), ct);
+            await browserGate.WaitAsync(ct);
+            try
+            {
+                if (disposed || ct.IsCancellationRequested || generation != parkingGeneration || !ColdSleepEnabled || !parkedIdle || windowRequested || window.IsVisible || busy || App.Smoke || App.SsoCheck)
+                    return;
+                ready = false;
+                parkedIdle = false;
+                canParkIdle = false;
+                coldSleeping = true;
+                needsRecreate = true;
+                CancelBrowserLifetime();
+                RecreateWebViewControl();
+            }
+            finally { browserGate.Release(); }
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception) { }
     }
 
     public void Dispose()

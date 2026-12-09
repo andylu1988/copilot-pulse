@@ -37,6 +37,80 @@ internal sealed partial class SettingsWindow
         int[] minutes = { 2, 5, 10, 15, 30, 60, 120 };
         Choices(minutes.Select(m => UiText.T($"{m} 分钟没有成功采样", $"No successful sample for {m} minutes")).ToArray(), Array.IndexOf(minutes, preferences.SamplingReminderMinutes), i => { preferences.SamplingReminderMinutes = minutes[i]; changed(); });
         Check("警告解除 / 采样恢复时通知", "Notify when warning clears / sampling resumes", preferences.RecoveryReminder, v => preferences.RecoveryReminder = v);
+        Section("短时突增告警", "Short-term spike alert");
+        Check("短时用量突增提醒（防异常跑飞）", "Alert on sudden short-term spend spikes", preferences.SpikeAlertEnabled, v => preferences.SpikeAlertEnabled = v);
+        Choices(SettingsPolicy.SpikeWindowOptions.Select(m => UiText.T($"统计最近 {m} 分钟增量", $"Over last {m} minutes")).ToArray(), Array.IndexOf(SettingsPolicy.SpikeWindowOptions, preferences.SpikeWindowMinutes), i => { preferences.SpikeWindowMinutes = SettingsPolicy.SpikeWindowOptions[i]; changed(); });
+        Label(UiText.T("突增金额阈值 (USD)", "Spike threshold (USD)"));
+        var spikeGrid = new Grid(); spikeGrid.ColumnDefinitions.Add(new ColumnDefinition()); spikeGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        var spikeBox = new TextBox { Text = preferences.SpikeAmount.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture), Padding = new Thickness(8), Background = System.Windows.Media.Brushes.White, Foreground = System.Windows.Media.Brushes.Black };
+        spikeGrid.Children.Add(spikeBox);
+        var spikeApply = new Button { Content = UiText.T("应用突增阈值", "Apply spike"), Padding = new Thickness(12, 7, 12, 7), Margin = new Thickness(8, 0, 0, 0) };
+        Grid.SetColumn(spikeApply, 1); spikeGrid.Children.Add(spikeApply); body.Children.Add(spikeGrid);
+        var spikeStatus = Label("", 11);
+        spikeApply.Click += (_, _) =>
+        {
+            if (decimal.TryParse(spikeBox.Text, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out decimal v) && v >= 0.01m && v <= 100_000m)
+            {
+                preferences.SpikeAmount = v;
+                spikeStatus.Foreground = System.Windows.Media.Brushes.LightGreen;
+                spikeStatus.Text = UiText.T("突增阈值已保存。", "Spike threshold saved.");
+                changed();
+            }
+            else
+            {
+                spikeStatus.Foreground = System.Windows.Media.Brushes.OrangeRed;
+                spikeStatus.Text = UiText.T("请输入 $0.01–$100,000 之间的金额。", "Enter an amount between $0.01 and $100,000.");
+            }
+        };
+        Section("Webhook 外部通知", "Webhook notifications");
+        Check("通知时发送 Webhook (JSON POST)", "Send Webhook on alerts (JSON POST)", preferences.WebhookEnabled, v => preferences.WebhookEnabled = v);
+        var webhookBox = new TextBox { Text = preferences.WebhookUrl, Padding = new Thickness(8), Margin = new Thickness(0, 0, 0, 6), Background = System.Windows.Media.Brushes.White, Foreground = System.Windows.Media.Brushes.Black };
+        body.Children.Add(webhookBox);
+        var webhookActions = new WrapPanel { Margin = new Thickness(0, 0, 0, 4) };
+        var saveWebhook = new Button { Content = UiText.T("保存 Webhook", "Save webhook"), Padding = new Thickness(10, 7, 10, 7), Margin = new Thickness(0, 0, 8, 0) };
+        var testWebhook = new Button { Content = UiText.T("发送测试", "Send test"), Padding = new Thickness(10, 7, 10, 7) };
+        webhookActions.Children.Add(saveWebhook); webhookActions.Children.Add(testWebhook); body.Children.Add(webhookActions);
+        var webhookStatus = Label(UiText.T("仅允许 https:// 地址或本机 http://localhost；不含账户名或凭据。", "Allows https:// URLs or http://localhost only; no logins or credentials."), 10);
+        saveWebhook.Click += (_, _) =>
+        {
+            string trimmed = webhookBox.Text.Trim();
+            if (!string.IsNullOrEmpty(trimmed) && !SettingsPolicy.IsValidWebhookUrl(trimmed))
+            {
+                webhookStatus.Foreground = System.Windows.Media.Brushes.OrangeRed;
+                webhookStatus.Text = UiText.T("地址无效：请使用 https:// 或 http://localhost。", "Invalid URL: use https:// or http://localhost.");
+                return;
+            }
+            preferences.WebhookUrl = trimmed;
+            webhookStatus.Foreground = System.Windows.Media.Brushes.LightGreen;
+            webhookStatus.Text = UiText.T("Webhook 已保存。", "Webhook saved.");
+            changed();
+        };
+        testWebhook.Click += async (_, _) =>
+        {
+            string trimmed = webhookBox.Text.Trim();
+            if (!SettingsPolicy.IsValidWebhookUrl(trimmed))
+            {
+                webhookStatus.Foreground = System.Windows.Media.Brushes.OrangeRed;
+                webhookStatus.Text = UiText.T("地址无效：请使用 https:// 或 http://localhost。", "Invalid URL: use https:// or http://localhost.");
+                return;
+            }
+            preferences.WebhookUrl = trimmed;
+            changed();
+            testWebhook.IsEnabled = false;
+            webhookStatus.Foreground = System.Windows.Media.Brushes.Khaki;
+            webhookStatus.Text = UiText.T("正在发送测试 Webhook…", "Sending test webhook…");
+            var (ok, msg) = await IntegrationService.SendWebhookAsync(
+                trimmed,
+                "test:" + DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
+                UiText.T("Copilot Pulse · 测试通知", "Copilot Pulse · Test notification"),
+                UiText.T("Webhook 连接测试成功。", "Webhook connectivity test succeeded."),
+                false,
+                DateTimeOffset.UtcNow);
+            if (!IsLoaded) return;
+            webhookStatus.Foreground = ok ? System.Windows.Media.Brushes.LightGreen : System.Windows.Media.Brushes.OrangeRed;
+            webhookStatus.Text = msg;
+            testWebhook.IsEnabled = true;
+        };
         Page("shortcuts", "快捷键", "Shortcuts", "随时执行常用操作", "Quick access from anywhere");
         Section("全局快捷操作", "Global shortcuts");
         Check("启用全局快捷键", "Enable global shortcuts", preferences.GlobalHotkeys, v => preferences.GlobalHotkeys = v);

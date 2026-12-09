@@ -12,6 +12,7 @@ using Microsoft.Win32;
 namespace CopilotPulse;
 
 public sealed record TaskRow(string Id, string Name, string Start, string End, string Delta, int Samples);
+public sealed record TemplateStatRow(string Name, string Runs, string Duration, string Total, string Average, string Rate);
 public partial class TasksWindow : Window
 {
     private readonly TaskRepository tasks;
@@ -61,6 +62,13 @@ public partial class TasksWindow : Window
         NewButton.Content = UiText.T("＋ 开始任务计量", "＋ Start measurement"); RenameButton.Content = UiText.T("保存备注", "Save name"); EndButton.Content = UiText.T("结束并保存", "End & save"); CopyButton.Content = UiText.T("复制摘要", "Copy summary");
         ImageButton.Content = UiText.T("导出任务截图…", "Export task image…");
         ExportButton.Content = UiText.T("导出所选计量…", "Export selected measurement…"); ExportAllButton.Content = UiText.T("导出全部采样与计量…", "Export all samples & measurements…"); Anonymous.Content = UiText.T("匿名化（推荐）", "Anonymize (recommended)"); DetailsExpander.Header = UiText.T("缺失采样与刷新日志 ▾", "Missing samples & refresh log ▾");
+        TemplateStatsExpander.Header = UiText.T("按任务名称汇总统计 ▾", "Aggregated stats by task name ▾");
+        TemplateNameColumn.Header = UiText.T("任务名称", "Task name");
+        TemplateRunsColumn.Header = UiText.T("次数", "Runs");
+        TemplateDurationColumn.Header = UiText.T("总耗时", "Duration");
+        TemplateTotalColumn.Header = UiText.T("累计花费", "Total");
+        TemplateAvgColumn.Header = UiText.T("单次均值", "Average");
+        TemplateRateColumn.Header = UiText.T("速率 $/h", "Rate $/h");
         ExportNote.Text = UiText.T("CSV / JSON 包含区间、成功采样和刷新状态。匿名化移除账户和任务名，仍保留时间与金额。增量从首次有效采样起算；页面可能延迟，不等于精确的单任务账单。", "CSV / JSON include tasks, successful samples and refresh states. Anonymization removes accounts and task names; times and amounts remain. Deltas start at the first valid sample; delayed source readings are not exact per-task billing.");
     }
     internal async Task ReloadAsync()
@@ -83,6 +91,17 @@ public partial class TasksWindow : Window
             }).ToList();
             TaskList.ItemsSource = rows;
             TaskList.SelectedItem = rows.FirstOrDefault(r => r.Id == id) ?? rows.FirstOrDefault();
+            bool hideAmounts = SkinTheme.Settings.HideAmounts;
+            TemplateStatsList.ItemsSource = TaskAggregation.Summarize(tasks.Tasks, frames, now).Select(s =>
+            {
+                string duration = s.TotalDuration.TotalHours >= 1
+                    ? $"{(int)s.TotalDuration.TotalHours}h {s.TotalDuration.Minutes:00}m"
+                    : $"{Math.Max(1, (int)Math.Round(s.TotalDuration.TotalMinutes))}m";
+                string total = hideAmounts ? "••••" : s.TotalDelta.HasValue ? HistoryChart.Signed(s.TotalDelta.Value) : "—";
+                string avg = hideAmounts ? "••••" : s.AverageDelta.HasValue ? HistoryChart.Signed(s.AverageDelta.Value) : "—";
+                string rate = hideAmounts ? "••••" : s.RatePerHour.HasValue ? $"${s.RatePerHour.Value:0.00}/h" : "—";
+                return new TemplateStatRow(UiText.TaskName(s.Name), s.RunCount.ToString(), duration, total, avg, rate);
+            }).ToList();
             EmptyLabel.Text = rows.Count == 0 ? UiText.T("暂无任务。点击“开始任务计量”，输入名称后开始采样。", "No tasks yet. Start a task and give it a name.") : UiText.T($"{rows.Count} 个已保存任务 · 选择一行查看", $"{rows.Count} saved tasks · Select a row to inspect");
             NewButton.IsEnabled = !tasks.Tasks.Any(t => t.EndUtc == null);
             var h = health(); HealthLabel.Text = h.Label; HealthHint.Text = h.Hint;

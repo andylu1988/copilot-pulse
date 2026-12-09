@@ -105,14 +105,40 @@ public partial class MainWindow
         if (App.Demo || App.Smoke || tray == null || closing || (!force && now < remindersDue)) return;
         remindersDue = now.AddSeconds(30);
         var result = ReminderCoordinator.Evaluate(
-            new ReminderEvaluationInput(data, WarningText.Text, now, samplingWatchStarted, paused, TimeZoneInfo.Local),
+            new ReminderEvaluationInput(data, WarningText.Text, now, samplingWatchStarted, paused, TimeZoneInfo.Local, recentSpikeDelta),
             reminderState,
             preferences,
             usageWarnings);
         foreach (var note in result.Notifications)
+        {
             tray.ShowBalloonTip(7000, "Copilot Pulse · " + note.Title, note.Body, note.IsWarning ? Forms.ToolTipIcon.Warning : Forms.ToolTipIcon.Info);
+            if (preferences.WebhookEnabled && SettingsPolicy.IsValidWebhookUrl(preferences.WebhookUrl))
+                _ = IntegrationService.SendWebhookAsync(preferences.WebhookUrl, note.Key, note.Title, note.Body, note.IsWarning, now);
+        }
         notificationState = result.StatusLabel;
         if (result.StateDirty) Store.Write("reminders.json", reminderState);
+    }
+
+    internal void ExportStatusSummaryIfEnabled()
+    {
+        if (App.Demo || App.Smoke || !preferences.ExportStatusSummary) return;
+        try
+        {
+            var activeTask = measurementTasks?.Tasks.SingleOrDefault(t => t.EndUtc == null);
+            bool warningActive = data != null && usageWarnings.Active(data, preferences).Count > 0;
+            var snapshot = IntegrationService.BuildStatusSummary(
+                data,
+                paused ? "paused" : status,
+                preferences,
+                miniTodayDelta,
+                recentBurnRatePerHour,
+                activeTask,
+                miniBaselineDelta,
+                warningActive,
+                DateTimeOffset.UtcNow);
+            IntegrationService.WriteStatusSummary(App.DataDirectory, snapshot);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
     private async Task<DiagnosticReport> BuildDiagnosticReport()
     {

@@ -25,7 +25,7 @@ public partial class MainWindow
     [DllImport("user32.dll", EntryPoint = "GetWindowLongW")] private static extern int ReadWindowStyle(IntPtr window, int index);
     [DllImport("user32.dll", EntryPoint = "SetWindowLongW")] private static extern int WriteWindowStyle(IntPtr window, int index, int value);
     [StructLayout(LayoutKind.Sequential)] private struct DesktopRect { public int Left, Top, Right, Bottom; }
-    private const string WhatsNewVersion = "1.16.0";
+    private const string WhatsNewVersion = "1.17.1";
     private void UpdateDesktopTimer()
     {
         if (closing || App.Demo || App.Smoke) { desktopTimer.Stop(); return; }
@@ -47,10 +47,10 @@ public partial class MainWindow
     }
     private void ShowWhatsNew()
     {
-        var window = new Window { Title = UiText.T("这次改了什么 · v1.16.0", "What's new · v1.16.0"), Width = 540, SizeToContent = SizeToContent.Height, Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner, Icon = BrandIcon.Window };
+        var window = new Window { Title = UiText.T("这次改了什么 · v1.17.1", "What's new · v1.17.1"), Width = 540, SizeToContent = SizeToContent.Height, Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner, Icon = BrandIcon.Window };
         var body = new StackPanel { Margin = new Thickness(24) }; _ = new UtilitySkin(window, body);
-        body.Children.Add(new TextBlock { Text = UiText.T("v1.16.0 更新要点", "What's new in v1.16.0"), FontSize = 22, Margin = new Thickness(0, 0, 0, 14) });
-        body.Children.Add(new TextBlock { Text = UiText.T("• 更稳的数据同步与存储：原子写入防损坏、结构化 DOM+文本双通道解析、WebView2 指数退避恢复与错误日志脱敏\n• 更轻更快：增量目录迁移、历史/采样按时间窗加载与二进制索引、按需低开销定时器与零分配动画缓存\n• 架构与多语言升级：独立窗口迁移至 XAML + MVVM、多语言迁移至标准 .resx 资源并新增 35 项 xUnit 单测\n• 发布与安全加固：更新包 Authenticode 签名策略校验、自动化 x64 / ARM64 双架构 GitHub Release 流水线", "• Stronger reliability & storage: atomic writes, DOM + text resilient consumption parser, WebView2 backoff recovery and redacted error logs\n• Faster & lighter: incremental migration, time-windowed history/sampling reads, on-demand timers and cached rendering\n• Architecture & localization: XAML + MVVM sub-windows, standard .resx localization and 35 xUnit unit tests\n• Security & release automation: Authenticode update verification policy and automated x64 / ARM64 GitHub Release pipeline"), TextWrapping = TextWrapping.Wrap, LineHeight = 25 });
+        body.Children.Add(new TextBlock { Text = UiText.T("v1.17.1 更新要点", "What's new in v1.17.1"), FontSize = 22, Margin = new Thickness(0, 0, 0, 14) });
+        body.Children.Add(new TextBlock { Text = UiText.T("• 界面精简与节奏可视：未开启警告时自动隐藏无配额提示、自动折叠零用量企业账户、新增预算时间节奏条与消耗速率 ($/h)\n• 任务与通知增强：任务模板按名称汇总统计、短时突增告警、迷你菜单快捷启停/打点、HTTPS / 本机 Webhook 与状态摘要导出\n• 性能与省电深度优化：锁屏/睡眠自动停动画与暂停采样、主卡片数据未变跳过重绘与 GPU 渲染缓存、可选 WebView2 空闲冷休眠", "• Cleaner UI & pacing: hides missing-quota clutter when alerts are off, collapses zero-usage cards, adds budget pacing bar and burn rate ($/h)\n• Smarter tasks & alerts: task template aggregation, short-term spike alerts, mini quick task actions, plus webhooks & status summary export\n• Deep performance & power savings: pauses animations and polling on Windows lock/sleep, skips unchanged card rebuilds and adds optional WebView2 cold-sleep"), TextWrapping = TextWrapping.Wrap, LineHeight = 25 });
         body.Children.Add(InsightUi.Button(UiText.T("打开桌面与收纳设置", "Open desktop & tuck settings"), () => { window.Close(); OpenWorkspace(); }));
         body.Children.Add(InsightUi.Button(UiText.T("知道了", "Got it"), () => window.Close()));
         window.Closed += (_, _) => { preferences.LastSeenVersion = WhatsNewVersion; SavePreferences(); };
@@ -60,7 +60,7 @@ public partial class MainWindow
     {
         preferences.HideAmounts = !preferences.HideAmounts;
         historyWindow?.Close(); recordingWindow?.Close(); tasksWindow?.Close(); insightsWindow?.Close(); aboutWindow?.Close(); updateWindow?.Close(); diagnosticsWindow?.Close();
-        if (data != null) RenderData(data);
+        if (data != null) { lastAccountCardsSignature = null; RenderData(data); }
         EvaluateWarning(false);
         _ = RefreshMiniHistoryAsync(); RefreshDisplayEffects(); UpdateTrayTooltip(); SavePreferences();
     }
@@ -299,6 +299,7 @@ public partial class MainWindow
             Toggle("用量增长脉冲", "Usage growth pulse", preferences.GrowthPulse, v => { preferences.GrowthPulse = v; RefreshDisplayEffects(); RefreshNumericState(); });
             options.Children.Add(InsightUi.Button(UiText.T("预览用量增长脉冲", "Preview usage growth pulse"), PreviewGrowthPulse));
             Toggle("边框显示数据新鲜度", "Show data freshness in the frame", preferences.FreshnessAppearance, v => { preferences.FreshnessAppearance = v; RefreshNumericState(); });
+            Toggle("折叠零用量企业账户", "Collapse zero-usage enterprise cards", preferences.CollapseZeroAccounts, v => { preferences.CollapseZeroAccounts = v; lastAccountCardsSignature = null; if (data != null) RenderData(data); });
             var presets = new StackPanel(); AddDesktopPresets(presets, window);
             options.Children.Add(new Expander { Header = UiText.T("桌面显示预设", "Desktop display presets"), Content = presets, Margin = new Thickness(0, 12, 0, 0) });
             return options;

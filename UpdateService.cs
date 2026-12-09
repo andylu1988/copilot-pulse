@@ -76,6 +76,7 @@ public static class UpdatePolicy
             || name.Equals("update-state.json", StringComparison.OrdinalIgnoreCase)
             || name.Equals("migration.json", StringComparison.OrdinalIgnoreCase)
             || name.Equals("smoke-result.json", StringComparison.OrdinalIgnoreCase)
+            || name.Equals("status-summary.json", StringComparison.OrdinalIgnoreCase)
             || name.EndsWith(".log", StringComparison.OrdinalIgnoreCase)
             || name.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase)
             || name.EndsWith(".lock", StringComparison.OrdinalIgnoreCase)

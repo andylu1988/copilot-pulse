@@ -20,6 +20,18 @@
    <Border Background="{DynamicResource SkinChart}" CornerRadius="10" Padding="10"><local:HistoryChart x:Name="TaskChart" Height="155"/></Border>
    <WrapPanel Margin="0,14,0,0"><Button x:Name="ExportButton" Click="ExportSelected" Background="{DynamicResource SkinHover}"/><Button x:Name="ExportAllButton" Click="ExportAll" Background="{DynamicResource SkinHover}" Margin="8,0,0,0"/><Button x:Name="ImageButton" Click="ExportImage" Background="{DynamicResource SkinHover}" Margin="8,0,0,0"/><CheckBox x:Name="Anonymous" IsChecked="True" VerticalAlignment="Center" Foreground="{DynamicResource SkinText}" Margin="14,0,0,0"/></WrapPanel>
    <TextBlock x:Name="ExportNote" FontSize="10" Foreground="{DynamicResource SkinMuted}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+   <Expander x:Name="TemplateStatsExpander" Foreground="{DynamicResource SkinMuted}" Margin="0,8,0,0">
+    <DataGrid x:Name="TemplateStatsList" RowHeight="34" ColumnHeaderHeight="34" MaxHeight="165" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False" HeadersVisibility="Column" RowHeaderWidth="0" GridLinesVisibility="None" BorderThickness="0" Background="{DynamicResource SkinChart}" HorizontalScrollBarVisibility="Auto">
+     <DataGrid.Columns>
+      <DataGridTextColumn x:Name="TemplateNameColumn" Binding="{Binding Name}" Width="*" MinWidth="140"/>
+      <DataGridTextColumn x:Name="TemplateRunsColumn" Binding="{Binding Runs}" Width="75"/>
+      <DataGridTextColumn x:Name="TemplateDurationColumn" Binding="{Binding Duration}" Width="95"/>
+      <DataGridTextColumn x:Name="TemplateTotalColumn" Binding="{Binding Total}" Width="95"/>
+      <DataGridTextColumn x:Name="TemplateAvgColumn" Binding="{Binding Average}" Width="95"/>
+      <DataGridTextColumn x:Name="TemplateRateColumn" Binding="{Binding Rate}" Width="95"/>
+     </DataGrid.Columns>
+    </DataGrid>
+   </Expander>
    <Expander x:Name="DetailsExpander" Foreground="{DynamicResource SkinMuted}" Margin="0,8,0,0"><TextBox x:Name="SamplingDetails" IsReadOnly="True" TextWrapping="Wrap" MaxHeight="180" VerticalScrollBarVisibility="Auto"/></Expander>
    <TextBlock x:Name="Result" FontSize="12" Foreground="{DynamicResource SkinAccent}" TextWrapping="Wrap" Margin="0,8,0,0"/>
   </StackPanel></ScrollViewer>
