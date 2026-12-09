@@ -1,0 +1,727 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Ui_001" xml:space="preserve">
+    <value>Measurement history ↗</value>
+  </data>
+  <data name="Ui_002" xml:space="preserve">
+    <value>Start measurement</value>
+  </data>
+  <data name="Ui_003" xml:space="preserve">
+    <value>Usage forecast ↗</value>
+  </data>
+  <data name="Ui_004" xml:space="preserve">
+    <value>Mini</value>
+  </data>
+  <data name="Ui_005" xml:space="preserve">
+    <value>Mini ▾</value>
+  </data>
+  <data name="Ui_006" xml:space="preserve">
+    <value>Metrics ▾</value>
+  </data>
+  <data name="Ui_007" xml:space="preserve">
+    <value>Choose mini widget metric</value>
+  </data>
+  <data name="Ui_008" xml:space="preserve">
+    <value>Choose displayed metric</value>
+  </data>
+  <data name="Ui_009" xml:space="preserve">
+    <value>Appearance</value>
+  </data>
+  <data name="Ui_010" xml:space="preserve">
+    <value>Expand</value>
+  </data>
+  <data name="Ui_011" xml:space="preserve">
+    <value>Monthly internal usage</value>
+  </data>
+  <data name="Ui_012" xml:space="preserve">
+    <value>Waiting for data source</value>
+  </data>
+  <data name="Ui_013" xml:space="preserve">
+    <value>Usage history  ↗</value>
+  </data>
+  <data name="Ui_014" xml:space="preserve">
+    <value>Records accumulate from first capture</value>
+  </data>
+  <data name="Ui_015" xml:space="preserve">
+    <value>Month net change —</value>
+  </data>
+  <data name="Ui_016" xml:space="preserve">
+    <value>Demo preview · synthetic amounts, not live</value>
+  </data>
+  <data name="Ui_017" xml:space="preserve">
+    <value>Enterprise usage</value>
+  </data>
+  <data name="Ui_018" xml:space="preserve">
+    <value>Keep your usage in view.</value>
+  </data>
+  <data name="Ui_019" xml:space="preserve">
+    <value>Connect your Microsoft account to sync monthly totals and enterprise details.</value>
+  </data>
+  <data name="Ui_020" xml:space="preserve">
+    <value>Connect Microsoft account  ↗</value>
+  </data>
+  <data name="Ui_021" xml:space="preserve">
+    <value>Monthly limit is a usage cap, not a budget.</value>
+  </data>
+  <data name="Ui_022" xml:space="preserve">
+    <value>Switch to mini widget</value>
+  </data>
+  <data name="Ui_023" xml:space="preserve">
+    <value>Choose skin and background</value>
+  </data>
+  <data name="Ui_024" xml:space="preserve">
+    <value>Toggle always on top</value>
+  </data>
+  <data name="Ui_025" xml:space="preserve">
+    <value>Settings / History / Refresh</value>
+  </data>
+  <data name="Ui_026" xml:space="preserve">
+    <value>Preferences…</value>
+  </data>
+  <data name="Ui_027" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="Ui_028" xml:space="preserve">
+    <value>Hide to system tray</value>
+  </data>
+  <data name="Ui_029" xml:space="preserve">
+    <value>Open usage history</value>
+  </data>
+  <data name="Ui_030" xml:space="preserve">
+    <value>Refresh now</value>
+  </data>
+  <data name="Ui_031" xml:space="preserve">
+    <value>Open source page / Sign in</value>
+  </data>
+  <data name="Ui_032" xml:space="preserve">
+    <value>Open source page or sign in</value>
+  </data>
+  <data name="Ui_033" xml:space="preserve">
+    <value>Expand full mode</value>
+  </data>
+  <data name="Ui_034" xml:space="preserve">
+    <value>Choose skin</value>
+  </data>
+  <data name="Ui_035" xml:space="preserve">
+    <value>Connecting</value>
+  </data>
+  <data name="Ui_036" xml:space="preserve">
+    <value>Not synced yet</value>
+  </data>
+  <data name="Ui_037" xml:space="preserve">
+    <value> enterprise accounts</value>
+  </data>
+  <data name="Ui_038" xml:space="preserve">
+    <value>Used </value>
+  </data>
+  <data name="Ui_039" xml:space="preserve">
+    <value>Quota plan from source: </value>
+  </data>
+  <data name="Ui_040" xml:space="preserve">
+    <value>. The page does not provide a numeric USD quota.</value>
+  </data>
+  <data name="Ui_041" xml:space="preserve">
+    <value>Synced · </value>
+  </data>
+  <data name="Ui_042" xml:space="preserve">
+    <value> seconds auto refresh</value>
+  </data>
+  <data name="Ui_043" xml:space="preserve">
+    <value>Syncing…</value>
+  </data>
+  <data name="Ui_044" xml:space="preserve">
+    <value>Microsoft sign-in required</value>
+  </data>
+  <data name="Ui_045" xml:space="preserve">
+    <value>Connection failed · retry pending</value>
+  </data>
+  <data name="Ui_046" xml:space="preserve">
+    <value>Source data not ready</value>
+  </data>
+  <data name="Ui_047" xml:space="preserve">
+    <value>WebView2 could not start</value>
+  </data>
+  <data name="Ui_048" xml:space="preserve">
+    <value>Previously saved data</value>
+  </data>
+  <data name="Ui_049" xml:space="preserve">
+    <value>Demo preview</value>
+  </data>
+  <data name="Ui_050" xml:space="preserve">
+    <value>Use ↗ to open the page. Sync resumes after Microsoft sign-in.</value>
+  </data>
+  <data name="Ui_051" xml:space="preserve">
+    <value>Check your network or VPN. Automatic retry will follow.</value>
+  </data>
+  <data name="Ui_052" xml:space="preserve">
+    <value>Open the source page and check that Consumption has loaded.</value>
+  </data>
+  <data name="Ui_053" xml:space="preserve">
+    <value>Install or repair Microsoft Edge WebView2 Runtime, then restart.</value>
+  </data>
+  <data name="Ui_054" xml:space="preserve">
+    <value>Showing the last successfully synced data.</value>
+  </data>
+  <data name="Ui_055" xml:space="preserve">
+    <value>Synthetic demo · live refresh disconnected</value>
+  </data>
+  <data name="Ui_056" xml:space="preserve">
+    <value>Updated </value>
+  </data>
+  <data name="Ui_057" xml:space="preserve">
+    <value>Auto refresh paused</value>
+  </data>
+  <data name="Ui_058" xml:space="preserve">
+    <value>Reduce motion</value>
+  </data>
+  <data name="Ui_059" xml:space="preserve">
+    <value>Always on top</value>
+  </data>
+  <data name="Ui_060" xml:space="preserve">
+    <value>Auto refresh interval</value>
+  </data>
+  <data name="Ui_061" xml:space="preserve">
+    <value>Pause auto refresh</value>
+  </data>
+  <data name="Ui_062" xml:space="preserve">
+    <value>Usage history</value>
+  </data>
+  <data name="Ui_063" xml:space="preserve">
+    <value>Windows account sign-in / Data source</value>
+  </data>
+  <data name="Ui_064" xml:space="preserve">
+    <value>Open page in system browser</value>
+  </data>
+  <data name="Ui_065" xml:space="preserve">
+    <value>Exit Copilot Pulse</value>
+  </data>
+  <data name="Ui_066" xml:space="preserve">
+    <value>Copilot Pulse · Monthly usage</value>
+  </data>
+  <data name="Ui_067" xml:space="preserve">
+    <value>Show widget</value>
+  </data>
+  <data name="Ui_068" xml:space="preserve">
+    <value>Mini number mode</value>
+  </data>
+  <data name="Ui_069" xml:space="preserve">
+    <value>Skins and backgrounds…</value>
+  </data>
+  <data name="Ui_070" xml:space="preserve">
+    <value>Exit</value>
+  </data>
+  <data name="Ui_071" xml:space="preserve">
+    <value>Display mode</value>
+  </data>
+  <data name="Ui_072" xml:space="preserve">
+    <value>Mini number</value>
+  </data>
+  <data name="Ui_073" xml:space="preserve">
+    <value>Compact</value>
+  </data>
+  <data name="Ui_074" xml:space="preserve">
+    <value>Full</value>
+  </data>
+  <data name="Ui_075" xml:space="preserve">
+    <value>Skin previews and image settings…</value>
+  </data>
+  <data name="Ui_076" xml:space="preserve">
+    <value>Copilot Pulse · Usage history</value>
+  </data>
+  <data name="Ui_077" xml:space="preserve">
+    <value>Local records</value>
+  </data>
+  <data name="Ui_078" xml:space="preserve">
+    <value>History folder ↗</value>
+  </data>
+  <data name="Ui_079" xml:space="preserve">
+    <value>Close history window</value>
+  </data>
+  <data name="Ui_080" xml:space="preserve">
+    <value>Total usage  ▾</value>
+  </data>
+  <data name="Ui_081" xml:space="preserve">
+    <value>Total usage</value>
+  </data>
+  <data name="Ui_082" xml:space="preserve">
+    <value>Today</value>
+  </data>
+  <data name="Ui_083" xml:space="preserve">
+    <value>24 hours</value>
+  </data>
+  <data name="Ui_084" xml:space="preserve">
+    <value>7 days</value>
+  </data>
+  <data name="Ui_085" xml:space="preserve">
+    <value>This month</value>
+  </data>
+  <data name="Ui_086" xml:space="preserve">
+    <value>Months ▾</value>
+  </data>
+  <data name="Ui_087" xml:space="preserve">
+    <value>Latest in range</value>
+  </data>
+  <data name="Ui_088" xml:space="preserve">
+    <value>Net change in range</value>
+  </data>
+  <data name="Ui_089" xml:space="preserve">
+    <value>Successful samples</value>
+  </data>
+  <data name="Ui_090" xml:space="preserve">
+    <value>Cumulative usage</value>
+  </data>
+  <data name="Ui_091" xml:space="preserve">
+    <value>Per-sample change</value>
+  </data>
+  <data name="Ui_092" xml:space="preserve">
+    <value>Demo mode</value>
+  </data>
+  <data name="Ui_093" xml:space="preserve">
+    <value>Demo data · not real history</value>
+  </data>
+  <data name="Ui_094" xml:space="preserve">
+    <value>Cannot read history. Check disk and permissions.</value>
+  </data>
+  <data name="Ui_095" xml:space="preserve">
+    <value>Last minus first reading; zero-cost membership changes are ignored. Negative changes are retained.</value>
+  </data>
+  <data name="Ui_096" xml:space="preserve">
+    <value>Recorded </value>
+  </data>
+  <data name="Ui_097" xml:space="preserve">
+    <value> samples</value>
+  </data>
+  <data name="Ui_098" xml:space="preserve">
+    <value>Per-sample change compares consecutive readings. The interval depends on refresh frequency. Gaps and month resets break continuity.</value>
+  </data>
+  <data name="Ui_099" xml:space="preserve">
+    <value>Hover for readings · Gaps and month resets are segmented · Axis scales to actual amounts</value>
+  </data>
+  <data name="Ui_100" xml:space="preserve">
+    <value>Demo data is for appearance checks and is never saved to your history.</value>
+  </data>
+  <data name="Ui_101" xml:space="preserve">
+    <value>No records in this range. Choose a recorded month from Months ▾.</value>
+  </data>
+  <data name="Ui_102" xml:space="preserve">
+    <value>Last record </value>
+  </data>
+  <data name="Ui_103" xml:space="preserve">
+    <value> · Data stays on this PC; earlier history cannot be reconstructed.</value>
+  </data>
+  <data name="Ui_104" xml:space="preserve">
+    <value>Negative net change may reflect source resets or corrections, not negative spending.  </value>
+  </data>
+  <data name="Ui_105" xml:space="preserve">
+    <value>Net change unavailable: </value>
+  </data>
+  <data name="Ui_106" xml:space="preserve">
+    <value>Recorded on successful refresh</value>
+  </data>
+  <data name="Ui_107" xml:space="preserve">
+    <value>Showing saved records</value>
+  </data>
+  <data name="Ui_108" xml:space="preserve">
+    <value>No recorded months yet</value>
+  </data>
+  <data name="Ui_109" xml:space="preserve">
+    <value>Cannot read recorded months. Check disk and permissions.</value>
+  </data>
+  <data name="Ui_110" xml:space="preserve">
+    <value> net change </value>
+  </data>
+  <data name="Ui_111" xml:space="preserve">
+    <value>Demo trend · click to expand</value>
+  </data>
+  <data name="Ui_112" xml:space="preserve">
+    <value> records · click to expand</value>
+  </data>
+  <data name="Ui_113" xml:space="preserve">
+    <value>History unavailable · click to inspect</value>
+  </data>
+  <data name="Ui_114" xml:space="preserve">
+    <value>Last minus first reading in the selected range. Missing data is not invented; negative changes may reflect resets or corrections.</value>
+  </data>
+  <data name="Ui_115" xml:space="preserve">
+    <value>At least two readings are required.</value>
+  </data>
+  <data name="Ui_116" xml:space="preserve">
+    <value>Monthly totals reset; select a range within one UTC month.</value>
+  </data>
+  <data name="Ui_117" xml:space="preserve">
+    <value>: nonzero-cost account membership changed; totals cannot be compared.</value>
+  </data>
+  <data name="Ui_118" xml:space="preserve">
+    <value>Per-sample changes appear after another consecutive refresh</value>
+  </data>
+  <data name="Ui_119" xml:space="preserve">
+    <value>Collecting usage records</value>
+  </data>
+  <data name="Ui_120" xml:space="preserve">
+    <value>First record</value>
+  </data>
+  <data name="Ui_121" xml:space="preserve">
+    <value>New month · total resets</value>
+  </data>
+  <data name="Ui_122" xml:space="preserve">
+    <value>Account membership changed</value>
+  </data>
+  <data name="Ui_123" xml:space="preserve">
+    <value>Collection gap · missing interval omitted</value>
+  </data>
+  <data name="Ui_124" xml:space="preserve">
+    <value>Change </value>
+  </data>
+  <data name="Ui_125" xml:space="preserve">
+    <value> · Interval </value>
+  </data>
+  <data name="Ui_126" xml:space="preserve">
+    <value> min</value>
+  </data>
+  <data name="Ui_127" xml:space="preserve">
+    <value> seconds</value>
+  </data>
+  <data name="Ui_128" xml:space="preserve">
+    <value>Example amount </value>
+  </data>
+  <data name="Ui_129" xml:space="preserve">
+    <value>Monthly internal usage: </value>
+  </data>
+  <data name="Ui_130" xml:space="preserve">
+    <value>Last update: </value>
+  </data>
+  <data name="Ui_131" xml:space="preserve">
+    <value>No records yet</value>
+  </data>
+  <data name="Ui_132" xml:space="preserve">
+    <value>Drag to move · double-click to expand · right-click for settings</value>
+  </data>
+  <data name="Ui_133" xml:space="preserve">
+    <value>Synced</value>
+  </data>
+  <data name="Ui_134" xml:space="preserve">
+    <value>Syncing</value>
+  </data>
+  <data name="Ui_135" xml:space="preserve">
+    <value>Demo</value>
+  </data>
+  <data name="Ui_136" xml:space="preserve">
+    <value>Paused</value>
+  </data>
+  <data name="Ui_137" xml:space="preserve">
+    <value>Sign-in required</value>
+  </data>
+  <data name="Ui_138" xml:space="preserve">
+    <value>Cached · update pending</value>
+  </data>
+  <data name="Ui_139" xml:space="preserve">
+    <value>Waiting for connection</value>
+  </data>
+  <data name="Ui_140" xml:space="preserve">
+    <value>Copilot Pulse · Appearance</value>
+  </data>
+  <data name="Ui_141" xml:space="preserve">
+    <value>A change of mood</value>
+  </data>
+  <data name="Ui_142" xml:space="preserve">
+    <value>Apply instantly to widget and history</value>
+  </data>
+  <data name="Ui_143" xml:space="preserve">
+    <value>Close appearance window</value>
+  </data>
+  <data name="Ui_144" xml:space="preserve">
+    <value>Mini: double-click to expand / right-click for settings</value>
+  </data>
+  <data name="Ui_145" xml:space="preserve">
+    <value>Live preview · sample amount</value>
+  </data>
+  <data name="Ui_146" xml:space="preserve">
+    <value>Effect intensity</value>
+  </data>
+  <data name="Ui_147" xml:space="preserve">
+    <value>Animation speed</value>
+  </data>
+  <data name="Ui_148" xml:space="preserve">
+    <value>Use your own background image</value>
+  </data>
+  <data name="Ui_149" xml:space="preserve">
+    <value>PNG / JPG / BMP · local copy saved</value>
+  </data>
+  <data name="Ui_150" xml:space="preserve">
+    <value>Choose image…</value>
+  </data>
+  <data name="Ui_151" xml:space="preserve">
+    <value>Motion: on</value>
+  </data>
+  <data name="Ui_152" xml:space="preserve">
+    <value>Motion: off</value>
+  </data>
+  <data name="Ui_153" xml:space="preserve">
+    <value>Effects stop while hidden in tray</value>
+  </data>
+  <data name="Ui_154" xml:space="preserve">
+    <value>Following Windows reduce-motion setting</value>
+  </data>
+  <data name="Ui_155" xml:space="preserve">
+    <value>Photo dimming</value>
+  </data>
+  <data name="Ui_156" xml:space="preserve">
+    <value>Move right to darken the photo</value>
+  </data>
+  <data name="Ui_157" xml:space="preserve">
+    <value>Horizontal focus</value>
+  </data>
+  <data name="Ui_158" xml:space="preserve">
+    <value>Vertical focus</value>
+  </data>
+  <data name="Ui_159" xml:space="preserve">
+    <value>Background horizontal focus</value>
+  </data>
+  <data name="Ui_160" xml:space="preserve">
+    <value>Background vertical focus</value>
+  </data>
+  <data name="Ui_161" xml:space="preserve">
+    <value>Background dimming</value>
+  </data>
+  <data name="Ui_162" xml:space="preserve">
+    <value>Choices are saved automatically. Close this window to continue.</value>
+  </data>
+  <data name="Ui_163" xml:space="preserve">
+    <value>Custom image saved on this PC</value>
+  </data>
+  <data name="Ui_164" xml:space="preserve">
+    <value>Choose custom background image</value>
+  </data>
+  <data name="Ui_165" xml:space="preserve">
+    <value>Background images</value>
+  </data>
+  <data name="Ui_166" xml:space="preserve">
+    <value>Image saved. Use sliders to adjust dimming and focus.</value>
+  </data>
+  <data name="Ui_167" xml:space="preserve">
+    <value>Choose a valid PNG, JPG or BMP up to 25 MB.</value>
+  </data>
+  <data name="Ui_168" xml:space="preserve">
+    <value>Motion paused; static appearance retained</value>
+  </data>
+  <data name="Ui_169" xml:space="preserve">
+    <value>Subtle ← intensity → vivid · automatically saved</value>
+  </data>
+  <data name="Ui_170" xml:space="preserve">
+    <value>Static skin selected; choose an animated skin above</value>
+  </data>
+  <data name="Ui_171" xml:space="preserve">
+    <value>Matrix rain</value>
+  </data>
+  <data name="Ui_172" xml:space="preserve">
+    <value>Obsidian metal · emerald glow</value>
+  </data>
+  <data name="Ui_173" xml:space="preserve">
+    <value>Geek terminal</value>
+  </data>
+  <data name="Ui_174" xml:space="preserve">
+    <value>Monospace · breathing cursor</value>
+  </data>
+  <data name="Ui_175" xml:space="preserve">
+    <value>Amber workstation</value>
+  </data>
+  <data name="Ui_176" xml:space="preserve">
+    <value>Monochrome digits · slow scan</value>
+  </data>
+  <data name="Ui_177" xml:space="preserve">
+    <value>Vector scope</value>
+  </data>
+  <data name="Ui_178" xml:space="preserve">
+    <value>Phosphor trails · dot grid</value>
+  </data>
+  <data name="Ui_179" xml:space="preserve">
+    <value>Debug panel</value>
+  </data>
+  <data name="Ui_180" xml:space="preserve">
+    <value>Code line numbers · caret</value>
+  </data>
+  <data name="Ui_181" xml:space="preserve">
+    <value>Holographic radar</value>
+  </data>
+  <data name="Ui_182" xml:space="preserve">
+    <value>Rotating sweep · echo dots</value>
+  </data>
+  <data name="Ui_183" xml:space="preserve">
+    <value>Mecha HUD</value>
+  </data>
+  <data name="Ui_184" xml:space="preserve">
+    <value>Counter-rotating rings · energy strips</value>
+  </data>
+  <data name="Ui_185" xml:space="preserve">
+    <value>Sunset synthwave</value>
+  </data>
+  <data name="Ui_186" xml:space="preserve">
+    <value>Striped sunset · infinite grid</value>
+  </data>
+  <data name="Ui_187" xml:space="preserve">
+    <value>Warp drive</value>
+  </data>
+  <data name="Ui_188" xml:space="preserve">
+    <value>Starfield · warp travel</value>
+  </data>
+  <data name="Ui_189" xml:space="preserve">
+    <value>Plasma flow</value>
+  </data>
+  <data name="Ui_190" xml:space="preserve">
+    <value>Dual light ribbons · particles</value>
+  </data>
+  <data name="Ui_191" xml:space="preserve">
+    <value>Pocket LCD</value>
+  </data>
+  <data name="Ui_192" xml:space="preserve">
+    <value>Seven-segment digits · retro display</value>
+  </data>
+  <data name="Ui_193" xml:space="preserve">
+    <value>Neon protocol</value>
+  </data>
+  <data name="Ui_194" xml:space="preserve">
+    <value>Bidirectional light · circuits</value>
+  </data>
+  <data name="Ui_195" xml:space="preserve">
+    <value>Green phosphor</value>
+  </data>
+  <data name="Ui_196" xml:space="preserve">
+    <value>Dot-matrix digits · CRT scanlines</value>
+  </data>
+  <data name="Ui_197" xml:space="preserve">
+    <value>Amber glow</value>
+  </data>
+  <data name="Ui_198" xml:space="preserve">
+    <value>Glass tubes · warm glow</value>
+  </data>
+  <data name="Ui_199" xml:space="preserve">
+    <value>Aurora glass</value>
+  </data>
+  <data name="Ui_200" xml:space="preserve">
+    <value>Flowing glow · glass</value>
+  </data>
+  <data name="Ui_201" xml:space="preserve">
+    <value>Pixel arcade</value>
+  </data>
+  <data name="Ui_202" xml:space="preserve">
+    <value>Pixel digits · twinkling stars</value>
+  </data>
+  <data name="Ui_203" xml:space="preserve">
+    <value>E-ink</value>
+  </data>
+  <data name="Ui_204" xml:space="preserve">
+    <value>Paper texture · no animation</value>
+  </data>
+  <data name="Ui_205" xml:space="preserve">
+    <value>Midnight blue</value>
+  </data>
+  <data name="Ui_206" xml:space="preserve">
+    <value>Classic palette</value>
+  </data>
+  <data name="Ui_207" xml:space="preserve">
+    <value>Graphite</value>
+  </data>
+  <data name="Ui_208" xml:space="preserve">
+    <value>Simple and calm</value>
+  </data>
+  <data name="Ui_209" xml:space="preserve">
+    <value>Forest green</value>
+  </data>
+  <data name="Ui_210" xml:space="preserve">
+    <value>Soft and fresh</value>
+  </data>
+  <data name="Ui_211" xml:space="preserve">
+    <value>Twilight violet</value>
+  </data>
+  <data name="Ui_212" xml:space="preserve">
+    <value>Soft night colors</value>
+  </data>
+  <data name="Ui_213" xml:space="preserve">
+    <value>Bayi</value>
+  </data>
+  <data name="Ui_214" xml:space="preserve">
+    <value>Your background image</value>
+  </data>
+  <data name="Ui_215" xml:space="preserve">
+    <value>Custom image</value>
+  </data>
+  <data name="Ui_216" xml:space="preserve">
+    <value>Choose local image</value>
+  </data>
+  <data name="Ui_217" xml:space="preserve">
+    <value>Use </value>
+  </data>
+  <data name="Ui_218" xml:space="preserve">
+    <value>Custom image unavailable. Please choose it again.</value>
+  </data>
+  <data name="Ui_219" xml:space="preserve">
+    <value>Records stay on this PC; history before installation cannot be recovered.</value>
+  </data>
+  <data name="Ui_220" xml:space="preserve">
+    <value>Hover for readings · Gaps and month resets are segmented</value>
+  </data>
+  <data name="App_AlreadyRunning" xml:space="preserve">
+    <value>Copilot Pulse is already running. Open it from the system tray.</value>
+  </data>
+  <data name="App_ComponentError" xml:space="preserve">
+    <value>A component encountered an error. Please restart. Usage history and sign-in state remain on this PC.</value>
+  </data>
+</root>

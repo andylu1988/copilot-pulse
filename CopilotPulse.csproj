@@ -10,6 +10,9 @@
     <ApplicationIcon>Assets\pulse-usage-v4-c.ico</ApplicationIcon>
     <AssemblyName>CopilotPulse</AssemblyName>
     <TieredPGO>true</TieredPGO>
+    <EnableReviewHarness Condition="'$(EnableReviewHarness)' == '' and '$(Configuration)' == 'Debug'">true</EnableReviewHarness>
+    <EnableReviewHarness Condition="'$(EnableReviewHarness)' == ''">false</EnableReviewHarness>
+    <DefineConstants Condition="'$(EnableReviewHarness)' == 'true'">$(DefineConstants);ENABLE_REVIEW_HARNESS</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3537.50" />
@@ -17,7 +20,10 @@
     <Resource Include="Assets\bayi-background.png" />
     <Resource Include="Assets\pulse-usage-v4-c.ico" />
     <Resource Include="Assets\matrix-art-*.png" />
+    <Compile Remove="MainWindow.*Review.cs" Condition="'$(EnableReviewHarness)' != 'true'" />
     <Compile Remove="tests\**\*.cs" />
+    <EmbeddedResource Remove="tests\**\*" />
+    <Page Remove="tests\**\*" />
     <None Remove="tests\**\bin\**;tests\**\obj\**" />
   </ItemGroup>
 </Project>

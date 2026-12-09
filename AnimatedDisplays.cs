@@ -21,12 +21,18 @@ public abstract class AnimatedDisplay : FrameworkElement
     public bool Preview { get; set; }
     public bool AnimatePreview { get; set; }
     public string? PreviewSkin { get=>previewSkin;set {previewSkin=value; RefreshAppearance();} }
+#if ENABLE_REVIEW_HARNESS
     internal double? ReviewTime { get; set; }
     internal bool AnimationRunning => animation.IsEnabled;
+#endif
     internal SkinPalette Palette => PreviewSkin == null ? SkinTheme.Current : SkinTheme.Find(PreviewSkin);
     protected virtual bool HasAmbient => DisplayArt.Ambient(Palette.Id);
     protected bool MotionAllowed => (!Preview || AnimatePreview) && !SkinTheme.Settings.ReduceMotion && SystemParameters.ClientAreaAnimation && !SystemParameters.HighContrast;
+#if ENABLE_REVIEW_HARNESS
     protected double Phase => !MotionAllowed ? (Preview ? 1.5 : 0) : (App.Demo && ReviewTime.HasValue ? ReviewTime.Value : clock.Elapsed.TotalSeconds) * SkinTheme.Settings.EffectSpeed;
+#else
+    protected double Phase => !MotionAllowed ? (Preview ? 1.5 : 0) : clock.Elapsed.TotalSeconds * SkinTheme.Settings.EffectSpeed;
+#endif
     protected double Pulse => MotionAllowed ? Math.Max(0,1-(clock.Elapsed.TotalSeconds-pulseStarted)/1.1) * pulseStrength : 0;
 
     protected AnimatedDisplay()
@@ -78,7 +84,9 @@ public abstract class AnimatedDisplay : FrameworkElement
         hostWindow?.WindowState == WindowState.Minimized);
     private bool ShouldAnimate => IsLoaded && IsVisible && MotionAllowed && (HasAmbient || Pulse>0);
     private void SystemChanged(object? sender,PropertyChangedEventArgs e) { if(e.PropertyName is nameof(SystemParameters.ClientAreaAnimation) or nameof(SystemParameters.HighContrast)) Dispatcher.Invoke(RefreshAppearance); }
+#if ENABLE_REVIEW_HARNESS
     internal double AnimationIntervalMs => animation.Interval.TotalMilliseconds;
+#endif
     internal void RefreshAppearance()
     {
         int configuredFps = Preview ? 60 : SkinTheme.Settings.AnimationFps;
@@ -88,7 +96,9 @@ public abstract class AnimatedDisplay : FrameworkElement
         InvalidateVisual();
     }
     protected void Flash(double strength = 1) { pulseStrength=Math.Clamp(strength,.35,1); pulseStarted=clock.Elapsed.TotalSeconds;RefreshAppearance(); }
+#if ENABLE_REVIEW_HARNESS
     internal void PaintReviewFrame(double time) { ReviewTime=time;InvalidateVisual(); }
+#endif
 }
 
 public sealed class Atmosphere : AnimatedDisplay

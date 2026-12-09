@@ -136,11 +136,13 @@ public partial class SkinPicker : UserControl
         UiText.Apply(this);
     }
 
+#if ENABLE_REVIEW_HARNESS
     internal void SelectForReview(string id) => SelectSkin(id);
     internal double PreviewAnimationIntervalMs => LivePreview.AnimationIntervalMs;
     internal bool PreviewAnimationRunning => LivePreview.AnimationRunning;
     internal void SetReviewEffects(double intensity, double speed) { IntensitySlider.Value = intensity * 100; SpeedSlider.Value = speed * 100; }
     internal void PaintPreviewFrame(double time) => LivePreview.PaintReviewFrame(time);
+#endif
 
     private void ChangeDisplay(object sender,RoutedEventArgs e) { preferences.DisplayMode=(string)((Button)sender).Tag;changed();RefreshSelection(); }
     private void ToggleMotion(object sender,RoutedEventArgs e) { preferences.ReduceMotion=!preferences.ReduceMotion;changed();RefreshSelection(); }

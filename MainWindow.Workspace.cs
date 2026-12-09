@@ -260,32 +260,13 @@ public partial class MainWindow
         string tasksPath = Path.Combine(App.DataDirectory, "tasks.json");
         try
         {
-            await Task.Run(() => {
-                string current = HistoryRanges.Period(DateTimeOffset.UtcNow);
-                var pastMonths = history.AvailableMonths().Where(m => string.CompareOrdinal(m, current) < 0).ToArray();
-                if (pastMonths.Length == 0) return;
-                DateTime tasksWriteUtc = File.Exists(tasksPath) ? File.GetLastWriteTimeUtc(tasksPath) : DateTime.MinValue;
-                var directory = Path.Combine(App.DataDirectory, "archives"); Directory.CreateDirectory(directory);
-                foreach (string month in pastMonths)
-                {
-                    string path = Path.Combine(directory, month + ".json");
-                    string journalPath = Path.Combine(history.DirectoryPath, month + ".jsonl");
-                    DateTime sourceWriteUtc = File.Exists(journalPath) ? File.GetLastWriteTimeUtc(journalPath) : DateTime.MinValue;
-                    if (tasksWriteUtc > sourceWriteUtc) sourceWriteUtc = tasksWriteUtc;
-                    if (File.Exists(path) && File.GetLastWriteTimeUtc(path) >= sourceWriteUtc) continue;
-                    var start = HistoryRanges.Start(month, DateTimeOffset.UtcNow);
-                    var end = start.AddMonths(1).AddTicks(-1);
-                    var monthFrames = history.ReadRange(start, end);
-                    File.WriteAllText(path + ".tmp", JsonSerializer.Serialize(ActivitySummary.Month(month, monthFrames, tasks, zone), Store.Json));
-                    File.Move(path + ".tmp", path, true);
-                }
-            });
+            await Task.Run(() => MonthlyArchiveService.RefreshStaleArchives(history, Path.Combine(App.DataDirectory, "archives"), tasksPath, tasks, zone, DateTimeOffset.UtcNow));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { archiveDue = DateTimeOffset.UtcNow.AddMinutes(5); }
     }
     private void OpenWorkspace()
     {
-        OpenPreferences(); settingsWindow!.SelectPageForReview("desktop");
+        OpenPreferences(); settingsWindow!.SelectPage("desktop");
     }
     private UIElement BuildDesktopOptions(Window window, string section)
     {

@@ -58,6 +58,29 @@ public static class UpdatePolicy
     }
     public static readonly TimeSpan StagingRetention = TimeSpan.FromHours(24);
     public static string UpdateStagingRoot => Path.Combine(Path.GetTempPath(), "CopilotPulse-update");
+    public static bool ShouldExcludeFromRuntimeCopy(string name, bool isDirectory)
+    {
+        if (isDirectory)
+            return name.Equals("history", StringComparison.OrdinalIgnoreCase)
+                || name.Equals("WebView2", StringComparison.OrdinalIgnoreCase)
+                || name.Equals("migration-backups", StringComparison.OrdinalIgnoreCase)
+                || name.Equals("sampling", StringComparison.OrdinalIgnoreCase)
+                || name.Equals("archives", StringComparison.OrdinalIgnoreCase)
+                || name.Equals("skins", StringComparison.OrdinalIgnoreCase);
+        return name.Equals("preferences.json", StringComparison.OrdinalIgnoreCase)
+            || name.Equals("consumption.json", StringComparison.OrdinalIgnoreCase)
+            || name.Equals("connection.json", StringComparison.OrdinalIgnoreCase)
+            || name.Equals("instance.lock", StringComparison.OrdinalIgnoreCase)
+            || name.Equals("tasks.json", StringComparison.OrdinalIgnoreCase)
+            || name.Equals("reminders.json", StringComparison.OrdinalIgnoreCase)
+            || name.Equals("update-state.json", StringComparison.OrdinalIgnoreCase)
+            || name.Equals("migration.json", StringComparison.OrdinalIgnoreCase)
+            || name.Equals("smoke-result.json", StringComparison.OrdinalIgnoreCase)
+            || name.EndsWith(".log", StringComparison.OrdinalIgnoreCase)
+            || name.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase)
+            || name.EndsWith(".lock", StringComparison.OrdinalIgnoreCase)
+            || name.EndsWith(".jsonl", StringComparison.OrdinalIgnoreCase);
+    }
     public static int CleanupStaleStaging(string? root = null, TimeSpan? maxAge = null, DateTimeOffset? now = null, string? currentBaseDirectory = null)
     {
         string targetRoot = Path.GetFullPath(root ?? UpdateStagingRoot);

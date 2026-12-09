@@ -8,7 +8,7 @@ namespace CopilotPulse;
 
 internal sealed partial class SettingsWindow
 {
-    internal void RebuildDesktopPage() { Build(); SelectPageForReview("desktop"); }
+    internal void RebuildDesktopPage() { Build(); SelectPage("desktop"); }
     private void BuildStartupOption()
     {
         bool enabled = false; string? failure = null;

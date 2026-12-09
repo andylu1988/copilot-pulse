@@ -228,6 +228,8 @@ public partial class HistoryWindow : Window
     }
 
     private void CloseHistory(object sender, RoutedEventArgs e) => Close();
+#if ENABLE_REVIEW_HARNESS
     internal void HoverForReview() => Chart.InspectPointForReview(36);
     internal void ShowChangesForReview() { changes = true; UpdateButtons(); RenderChart(); }
+#endif
 }

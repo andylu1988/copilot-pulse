@@ -91,7 +91,9 @@ public partial class TasksWindow : Window
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Result.Text = UiText.T("读取失败，原始记录已保留。请检查磁盘或权限。", "Could not read data. Original records retained; check disk and permissions."); }
         finally { loading = false; }
     }
+#if ENABLE_REVIEW_HARNESS
     internal void TaskListForReview(string id) { TaskList.SelectedItem = TaskList.Items.Cast<TaskRow>().Single(r => r.Id == id); }
+#endif
     private void SelectionChanged(object sender, SelectionChangedEventArgs e) { if (!loading) ShowSelected(); }
     private void ShowSelected()
     {
@@ -178,7 +180,9 @@ public partial class TasksWindow : Window
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Result.Text = UiText.T("导出失败，请选择可写目录。", "Export failed. Choose a writable folder."); }
     }
+#if ENABLE_REVIEW_HARNESS
     internal void SelectForReview(int index) { TaskList.SelectedIndex = index; ShowSelected(); DetailsExpander.IsExpanded = true; }
+#endif
 }
 
 internal sealed class TaskNameDialog : Window

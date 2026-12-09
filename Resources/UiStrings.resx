@@ -1,0 +1,727 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Ui_001" xml:space="preserve">
+    <value>计量记录 ↗</value>
+  </data>
+  <data name="Ui_002" xml:space="preserve">
+    <value>开始任务计量</value>
+  </data>
+  <data name="Ui_003" xml:space="preserve">
+    <value>用量预估 ↗</value>
+  </data>
+  <data name="Ui_004" xml:space="preserve">
+    <value>迷你</value>
+  </data>
+  <data name="Ui_005" xml:space="preserve">
+    <value>迷你 ▾</value>
+  </data>
+  <data name="Ui_006" xml:space="preserve">
+    <value>指标 ▾</value>
+  </data>
+  <data name="Ui_007" xml:space="preserve">
+    <value>选择迷你模式显示指标</value>
+  </data>
+  <data name="Ui_008" xml:space="preserve">
+    <value>选择显示指标</value>
+  </data>
+  <data name="Ui_009" xml:space="preserve">
+    <value>换肤</value>
+  </data>
+  <data name="Ui_010" xml:space="preserve">
+    <value>展开</value>
+  </data>
+  <data name="Ui_011" xml:space="preserve">
+    <value>本月内部用量</value>
+  </data>
+  <data name="Ui_012" xml:space="preserve">
+    <value>等待连接数据源</value>
+  </data>
+  <data name="Ui_013" xml:space="preserve">
+    <value>历史趋势  ↗</value>
+  </data>
+  <data name="Ui_014" xml:space="preserve">
+    <value>从首次记录开始积累</value>
+  </data>
+  <data name="Ui_015" xml:space="preserve">
+    <value>本月净增长 —</value>
+  </data>
+  <data name="Ui_016" xml:space="preserve">
+    <value>示例预览 · 虚构金额，非实时数据</value>
+  </data>
+  <data name="Ui_017" xml:space="preserve">
+    <value>企业用量</value>
+  </data>
+  <data name="Ui_018" xml:space="preserve">
+    <value>让用量，随时可见。</value>
+  </data>
+  <data name="Ui_019" xml:space="preserve">
+    <value>连接 Microsoft 账户后，自动同步本月总额和企业明细。</value>
+  </data>
+  <data name="Ui_020" xml:space="preserve">
+    <value>连接 Microsoft 账户  ↗</value>
+  </data>
+  <data name="Ui_021" xml:space="preserve">
+    <value>Monthly limit 为使用上限，不代表预算。</value>
+  </data>
+  <data name="Ui_022" xml:space="preserve">
+    <value>切换迷你数字框</value>
+  </data>
+  <data name="Ui_023" xml:space="preserve">
+    <value>选择皮肤和自定义背景</value>
+  </data>
+  <data name="Ui_024" xml:space="preserve">
+    <value>切换置顶</value>
+  </data>
+  <data name="Ui_025" xml:space="preserve">
+    <value>设置 / 历史 / 刷新</value>
+  </data>
+  <data name="Ui_026" xml:space="preserve">
+    <value>设置…</value>
+  </data>
+  <data name="Ui_027" xml:space="preserve">
+    <value>设置</value>
+  </data>
+  <data name="Ui_028" xml:space="preserve">
+    <value>收起到系统托盘</value>
+  </data>
+  <data name="Ui_029" xml:space="preserve">
+    <value>打开用量历史</value>
+  </data>
+  <data name="Ui_030" xml:space="preserve">
+    <value>立即刷新</value>
+  </data>
+  <data name="Ui_031" xml:space="preserve">
+    <value>打开原始页面 / 登录</value>
+  </data>
+  <data name="Ui_032" xml:space="preserve">
+    <value>打开原始页面或登录</value>
+  </data>
+  <data name="Ui_033" xml:space="preserve">
+    <value>展开完整模式</value>
+  </data>
+  <data name="Ui_034" xml:space="preserve">
+    <value>选择皮肤</value>
+  </data>
+  <data name="Ui_035" xml:space="preserve">
+    <value>正在连接</value>
+  </data>
+  <data name="Ui_036" xml:space="preserve">
+    <value>尚未同步</value>
+  </data>
+  <data name="Ui_037" xml:space="preserve">
+    <value> 个企业账户</value>
+  </data>
+  <data name="Ui_038" xml:space="preserve">
+    <value>已使用 </value>
+  </data>
+  <data name="Ui_039" xml:space="preserve">
+    <value>页面显示的限额方案：</value>
+  </data>
+  <data name="Ui_040" xml:space="preserve">
+    <value>。页面未提供具体美元限额。</value>
+  </data>
+  <data name="Ui_041" xml:space="preserve">
+    <value>已同步 · </value>
+  </data>
+  <data name="Ui_042" xml:space="preserve">
+    <value> 秒自动刷新</value>
+  </data>
+  <data name="Ui_043" xml:space="preserve">
+    <value>正在同步…</value>
+  </data>
+  <data name="Ui_044" xml:space="preserve">
+    <value>需要 Microsoft 登录</value>
+  </data>
+  <data name="Ui_045" xml:space="preserve">
+    <value>连接失败 · 等待重试</value>
+  </data>
+  <data name="Ui_046" xml:space="preserve">
+    <value>页面数据未就绪</value>
+  </data>
+  <data name="Ui_047" xml:space="preserve">
+    <value>WebView2 无法启动</value>
+  </data>
+  <data name="Ui_048" xml:space="preserve">
+    <value>上次保存的数据</value>
+  </data>
+  <data name="Ui_049" xml:space="preserve">
+    <value>示例预览</value>
+  </data>
+  <data name="Ui_050" xml:space="preserve">
+    <value>点击右下角 ↗ 打开页面，完成 Microsoft 登录后自动同步。</value>
+  </data>
+  <data name="Ui_051" xml:space="preserve">
+    <value>暂时无法刷新，请检查网络或 VPN。稍后自动重试。</value>
+  </data>
+  <data name="Ui_052" xml:space="preserve">
+    <value>未能完整读取用量。请打开原页面，确认 Consumption 标签已加载。</value>
+  </data>
+  <data name="Ui_053" xml:space="preserve">
+    <value>请安装或修复 Microsoft Edge WebView2 Runtime，然后重启。</value>
+  </data>
+  <data name="Ui_054" xml:space="preserve">
+    <value>当前显示上次成功同步的数据。</value>
+  </data>
+  <data name="Ui_055" xml:space="preserve">
+    <value>虚构示例 · 自动刷新未连接</value>
+  </data>
+  <data name="Ui_056" xml:space="preserve">
+    <value>更新于 </value>
+  </data>
+  <data name="Ui_057" xml:space="preserve">
+    <value>自动刷新已暂停</value>
+  </data>
+  <data name="Ui_058" xml:space="preserve">
+    <value>减少动态效果</value>
+  </data>
+  <data name="Ui_059" xml:space="preserve">
+    <value>始终置顶</value>
+  </data>
+  <data name="Ui_060" xml:space="preserve">
+    <value>自动刷新间隔</value>
+  </data>
+  <data name="Ui_061" xml:space="preserve">
+    <value>暂停自动刷新</value>
+  </data>
+  <data name="Ui_062" xml:space="preserve">
+    <value>用量历史</value>
+  </data>
+  <data name="Ui_063" xml:space="preserve">
+    <value>Windows 账户登录 / 数据源</value>
+  </data>
+  <data name="Ui_064" xml:space="preserve">
+    <value>在系统浏览器打开页面</value>
+  </data>
+  <data name="Ui_065" xml:space="preserve">
+    <value>退出 Copilot Pulse</value>
+  </data>
+  <data name="Ui_066" xml:space="preserve">
+    <value>Copilot Pulse · 本月用量</value>
+  </data>
+  <data name="Ui_067" xml:space="preserve">
+    <value>显示小组件</value>
+  </data>
+  <data name="Ui_068" xml:space="preserve">
+    <value>迷你数字模式</value>
+  </data>
+  <data name="Ui_069" xml:space="preserve">
+    <value>换肤与背景…</value>
+  </data>
+  <data name="Ui_070" xml:space="preserve">
+    <value>退出</value>
+  </data>
+  <data name="Ui_071" xml:space="preserve">
+    <value>显示模式</value>
+  </data>
+  <data name="Ui_072" xml:space="preserve">
+    <value>迷你数字</value>
+  </data>
+  <data name="Ui_073" xml:space="preserve">
+    <value>紧凑</value>
+  </data>
+  <data name="Ui_074" xml:space="preserve">
+    <value>完整</value>
+  </data>
+  <data name="Ui_075" xml:space="preserve">
+    <value>皮肤预览与图片设置…</value>
+  </data>
+  <data name="Ui_076" xml:space="preserve">
+    <value>Copilot Pulse · 用量历史</value>
+  </data>
+  <data name="Ui_077" xml:space="preserve">
+    <value>本机记录</value>
+  </data>
+  <data name="Ui_078" xml:space="preserve">
+    <value>历史文件夹 ↗</value>
+  </data>
+  <data name="Ui_079" xml:space="preserve">
+    <value>关闭历史窗口</value>
+  </data>
+  <data name="Ui_080" xml:space="preserve">
+    <value>总用量  ▾</value>
+  </data>
+  <data name="Ui_081" xml:space="preserve">
+    <value>总用量</value>
+  </data>
+  <data name="Ui_082" xml:space="preserve">
+    <value>今天</value>
+  </data>
+  <data name="Ui_083" xml:space="preserve">
+    <value>24 小时</value>
+  </data>
+  <data name="Ui_084" xml:space="preserve">
+    <value>7 天</value>
+  </data>
+  <data name="Ui_085" xml:space="preserve">
+    <value>本月</value>
+  </data>
+  <data name="Ui_086" xml:space="preserve">
+    <value>月份 ▾</value>
+  </data>
+  <data name="Ui_087" xml:space="preserve">
+    <value>区间最后读数</value>
+  </data>
+  <data name="Ui_088" xml:space="preserve">
+    <value>区间净变化</value>
+  </data>
+  <data name="Ui_089" xml:space="preserve">
+    <value>成功采样</value>
+  </data>
+  <data name="Ui_090" xml:space="preserve">
+    <value>累计用量</value>
+  </data>
+  <data name="Ui_091" xml:space="preserve">
+    <value>单次变化</value>
+  </data>
+  <data name="Ui_092" xml:space="preserve">
+    <value>示例模式</value>
+  </data>
+  <data name="Ui_093" xml:space="preserve">
+    <value>示例数据 · 非真实历史</value>
+  </data>
+  <data name="Ui_094" xml:space="preserve">
+    <value>暂时无法读取历史文件，请检查磁盘或权限。</value>
+  </data>
+  <data name="Ui_095" xml:space="preserve">
+    <value>末次读数减去首次读数；零金额企业增减不影响比较，负变化保留。</value>
+  </data>
+  <data name="Ui_096" xml:space="preserve">
+    <value>实际记录 </value>
+  </data>
+  <data name="Ui_097" xml:space="preserve">
+    <value> 次</value>
+  </data>
+  <data name="Ui_098" xml:space="preserve">
+    <value>单次变化 = 本次减去上次连续读数；每次间隔取决于刷新频率。中断和跨月不计算增量。</value>
+  </data>
+  <data name="Ui_099" xml:space="preserve">
+    <value>鼠标悬停查看读数 · 采样中断与跨月重置分段显示 · 纵轴按实际金额缩放</value>
+  </data>
+  <data name="Ui_100" xml:space="preserve">
+    <value>示例数据用于验证外观，不会写入你的历史文件。</value>
+  </data>
+  <data name="Ui_101" xml:space="preserve">
+    <value>这个时间范围内没有记录。可点击“月份 ▾”选择有记录的月份。</value>
+  </data>
+  <data name="Ui_102" xml:space="preserve">
+    <value>最后记录 </value>
+  </data>
+  <data name="Ui_103" xml:space="preserve">
+    <value> · 数据仅保存在本机，不补造采集前的历史。</value>
+  </data>
+  <data name="Ui_104" xml:space="preserve">
+    <value>净变化为负：区间记录可能包含源页面累计值归零或金额修正，不代表负消费。  </value>
+  </data>
+  <data name="Ui_105" xml:space="preserve">
+    <value>净变化不可计算：</value>
+  </data>
+  <data name="Ui_106" xml:space="preserve">
+    <value>随成功刷新持续记录</value>
+  </data>
+  <data name="Ui_107" xml:space="preserve">
+    <value>显示已保存记录</value>
+  </data>
+  <data name="Ui_108" xml:space="preserve">
+    <value>还没有月份记录</value>
+  </data>
+  <data name="Ui_109" xml:space="preserve">
+    <value>暂时无法读取历史月份，请检查磁盘或权限。</value>
+  </data>
+  <data name="Ui_110" xml:space="preserve">
+    <value>净增长 </value>
+  </data>
+  <data name="Ui_111" xml:space="preserve">
+    <value>示例趋势 · 点击展开</value>
+  </data>
+  <data name="Ui_112" xml:space="preserve">
+    <value> 次记录 · 点击展开</value>
+  </data>
+  <data name="Ui_113" xml:space="preserve">
+    <value>历史暂不可读 · 点击查看</value>
+  </data>
+  <data name="Ui_114" xml:space="preserve">
+    <value>所选区间总用量的末次读数减去首次读数；未采集时段不补算。负变化可能包含源页面累计值归零或金额修正，不代表负消费。</value>
+  </data>
+  <data name="Ui_115" xml:space="preserve">
+    <value>记录不足：需要至少两次读数。</value>
+  </data>
+  <data name="Ui_116" xml:space="preserve">
+    <value>区间跨月：月累计值会重置，请选择单个月份内的区间。</value>
+  </data>
+  <data name="Ui_117" xml:space="preserve">
+    <value> 有非零金额企业加入或移出，合计口径改变，无法比较。</value>
+  </data>
+  <data name="Ui_118" xml:space="preserve">
+    <value>下一次连续刷新后，将显示单次变化</value>
+  </data>
+  <data name="Ui_119" xml:space="preserve">
+    <value>正在积累真实记录</value>
+  </data>
+  <data name="Ui_120" xml:space="preserve">
+    <value>起始记录</value>
+  </data>
+  <data name="Ui_121" xml:space="preserve">
+    <value>新月份 · 累计值重新开始</value>
+  </data>
+  <data name="Ui_122" xml:space="preserve">
+    <value>企业账户集合变化</value>
+  </data>
+  <data name="Ui_123" xml:space="preserve">
+    <value>采样中断 · 不连接缺失区间</value>
+  </data>
+  <data name="Ui_124" xml:space="preserve">
+    <value>较上次 </value>
+  </data>
+  <data name="Ui_125" xml:space="preserve">
+    <value> · 间隔 </value>
+  </data>
+  <data name="Ui_126" xml:space="preserve">
+    <value> 分钟</value>
+  </data>
+  <data name="Ui_127" xml:space="preserve">
+    <value> 秒</value>
+  </data>
+  <data name="Ui_128" xml:space="preserve">
+    <value>示例金额 </value>
+  </data>
+  <data name="Ui_129" xml:space="preserve">
+    <value>本月内部用量：</value>
+  </data>
+  <data name="Ui_130" xml:space="preserve">
+    <value>最近更新：</value>
+  </data>
+  <data name="Ui_131" xml:space="preserve">
+    <value>尚无记录</value>
+  </data>
+  <data name="Ui_132" xml:space="preserve">
+    <value>拖动移动 · 双击展开 · 右键设置</value>
+  </data>
+  <data name="Ui_133" xml:space="preserve">
+    <value>已同步</value>
+  </data>
+  <data name="Ui_134" xml:space="preserve">
+    <value>正在同步</value>
+  </data>
+  <data name="Ui_135" xml:space="preserve">
+    <value>示例</value>
+  </data>
+  <data name="Ui_136" xml:space="preserve">
+    <value>已暂停</value>
+  </data>
+  <data name="Ui_137" xml:space="preserve">
+    <value>需要登录</value>
+  </data>
+  <data name="Ui_138" xml:space="preserve">
+    <value>缓存 · 待更新</value>
+  </data>
+  <data name="Ui_139" xml:space="preserve">
+    <value>等待连接</value>
+  </data>
+  <data name="Ui_140" xml:space="preserve">
+    <value>Copilot Pulse · 换肤</value>
+  </data>
+  <data name="Ui_141" xml:space="preserve">
+    <value>换一个心情</value>
+  </data>
+  <data name="Ui_142" xml:space="preserve">
+    <value>选择即生效 · 组件和历史窗口同步切换</value>
+  </data>
+  <data name="Ui_143" xml:space="preserve">
+    <value>关闭换肤窗口</value>
+  </data>
+  <data name="Ui_144" xml:space="preserve">
+    <value>迷你框：双击展开 / 右键设置</value>
+  </data>
+  <data name="Ui_145" xml:space="preserve">
+    <value>实时预览 · 示例金额</value>
+  </data>
+  <data name="Ui_146" xml:space="preserve">
+    <value>特效强度</value>
+  </data>
+  <data name="Ui_147" xml:space="preserve">
+    <value>动画速度</value>
+  </data>
+  <data name="Ui_148" xml:space="preserve">
+    <value>也可以使用自己的图片</value>
+  </data>
+  <data name="Ui_149" xml:space="preserve">
+    <value>PNG / JPG / BMP · 保存本机副本</value>
+  </data>
+  <data name="Ui_150" xml:space="preserve">
+    <value>选择图片…</value>
+  </data>
+  <data name="Ui_151" xml:space="preserve">
+    <value>动态效果：开启</value>
+  </data>
+  <data name="Ui_152" xml:space="preserve">
+    <value>动态效果：关闭</value>
+  </data>
+  <data name="Ui_153" xml:space="preserve">
+    <value>隐藏到托盘自动停止特效</value>
+  </data>
+  <data name="Ui_154" xml:space="preserve">
+    <value>已遵循 Windows 的减少动画设置</value>
+  </data>
+  <data name="Ui_155" xml:space="preserve">
+    <value>照片遮罩</value>
+  </data>
+  <data name="Ui_156" xml:space="preserve">
+    <value>向右更暗，让数字更清楚</value>
+  </data>
+  <data name="Ui_157" xml:space="preserve">
+    <value>水平取景</value>
+  </data>
+  <data name="Ui_158" xml:space="preserve">
+    <value>垂直取景</value>
+  </data>
+  <data name="Ui_159" xml:space="preserve">
+    <value>背景水平取景</value>
+  </data>
+  <data name="Ui_160" xml:space="preserve">
+    <value>背景垂直取景</value>
+  </data>
+  <data name="Ui_161" xml:space="preserve">
+    <value>照片遮罩深浅</value>
+  </data>
+  <data name="Ui_162" xml:space="preserve">
+    <value>选择会自动记住。关闭窗口即可继续使用。</value>
+  </data>
+  <data name="Ui_163" xml:space="preserve">
+    <value>自定义图片已保存到本机</value>
+  </data>
+  <data name="Ui_164" xml:space="preserve">
+    <value>选择自定义皮肤图片</value>
+  </data>
+  <data name="Ui_165" xml:space="preserve">
+    <value>背景图片</value>
+  </data>
+  <data name="Ui_166" xml:space="preserve">
+    <value>图片已保存。可用下方滑块调整遮罩和取景。</value>
+  </data>
+  <data name="Ui_167" xml:space="preserve">
+    <value>未能加载图片。请选择有效的 PNG、JPG 或 BMP，大小不超过 25 MB。</value>
+  </data>
+  <data name="Ui_168" xml:space="preserve">
+    <value>动态效果已暂停，保留静态外观</value>
+  </data>
+  <data name="Ui_169" xml:space="preserve">
+    <value>柔和 ← 强度 → 炫酷 · 自动保存</value>
+  </data>
+  <data name="Ui_170" xml:space="preserve">
+    <value>当前为静态皮肤，可选择上方动态皮肤</value>
+  </data>
+  <data name="Ui_171" xml:space="preserve">
+    <value>矩阵雨 · 精工</value>
+  </data>
+  <data name="Ui_172" xml:space="preserve">
+    <value>曜石金属 · 翡翠微光</value>
+  </data>
+  <data name="Ui_173" xml:space="preserve">
+    <value>极客终端</value>
+  </data>
+  <data name="Ui_174" xml:space="preserve">
+    <value>黑白等宽 · 呼吸光标</value>
+  </data>
+  <data name="Ui_175" xml:space="preserve">
+    <value>琥珀工作站</value>
+  </data>
+  <data name="Ui_176" xml:space="preserve">
+    <value>单色数码 · 慢速扫描</value>
+  </data>
+  <data name="Ui_177" xml:space="preserve">
+    <value>矢量示波器</value>
+  </data>
+  <data name="Ui_178" xml:space="preserve">
+    <value>磷光轨迹 · 精密点网</value>
+  </data>
+  <data name="Ui_179" xml:space="preserve">
+    <value>调试面板</value>
+  </data>
+  <data name="Ui_180" xml:space="preserve">
+    <value>代码行号 · 插入光标</value>
+  </data>
+  <data name="Ui_181" xml:space="preserve">
+    <value>全息雷达</value>
+  </data>
+  <data name="Ui_182" xml:space="preserve">
+    <value>旋转扫掠 · 回波光点</value>
+  </data>
+  <data name="Ui_183" xml:space="preserve">
+    <value>机甲 HUD</value>
+  </data>
+  <data name="Ui_184" xml:space="preserve">
+    <value>反向环轨 · 能量灯带</value>
+  </data>
+  <data name="Ui_185" xml:space="preserve">
+    <value>落日合成波</value>
+  </data>
+  <data name="Ui_186" xml:space="preserve">
+    <value>条纹落日 · 无限网格</value>
+  </data>
+  <data name="Ui_187" xml:space="preserve">
+    <value>星际穿梭</value>
+  </data>
+  <data name="Ui_188" xml:space="preserve">
+    <value>纵深星流 · 曲速航行</value>
+  </data>
+  <data name="Ui_189" xml:space="preserve">
+    <value>等离子流</value>
+  </data>
+  <data name="Ui_190" xml:space="preserve">
+    <value>双色光带 · 粒子追逐</value>
+  </data>
+  <data name="Ui_191" xml:space="preserve">
+    <value>掌上液晶</value>
+  </data>
+  <data name="Ui_192" xml:space="preserve">
+    <value>七段数字 · 复古显示屏</value>
+  </data>
+  <data name="Ui_193" xml:space="preserve">
+    <value>霓虹协议</value>
+  </data>
+  <data name="Ui_194" xml:space="preserve">
+    <value>双向扫光 · 电路追光</value>
+  </data>
+  <data name="Ui_195" xml:space="preserve">
+    <value>绿磷终端</value>
+  </data>
+  <data name="Ui_196" xml:space="preserve">
+    <value>点阵数字 · CRT 扫描线</value>
+  </data>
+  <data name="Ui_197" xml:space="preserve">
+    <value>琥珀辉光</value>
+  </data>
+  <data name="Ui_198" xml:space="preserve">
+    <value>玻璃灯管 · 温暖呼吸光</value>
+  </data>
+  <data name="Ui_199" xml:space="preserve">
+    <value>极光玻璃</value>
+  </data>
+  <data name="Ui_200" xml:space="preserve">
+    <value>流动光晕 · 通透质感</value>
+  </data>
+  <data name="Ui_201" xml:space="preserve">
+    <value>像素街机</value>
+  </data>
+  <data name="Ui_202" xml:space="preserve">
+    <value>像素数字 · 闪烁星点</value>
+  </data>
+  <data name="Ui_203" xml:space="preserve">
+    <value>电子墨水</value>
+  </data>
+  <data name="Ui_204" xml:space="preserve">
+    <value>纸张纹理 · 安静无动效</value>
+  </data>
+  <data name="Ui_205" xml:space="preserve">
+    <value>深海蓝</value>
+  </data>
+  <data name="Ui_206" xml:space="preserve">
+    <value>经典配色</value>
+  </data>
+  <data name="Ui_207" xml:space="preserve">
+    <value>曜石黑</value>
+  </data>
+  <data name="Ui_208" xml:space="preserve">
+    <value>简洁沉稳</value>
+  </data>
+  <data name="Ui_209" xml:space="preserve">
+    <value>松林绿</value>
+  </data>
+  <data name="Ui_210" xml:space="preserve">
+    <value>柔和清新</value>
+  </data>
+  <data name="Ui_211" xml:space="preserve">
+    <value>暮光紫</value>
+  </data>
+  <data name="Ui_212" xml:space="preserve">
+    <value>温柔夜色</value>
+  </data>
+  <data name="Ui_213" xml:space="preserve">
+    <value>巴依老爷</value>
+  </data>
+  <data name="Ui_214" xml:space="preserve">
+    <value>你的图片背景</value>
+  </data>
+  <data name="Ui_215" xml:space="preserve">
+    <value>自定义图片</value>
+  </data>
+  <data name="Ui_216" xml:space="preserve">
+    <value>选择本机图片</value>
+  </data>
+  <data name="Ui_217" xml:space="preserve">
+    <value>使用</value>
+  </data>
+  <data name="Ui_218" xml:space="preserve">
+    <value>自定义图片暂不可用，请重新选择。当前使用深色底。</value>
+  </data>
+  <data name="Ui_219" xml:space="preserve">
+    <value>记录仅保存在本机；安装前的历史无法补回。</value>
+  </data>
+  <data name="Ui_220" xml:space="preserve">
+    <value>鼠标悬停查看读数 · 采样中断与跨月重置分段显示</value>
+  </data>
+  <data name="App_AlreadyRunning" xml:space="preserve">
+    <value>Copilot Pulse 已在运行。请从系统托盘打开。</value>
+  </data>
+  <data name="App_ComponentError" xml:space="preserve">
+    <value>组件遇到错误，请重新启动。用量及登录状态保留在本机。</value>
+  </data>
+</root>

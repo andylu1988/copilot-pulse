@@ -46,14 +46,16 @@ internal static class UpdateHandoff
     {
         foreach (string file in Directory.GetFiles(source))
         {
+            if ((File.GetAttributes(file) & FileAttributes.ReparsePoint) != 0) continue;
             string name = Path.GetFileName(file);
-            if (name.EndsWith(".log", StringComparison.OrdinalIgnoreCase) || name is "preferences.json" or "consumption.json" or "connection.json" or "instance.lock") continue;
+            if (UpdatePolicy.ShouldExcludeFromRuntimeCopy(name, false)) continue;
             File.Copy(file, Path.Combine(target, name));
         }
         foreach (string directory in Directory.GetDirectories(source))
         {
+            if ((File.GetAttributes(directory) & FileAttributes.ReparsePoint) != 0) continue;
             string name = Path.GetFileName(directory);
-            if (name is "history" or "WebView2" or "migration-backups") continue;
+            if (UpdatePolicy.ShouldExcludeFromRuntimeCopy(name, true)) continue;
             string destination = Path.Combine(target, name); Directory.CreateDirectory(destination); CopyRuntime(directory, destination);
         }
     }

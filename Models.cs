@@ -86,20 +86,49 @@ public sealed class Preferences
 
 public static class Store
 {
+    public static Func<string> DataDirectoryProvider { get; set; } = () => DataStorage.SharedDirectory;
     public static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true, WriteIndented = true };
-    public static T? Read<T>(string name)
+    public static T? Read<T>(string name) => ReadFrom<T>(DataDirectoryProvider(), name);
+    public static void Write<T>(string name, T value) => WriteTo(DataDirectoryProvider(), name, value);
+    public static T? ReadFrom<T>(string directory, string name)
     {
-        try { return JsonSerializer.Deserialize<T>(File.ReadAllText(Path.Combine(App.DataDirectory, name)), Json); } catch { return default; }
+        try { return JsonSerializer.Deserialize<T>(File.ReadAllText(Path.Combine(directory, name)), Json); } catch { return default; }
     }
-    public static void Write<T>(string name, T value)
+    public static void WriteTo<T>(string directory, string name, T value)
     {
+        string? staging = null;
+        bool moved = false;
         try
         {
-            string file = Path.Combine(App.DataDirectory, name);
-            File.WriteAllText(file + ".tmp", JsonSerializer.Serialize(value, Json));
-            File.Move(file + ".tmp", file, true);
+            Directory.CreateDirectory(directory);
+            string file = Path.Combine(directory, name);
+            string temp = Path.Combine(directory, $"{name}.{Guid.NewGuid():N}.tmp");
+            staging = temp;
+            File.WriteAllText(temp, JsonSerializer.Serialize(value, Json));
+            for (int attempt = 0; ; attempt++)
+            {
+                try
+                {
+                    File.Move(temp, file, true);
+                    moved = true;
+                    return;
+                }
+                catch (Exception e) when ((e is IOException or UnauthorizedAccessException) && attempt < 2)
+                {
+                    System.Threading.Thread.Sleep(20);
+                }
+            }
         }
         catch (IOException) { }
         catch (UnauthorizedAccessException) { }
+        finally
+        {
+            if (!moved && staging != null)
+            {
+                try { if (File.Exists(staging)) File.Delete(staging); }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+            }
+        }
     }
 }

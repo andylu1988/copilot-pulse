@@ -193,6 +193,7 @@ public partial class MainWindow
         return result;
     }
 
+#if ENABLE_REVIEW_HARNESS
     private async Task ReviewHistoryAsync(string directory)
     {
         Directory.CreateDirectory(directory);
@@ -278,4 +279,6 @@ public partial class MainWindow
         single.Show(); await single.ReloadAsync(); await Task.Delay(150);
         CaptureControl(single, Path.Combine(directory, "history-one-point.png")); single.Close();
     }
+
+#endif
 }

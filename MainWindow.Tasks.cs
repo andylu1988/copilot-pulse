@@ -86,7 +86,7 @@ public partial class MainWindow
             return task == null || TryTaskWrite(() => measurementTasks.End(task.Id, DateTimeOffset.UtcNow));
         }
         string name = UiText.T("未命名任务", "Untitled task");
-        if (!App.Demo || App.TasksReviewPath == null && App.HistoryReviewPath == null)
+        if (!App.Demo || !App.Options.IsReviewSession)
         {
             var dialog = new TaskNameDialog(this, preferences.TaskTemplates);
             if (dialog.ShowDialog() != true) return false;
@@ -214,6 +214,7 @@ public partial class MainWindow
         Process.Start(info);
     }
 
+#if ENABLE_REVIEW_HARNESS
     private async Task ReviewTasksAsync(string directory)
     {
         Directory.CreateDirectory(directory);
@@ -369,4 +370,5 @@ public partial class MainWindow
             CaptureControl(settingsWindow!, Path.Combine(directory, $"release-skins-{lang}.png")); settingsWindow!.Close();
         }
     }
+#endif
 }

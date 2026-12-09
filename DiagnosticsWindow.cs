@@ -39,8 +39,10 @@ internal sealed class DiagnosticsWindow : Window
         { if (!closed) { diagnostics.Children.Clear(); diagnostics.Children.Add(InsightUi.Text(UiText.T("暂时无法完成诊断，请重新检查。", "Diagnostics unavailable. Try again."))); } }
         finally { busy = false; }
     }
+#if ENABLE_REVIEW_HARNESS
     internal void ExportReview(string directory)
     { if (report != null) File.WriteAllText(Path.Combine(directory,"diagnostics.json"), JsonSerializer.Serialize(report, Store.Json)); }
+#endif
     private void RenderDiagnostics()
     {
         diagnostics.Children.Clear(); if (report == null) return;

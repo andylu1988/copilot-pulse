@@ -108,8 +108,10 @@ public sealed class HistoryChart : FrameworkElement
         double stamp = minTime + (x - plot.Left) / plot.Width * (maxTime - minTime);
         return HistoryMath.NearestIndex(points, stamp, minTime, maxTime);
     }
+#if ENABLE_REVIEW_HARNESS
     internal void ZoomForReview(DateTimeOffset from, DateTimeOffset until) => ZoomTo(from.ToUnixTimeMilliseconds(), until.ToUnixTimeMilliseconds());
     internal void InspectPointForReview(int index) { hovered = points.Count == 0 ? -1 : Math.Clamp(index, 0, points.Count - 1); InvalidateVisual(); }
+#endif
 
     private FormattedText Label(string text, double size, string color) => new(SkinTheme.Settings.HideAmounts && (text.Contains("$") || decimal.TryParse(text, System.Globalization.NumberStyles.Any, Us, out _)) ? "••••" : text, Us, FlowDirection.LeftToRight, ChartTypeface, size, Brush(color), VisualTreeHelper.GetDpi(this).PixelsPerDip);
     private decimal? Value(HistoryPoint point) => Changes ? point.Delta : point.Value;

@@ -76,6 +76,15 @@ public partial class MainWindow : Window
         LocationChanged += (_, _) => DesktopLocationChanged();
     }
 
+    internal void ActivateFromSecondInstance()
+    {
+        if (closing) return;
+        RevealTucked();
+        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        Show();
+        Activate();
+    }
+
     private async void LoadedAsync(object sender, RoutedEventArgs e)
     {
         App.TraceStartup("window loaded");
@@ -98,9 +107,11 @@ public partial class MainWindow : Window
                 }
             });
             SetStatus("demo");
+#if ENABLE_REVIEW_HARNESS
             if (App.WorkspaceReviewPath != null) { await ReviewWorkspaceAsync(App.WorkspaceReviewPath); Close(); return; }
             if (App.AppearanceReviewPath != null) { await ReviewAppearanceAsync(App.AppearanceReviewPath); Close(); return; }
             if (App.TasksReviewPath != null) { await ReviewTasksAsync(App.TasksReviewPath); Close(); return; }
+#endif
             if (App.UpdateReviewInstaller != null)
             {
                 string setup = App.UpdateReviewInstaller;
@@ -109,11 +120,13 @@ public partial class MainWindow : Window
                 await UpdateHandoff.LaunchAsync(setup, reviewRelease, new[] { "--demo", "--capture", Path.Combine(Path.GetDirectoryName(setup)!, "restarted.png") });
                 Application.Current.Shutdown(); return;
             }
+#if ENABLE_REVIEW_HARNESS
             if(App.SettingsReviewPath != null) { await ReviewSettingsAsync(App.SettingsReviewPath); Close(); return; }
             if(App.MiniReviewPath != null) { await ReviewMiniAsync(App.MiniReviewPath); Close(); return; }
             if (App.SkinReviewPath != null) { await ReviewSkinsAsync(App.SkinReviewPath); Close(); return; }
             if (App.HistoryReviewPath != null) { await ReviewHistoryAsync(App.HistoryReviewPath); Close(); return; }
             if (App.MenuReviewPath != null) { await ReviewMenusAsync(App.MenuReviewPath); Close(); return; }
+#endif
             if (App.CapturePath != null) { await Task.Delay(400); Capture(App.CapturePath); Close(); }
             return;
         }

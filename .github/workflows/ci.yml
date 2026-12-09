@@ -27,15 +27,14 @@ jobs:
       - name: Run JS parser tests
         run: node --test tests/parser.test.cjs
 
-      - name: Run HistoryTests
-        shell: pwsh
-        run: dotnet run --project tests/HistoryTests/HistoryTests.csproj -c Release -- "$env:RUNNER_TEMP/history-tests"
+      - name: Run unit tests
+        run: dotnet test tests/CopilotPulse.Tests/CopilotPulse.Tests.csproj -c Release --verbosity normal
 
-      - name: Run SsoPolicy tests
-        run: dotnet run --project tests/SsoPolicy/SsoPolicy.csproj -c Release
-
-      - name: Build Windows x64
+      - name: Build Windows x64 (Release)
         run: dotnet build CopilotPulse.csproj -c Release -r win-x64 --self-contained false
 
-      - name: Build Windows ARM64
+      - name: Build Windows ARM64 (Release)
         run: dotnet build CopilotPulse.csproj -c Release -r win-arm64 --self-contained false
+
+      - name: Build Windows x64 (Debug / Review Harness)
+        run: dotnet build CopilotPulse.csproj -c Debug -r win-x64 --self-contained false
