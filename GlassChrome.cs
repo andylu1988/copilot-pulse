@@ -114,25 +114,49 @@ public static class GlassChrome
 
 public sealed class GlassBackdrop : FrameworkElement
 {
+    private Window? hostWindow;
     private Point? lastPosition;
     private Brush? lastBackground, lastShade;
+    private BitmapSource? lastFrost;
+    private Rect lastViewbox;
+    private ImageBrush? lastBrush;
     public GlassBackdrop()
     {
         IsHitTestVisible = false;
-        Loaded += (_, _) => { LayoutUpdated += TrackPosition; GlassChrome.SourceChanged += SourceChanged; InvalidateVisual(); };
-        Unloaded += (_, _) => { LayoutUpdated -= TrackPosition; GlassChrome.SourceChanged -= SourceChanged; lastPosition = null; };
+        Loaded += (_, _) =>
+        {
+            hostWindow = Window.GetWindow(this);
+            LayoutUpdated += TrackPosition;
+            GlassChrome.SourceChanged += SourceChanged;
+            InvalidateVisual();
+        };
+        Unloaded += (_, _) =>
+        {
+            LayoutUpdated -= TrackPosition;
+            GlassChrome.SourceChanged -= SourceChanged;
+            hostWindow = null;
+            lastPosition = null;
+            lastBackground = null;
+            lastShade = null;
+            lastFrost = null;
+            lastBrush = null;
+        };
         SizeChanged += (_, _) => InvalidateVisual();
+    }
+    private FrameworkElement? ResolveSource()
+    {
+        hostWindow ??= Window.GetWindow(this);
+        return hostWindow == null ? null : GlassChrome.GetSource(hostWindow);
     }
     private void SourceChanged(FrameworkElement source)
     {
-        var window = Window.GetWindow(this);
-        if (window != null && ReferenceEquals(GlassChrome.GetSource(window), source)) InvalidateVisual();
+        if (ReferenceEquals(ResolveSource(), source)) InvalidateVisual();
     }
     private void TrackPosition(object? sender, EventArgs args)
     {
-        var window = Window.GetWindow(this);
-        var source = window == null ? null : GlassChrome.GetSource(window);
-        if (source == null || !source.IsVisible) return;
+        if (!IsVisible || ActualWidth <= 0 || ActualHeight <= 0) return;
+        var source = ResolveSource();
+        if (hostWindow == null || !hostWindow.IsVisible || source == null || !source.IsVisible) return;
         var position = TranslatePoint(new Point(), source);
         var background = (source as System.Windows.Controls.Border)?.Background;
         var shade = ((source as System.Windows.Controls.Border)?.Child as System.Windows.Controls.Border)?.Background;
@@ -142,19 +166,26 @@ public sealed class GlassBackdrop : FrameworkElement
     protected override void OnRender(DrawingContext dc)
     {
         if (ActualWidth <= 0 || ActualHeight <= 0) return;
-        var window = Window.GetWindow(this);
-        var source = window == null ? null : GlassChrome.GetSource(window);
+        var source = ResolveSource();
         if (source == null || !source.IsVisible) return;
-        var origin = TranslatePoint(new Point(), source);
         // Frost the decorative image, not a live copy of the entire animated visual tree
         // for every button. Matrix rain continues to animate once on the window itself.
         if (source.ActualWidth <= 0 || source.ActualHeight <= 0) return;
-        var brush = new ImageBrush(GlassChrome.Frost(source)) { ViewboxUnits = BrushMappingMode.RelativeToBoundingBox,
-            Viewbox = new Rect(origin.X / source.ActualWidth, origin.Y / source.ActualHeight, ActualWidth / source.ActualWidth, ActualHeight / source.ActualHeight), Stretch = Stretch.Fill,
-            // Blend the cached frost with the original background so animated rain
-            // remains visible without capturing or blurring it a second time.
-            Opacity = 0.30 };
-        brush.Freeze();
-        dc.DrawRectangle(brush, null, new Rect(RenderSize));
+        var origin = TranslatePoint(new Point(), source);
+        var frost = GlassChrome.Frost(source);
+        var viewbox = new Rect(origin.X / source.ActualWidth, origin.Y / source.ActualHeight, ActualWidth / source.ActualWidth, ActualHeight / source.ActualHeight);
+        if (lastBrush == null || !ReferenceEquals(lastFrost, frost) || lastViewbox != viewbox)
+        {
+            var brush = new ImageBrush(frost) { ViewboxUnits = BrushMappingMode.RelativeToBoundingBox,
+                Viewbox = viewbox, Stretch = Stretch.Fill,
+                // Blend the cached frost with the original background so animated rain
+                // remains visible without capturing or blurring it a second time.
+                Opacity = 0.30 };
+            brush.Freeze();
+            lastFrost = frost;
+            lastViewbox = viewbox;
+            lastBrush = brush;
+        }
+        dc.DrawRectangle(lastBrush, null, new Rect(RenderSize));
     }
 }

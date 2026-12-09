@@ -64,6 +64,7 @@ public partial class MainWindow
         else nextRefresh = DateTimeOffset.Now;
         if (tray != null) { var old = tray.ContextMenuStrip; tray.ContextMenuStrip = BuildTrayMenu(); old?.Dispose(); }
         UpdateTimestamp();
+        UpdateMainTimerInterval();
     }
     private void ConfigureHotkeys()
     {
@@ -103,10 +104,14 @@ public partial class MainWindow
         var now = DateTimeOffset.UtcNow;
         if (App.Demo || App.Smoke || tray == null || closing || (!force && now < remindersDue)) return;
         remindersDue = now.AddSeconds(30);
-        string before = JsonSerializer.Serialize(reminderState);
+        bool dirty = false;
         void Send(string key, string title, string text, bool once = false, bool warning = true)
         {
-            if (ReminderPolicy.Due(reminderState, key, preferences, now, once)) tray.ShowBalloonTip(7000, "Copilot Pulse · " + title, text, warning ? Forms.ToolTipIcon.Warning : Forms.ToolTipIcon.Info);
+            if (ReminderPolicy.Due(reminderState, key, preferences, now, once))
+            {
+                dirty = true;
+                tray.ShowBalloonTip(7000, "Copilot Pulse · " + title, text, warning ? Forms.ToolTipIcon.Warning : Forms.ToolTipIcon.Info);
+            }
         }
         bool active = data != null && usageWarnings.Active(data, preferences).Count > 0;
         string month = HistoryRanges.Period(now);
@@ -115,19 +120,26 @@ public partial class MainWindow
         if (fresh && active) Send(thresholdKey, UiText.T("用量警告", "Usage warning"), WarningText.Text);
         if (fresh && preferences.WarningEnabled && !active && reminderState.ThresholdActive && reminderState.ThresholdKey == thresholdKey && preferences.RecoveryReminder)
             Send("recovery:" + thresholdKey + ":" + reminderState.Sent.GetValueOrDefault(thresholdKey).ToUnixTimeSeconds(), UiText.T("警告恢复", "Warning cleared"), UiText.T("最新读数已低于当前阈值。", "The latest reading is below the configured threshold."), true, false);
-        if (fresh && (active || !ReminderPolicy.Muted(preferences, now))) { reminderState.ThresholdActive = active; reminderState.ThresholdKey = thresholdKey; }
+        if (fresh && (active || !ReminderPolicy.Muted(preferences, now)))
+        {
+            if (reminderState.ThresholdActive != active) { reminderState.ThresholdActive = active; dirty = true; }
+            if (reminderState.ThresholdKey != thresholdKey) { reminderState.ThresholdKey = thresholdKey; dirty = true; }
+        }
         var last = data?.FetchedAt ?? samplingWatchStarted;
         if (last < samplingWatchStarted) last = samplingWatchStarted;
         bool interrupted = !paused && now - last >= TimeSpan.FromMinutes(preferences.SamplingReminderMinutes);
         if (interrupted && preferences.SamplingReminder) Send("sampling:" + last.ToUnixTimeSeconds(), UiText.T("采样中断", "Sampling interrupted"), UiText.T("长时间未获得成功读数。请检查网络、登录或连接诊断。", "No successful reading recently. Check the network, sign-in or connection diagnostics."));
         if (!interrupted && !paused && reminderState.SamplingInterrupted && fresh && preferences.SamplingReminder && preferences.RecoveryReminder)
             Send("sampling-recovered:" + now.ToString("yyyyMMddHHmm"), UiText.T("采样恢复", "Sampling resumed"), UiText.T("已重新获得成功读数。", "A successful reading has been received."), true, false);
-        if (interrupted || !ReminderPolicy.Muted(preferences, now)) reminderState.SamplingInterrupted = interrupted;
+        if (interrupted || !ReminderPolicy.Muted(preferences, now))
+        {
+            if (reminderState.SamplingInterrupted != interrupted) { reminderState.SamplingInterrupted = interrupted; dirty = true; }
+        }
         var reset = HistoryRanges.Start("month", now).AddMonths(1);
         if (preferences.ResetReminder && reset - now <= TimeSpan.FromHours(preferences.ResetReminderHours))
             Send("reset:" + reset.ToString("yyyyMM"), UiText.T("配额即将重置", "Quota resets soon"), UiText.T($"预计在本机时间 {reset.ToLocalTime():MM/dd HH:mm} 重置（UTC 0点）。", $"Expected reset: {reset.ToLocalTime():MM/dd HH:mm} local (00:00 UTC)."), true, false);
         notificationState = ReminderPolicy.Muted(preferences, now) ? UiText.T("通知静音", "Notifications muted") : active ? UiText.T("警告中", "Warning active") : UiText.T("通知正常", "Notifications ready");
-        if (before != JsonSerializer.Serialize(reminderState)) Store.Write("reminders.json", reminderState);
+        if (dirty) Store.Write("reminders.json", reminderState);
     }
     private async Task<DiagnosticReport> BuildDiagnosticReport()
     {

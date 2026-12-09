@@ -27,16 +27,81 @@ public static class DataStorage
         return paths.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
     }
 
+    private sealed record MigrationStamp(DateTimeOffset CheckedAt, int Imported, int Total, List<string>? Errors, string? SourceFingerprint);
+
+    private static (string Fingerprint, bool HasCandidates) ComputeSourceFingerprint(IReadOnlyList<string> sources, string destination)
+    {
+        using var sha = System.Security.Cryptography.IncrementalHash.CreateHash(System.Security.Cryptography.HashAlgorithmName.SHA256);
+        void Feed(string text)
+        {
+            sha.AppendData(Encoding.UTF8.GetBytes(text));
+            sha.AppendData(new byte[] { 0 });
+        }
+
+        string targetHistory = Path.Combine(destination, "history");
+        Feed(Directory.Exists(targetHistory) ? "1" : "0");
+
+        bool hasCandidates = false;
+        var historyFiles = new List<string>();
+        foreach (string source in sources)
+        {
+            string sourceHistory = Path.Combine(source, "history");
+            if (!Directory.Exists(sourceHistory)) continue;
+            foreach (string file in Directory.EnumerateFiles(sourceHistory, "????-??.jsonl"))
+                historyFiles.Add(Path.GetFullPath(file));
+        }
+        historyFiles.Sort(StringComparer.Ordinal);
+        foreach (string file in historyFiles)
+        {
+            hasCandidates = true;
+            var info = new FileInfo(file);
+            Feed($"H|{file}|{info.Length}|{info.LastWriteTimeUtc.Ticks}");
+        }
+
+        foreach (string name in new[] { "preferences.json", "consumption.json" })
+        {
+            if (File.Exists(Path.Combine(destination, name))) continue;
+            foreach (string source in sources)
+            {
+                string sourceFile = Path.GetFullPath(Path.Combine(source, name));
+                if (!File.Exists(sourceFile)) continue;
+                hasCandidates = true;
+                var info = new FileInfo(sourceFile);
+                Feed($"C|{sourceFile}|{info.Length}|{info.LastWriteTimeUtc.Ticks}");
+            }
+        }
+
+        return (Convert.ToHexString(sha.GetHashAndReset()), hasCandidates);
+    }
+
     public static MigrationResult Migrate(string destination, IEnumerable<string> sources)
     {
         Directory.CreateDirectory(destination);
+        var sourceList = sources.Select(Path.GetFullPath).Where(s => !string.Equals(s, Path.GetFullPath(destination), StringComparison.OrdinalIgnoreCase)).Distinct(StringComparer.OrdinalIgnoreCase).Where(Directory.Exists).ToList();
+        var (fingerprint, hasCandidates) = ComputeSourceFingerprint(sourceList, destination);
+        string migrationPath = Path.Combine(destination, "migration.json");
+        MigrationStamp? stamp = null;
+        if (File.Exists(migrationPath))
+        {
+            try { stamp = JsonSerializer.Deserialize<MigrationStamp>(File.ReadAllText(migrationPath), Store.Json); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { }
+        }
+        if (stamp != null && (stamp.Errors == null || stamp.Errors.Count == 0) && string.Equals(stamp.SourceFingerprint, fingerprint, StringComparison.Ordinal))
+            return new MigrationResult(0, stamp.Total, Array.Empty<string>());
+        if (!hasCandidates)
+        {
+            var emptyResult = new MigrationResult(0, stamp?.Total ?? 0, Array.Empty<string>());
+            if (stamp == null)
+                File.WriteAllText(migrationPath, JsonSerializer.Serialize(new { checkedAt = DateTimeOffset.Now, emptyResult.Imported, emptyResult.Total, emptyResult.Errors, sourceFingerprint = fingerprint }, Store.Json));
+            return emptyResult;
+        }
+
         string targetHistory = Path.Combine(destination, "history");
         var target = new HistoryRepository(targetHistory);
         var known = target.ReadAll().ToDictionary(f => f.Time);
         int before = known.Count;
         var changedMonths = new HashSet<string>(StringComparer.Ordinal);
         var errors = new List<string>();
-        var sourceList = sources.Select(Path.GetFullPath).Where(s => !string.Equals(s, Path.GetFullPath(destination), StringComparison.OrdinalIgnoreCase)).Distinct(StringComparer.OrdinalIgnoreCase).Where(Directory.Exists).ToList();
         foreach (string source in sourceList)
         {
             try
@@ -108,7 +173,8 @@ public static class DataStorage
             }
         }
         var result = new MigrationResult(known.Count - before, known.Count, errors.Distinct().ToList());
-        File.WriteAllText(Path.Combine(destination, "migration.json"), JsonSerializer.Serialize(new { checkedAt = DateTimeOffset.Now, result.Imported, result.Total, result.Errors }, Store.Json));
+        var (postFingerprint, _) = ComputeSourceFingerprint(sourceList, destination);
+        File.WriteAllText(migrationPath, JsonSerializer.Serialize(new { checkedAt = DateTimeOffset.Now, result.Imported, result.Total, result.Errors, sourceFingerprint = postFingerprint }, Store.Json));
         return result;
     }
 }

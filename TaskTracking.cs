@@ -176,22 +176,33 @@ public sealed class SamplingRepository
         byte[] bytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(sample) + "\n");
         stream.Write(bytes); stream.Flush(true);
     }
-    public IReadOnlyList<SamplingEvent> ReadAll()
+    public IReadOnlyList<SamplingEvent> ReadAll() => ReadRange(DateTimeOffset.MinValue, DateTimeOffset.MaxValue);
+    public IReadOnlyList<SamplingEvent> ReadRange(DateTimeOffset from, DateTimeOffset until)
     {
-        if (directory == null) return memory.ToList();
+        if (directory == null) return memory.Where(e => e.Time >= from && e.Time <= until).OrderBy(e => e.Time).ToList();
+        if (!Directory.Exists(directory)) return Array.Empty<SamplingEvent>();
+        string firstMonth = (from > DateTimeOffset.MinValue.AddDays(2) ? from.UtcDateTime.AddDays(-2) : DateTime.MinValue).ToString("yyyy-MM", CultureInfo.InvariantCulture);
+        string lastMonth = (until < DateTimeOffset.MaxValue.AddDays(-2) ? until.UtcDateTime.AddDays(2) : DateTime.MaxValue).ToString("yyyy-MM", CultureInfo.InvariantCulture);
         var result = new List<SamplingEvent>();
-        if (!Directory.Exists(directory)) return result;
-        foreach (string file in Directory.EnumerateFiles(directory, "????-??.jsonl").OrderBy(p => p))
+        foreach (string file in Directory.EnumerateFiles(directory, "????-??.jsonl").OrderBy(p => p, StringComparer.Ordinal))
         {
+            string month = Path.GetFileNameWithoutExtension(file);
+            if (string.CompareOrdinal(month, firstMonth) < 0 || string.CompareOrdinal(month, lastMonth) > 0) continue;
             using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
             using var reader = new StreamReader(stream);
             while (reader.ReadLine() is { } line)
             {
-                try { var item = JsonSerializer.Deserialize<SamplingEvent>(line); if (item != null && item.Time != default && SamplingHealth.KnownStates.Contains(item.State)) result.Add(item); }
+                try
+                {
+                    var item = JsonSerializer.Deserialize<SamplingEvent>(line);
+                    if (item != null && item.Time != default && SamplingHealth.KnownStates.Contains(item.State) && item.Time >= from && item.Time <= until)
+                        result.Add(item);
+                }
                 catch (JsonException) { /* Ignore an interrupted final journal line. */ }
             }
         }
-        return result.OrderBy(e => e.Time).ToList();
+        result.Sort((a, b) => a.Time.CompareTo(b.Time));
+        return result;
     }
 }
 
@@ -207,11 +218,55 @@ public static class SamplingHealth
         if (!last.HasValue || source == "network" || (now - last.Value).TotalSeconds > Math.Max(120, cadence * 2 + 30)) return "delayed";
         return "fresh";
     }
+    public static IReadOnlyList<T> SliceSorted<T>(IReadOnlyList<T> items, Func<T, DateTimeOffset> timeSelector, DateTimeOffset from, DateTimeOffset until)
+    {
+        int count = items.Count;
+        if (count == 0 || until < from) return Array.Empty<T>();
+        int lo = 0, hi = count;
+        while (lo < hi)
+        {
+            int mid = lo + ((hi - lo) >> 1);
+            if (timeSelector(items[mid]) < from) lo = mid + 1;
+            else hi = mid;
+        }
+        int start = lo;
+        lo = start; hi = count;
+        while (lo < hi)
+        {
+            int mid = lo + ((hi - lo) >> 1);
+            if (timeSelector(items[mid]) <= until) lo = mid + 1;
+            else hi = mid;
+        }
+        int end = lo;
+        if (start >= end) return Array.Empty<T>();
+        var slice = new T[end - start];
+        for (int i = 0; i < slice.Length; i++) slice[i] = items[start + i];
+        return slice;
+    }
+    private static List<T> CollectWindow<T>(IReadOnlyList<T> items, Func<T, DateTimeOffset> timeSelector, DateTimeOffset start, DateTimeOffset end)
+    {
+        var result = new List<T>();
+        bool sorted = true;
+        DateTimeOffset prev = DateTimeOffset.MinValue;
+        for (int i = 0; i < items.Count; i++)
+        {
+            var item = items[i];
+            var time = timeSelector(item);
+            if (time >= start && time <= end)
+            {
+                if (result.Count > 0 && time < prev) sorted = false;
+                prev = time;
+                result.Add(item);
+            }
+        }
+        if (!sorted) result.Sort((a, b) => timeSelector(a).CompareTo(timeSelector(b)));
+        return result;
+    }
     public static TaskMetrics Measure(MeasurementTask task, IReadOnlyList<HistoryFrame> history, IReadOnlyList<SamplingEvent> events, DateTimeOffset now)
     {
         var end = task.EndUtc ?? now;
-        var frames = history.Where(f => f.Time >= task.StartUtc && f.Time <= end).OrderBy(f => f.Time).ToList();
-        var attempts = events.Where(e => e.Time >= task.StartUtc && e.Time <= end).OrderBy(e => e.Time).ToList();
+        var frames = CollectWindow(history, f => f.Time, task.StartUtc, end);
+        var attempts = CollectWindow(events, e => e.Time, task.StartUtc, end);
         var gaps = new List<SamplingGap>();
         DateTimeOffset previous = task.StartUtc;
         int cadence = Math.Max(15, task.Cadence);

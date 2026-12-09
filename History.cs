@@ -247,4 +247,58 @@ public static class HistoryMath
         }
         return total;
     }
+
+    public static int NearestIndex(IReadOnlyList<HistoryPoint> points, double targetUnixMs, double minUnixMs, double maxUnixMs)
+    {
+        if (points.Count == 0 || maxUnixMs < minUnixMs)
+        {
+            return -1;
+        }
+
+        int lo = 0;
+        int hi = points.Count;
+        while (lo < hi)
+        {
+            int mid = lo + (hi - lo) / 2;
+            if (points[mid].Time.ToUnixTimeMilliseconds() < minUnixMs) lo = mid + 1;
+            else hi = mid;
+        }
+
+        int first = lo;
+        if (first >= points.Count)
+        {
+            return -1;
+        }
+
+        lo = first;
+        hi = points.Count;
+        while (lo < hi)
+        {
+            int mid = lo + (hi - lo) / 2;
+            if (points[mid].Time.ToUnixTimeMilliseconds() <= maxUnixMs) lo = mid + 1;
+            else hi = mid;
+        }
+
+        int last = lo - 1;
+        if (last < first)
+        {
+            return -1;
+        }
+
+        if (targetUnixMs <= points[first].Time.ToUnixTimeMilliseconds()) return first;
+        if (targetUnixMs >= points[last].Time.ToUnixTimeMilliseconds()) return last;
+
+        lo = first;
+        hi = last;
+        while (lo < hi)
+        {
+            int mid = lo + (hi - lo) / 2;
+            if (points[mid].Time.ToUnixTimeMilliseconds() < targetUnixMs) lo = mid + 1;
+            else hi = mid;
+        }
+
+        double leftDiff = targetUnixMs - points[lo - 1].Time.ToUnixTimeMilliseconds();
+        double rightDiff = points[lo].Time.ToUnixTimeMilliseconds() - targetUnixMs;
+        return leftDiff <= rightDiff ? lo - 1 : lo;
+    }
 }

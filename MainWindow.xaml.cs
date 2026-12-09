@@ -32,6 +32,12 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        if (RenderOptions.ProcessRenderMode == System.Windows.Interop.RenderMode.SoftwareOnly)
+        {
+            SurfaceShadow.Effect = null;
+            SurfaceShadow.Opacity = 0.28;
+            SurfaceShadow.Margin = new Thickness(9, 11, 9, 8);
+        }
         Icon = BrandIcon.Window;
         BrandLogo.Source = BrandIcon.Window;
         MaxHeight = SystemParameters.WorkArea.Height;
@@ -48,6 +54,7 @@ public partial class MainWindow : Window
         InitializeDisplayMode();
         UiText.Apply(this);
         Loaded += LoadedAsync;
+        IsVisibleChanged += (_, _) => { if (IsVisible && !closing) UpdateTimestamp(); UpdateMainTimerInterval(); };
         Closing += (_, _) =>
         {
             closing = true;
@@ -243,6 +250,24 @@ public partial class MainWindow : Window
         UiText.Apply(this);
         RefreshUpdateBadge();
         UpdateTimestamp();
+        UpdateMainTimerInterval();
+    }
+
+    private void UpdateMainTimerInterval()
+    {
+        if (closing) return;
+        TimeSpan next;
+        if (IsVisible && !tucked && preferences.DisplayMode != "mini" && status == "live" && !paused && data != null)
+        {
+            next = TimeSpan.FromSeconds(1);
+        }
+        else
+        {
+            double untilRefresh = !paused && status != "syncing" ? (nextRefresh - DateTimeOffset.Now).TotalSeconds : 5;
+            int seconds = (int)Math.Clamp(Math.Ceiling(Math.Max(1, untilRefresh)), 1, 5);
+            next = TimeSpan.FromSeconds(seconds);
+        }
+        if (timer.Interval != next) timer.Interval = next;
     }
 
     private void UpdateTimestamp()
@@ -271,9 +296,11 @@ public partial class MainWindow : Window
         EvaluateReminders();
         UpdateTimestamp();
         if (!closing && DateTimeOffset.Now - miniHistoryUpdated >= TimeSpan.FromMinutes(1)) { miniHistoryUpdated = DateTimeOffset.Now; await RefreshMiniHistoryAsync(); }
-        if (paused || status == "syncing" || DateTimeOffset.Now < nextRefresh || closing) return;
+        if (paused || status == "syncing" || DateTimeOffset.Now < nextRefresh || closing) { UpdateMainTimerInterval(); return; }
         nextRefresh = DateTimeOffset.Now.AddSeconds(preferences.RefreshSeconds);
+        UpdateMainTimerInterval();
         if (monitor != null && !monitorDeferred) await monitor.RefreshAsync();
+        UpdateMainTimerInterval();
     }
 
     private async Task EnsureMonitorAsync(bool showLogin)
@@ -338,7 +365,7 @@ public partial class MainWindow : Window
         ActionItem(desktop.Items, "靠右并收纳", "Tuck right", () => TuckDesktopNow(true));
         ActionItem(desktop.Items, "移回中央，停止自动隐藏", "Center and stop automatic hiding", CenterDesktop);
         desktop.Items.Add(new Separator());
-        var auto = ActionItem(desktop.Items, "贴边后自动收纳", "Automatically tuck at an edge", () => { preferences.EdgeTuck = !preferences.EdgeTuck; if (preferences.EdgeTuck) preferences.EdgeSnap = true; else RevealTucked(); SavePreferences(); });
+        var auto = ActionItem(desktop.Items, "贴边后自动收纳", "Automatically tuck at an edge", () => { preferences.EdgeTuck = !preferences.EdgeTuck; if (preferences.EdgeTuck) preferences.EdgeSnap = true; else RevealTucked(); UpdateDesktopTimer(); SavePreferences(); });
         auto.IsCheckable = true; auto.IsChecked = preferences.EdgeTuck;
         ActionItem(desktop.Items, "桌面与收纳设置…", "Desktop & tuck settings…", OpenWorkspace);
         var tasks = Group("任务计量", "Task measurement");
