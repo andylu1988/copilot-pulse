@@ -20,12 +20,33 @@ function RunHidden([string]$File, [string[]]$Arguments) {
     if (-not $process.WaitForExit(60000)) { throw "Process timed out: $File" }
     if ($process.ExitCode -ne 0) { throw "Process failed: $File ($($process.ExitCode))" }
 }
+function Get-FilePrefixHash([string]$Path, [long]$Limit = -1) {
+    $sha = [Security.Cryptography.SHA256]::Create()
+    $stream = [IO.FileStream]::new($Path, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::ReadWrite)
+    try {
+        $length = $stream.Length
+        $remaining = if ($Limit -lt 0) { $length } else { [Math]::Min($length, $Limit) }
+        $buffer = New-Object byte[] 65536
+        while ($remaining -gt 0) {
+            $toRead = [int][Math]::Min([long]$buffer.Length, $remaining)
+            $read = $stream.Read($buffer, 0, $toRead)
+            if ($read -le 0) { break }
+            [void]$sha.TransformBlock($buffer, 0, $read, $null, 0)
+            $remaining -= $read
+        }
+        [void]$sha.TransformFinalBlock((New-Object byte[] 0), 0, 0)
+        return @{ Length = $length; Hash = [BitConverter]::ToString($sha.Hash) }
+    } finally {
+        $stream.Dispose()
+        $sha.Dispose()
+    }
+}
 function DataHashes {
     $data = Join-Path ([Environment]::GetFolderPath('UserProfile')) 'Documents\Codex\CopilotPulse-data'
     $hashes = @{}
     if (Test-Path -LiteralPath $data) {
         Get-ChildItem -LiteralPath $data -Recurse -File | Where-Object { $_.Name -eq 'preferences.json' -or $_.Extension -eq '.jsonl' } | ForEach-Object {
-            $hashes[$_.FullName] = [IO.File]::ReadAllBytes($_.FullName)
+            $hashes[$_.FullName] = Get-FilePrefixHash $_.FullName
         }
     }
     return $hashes
@@ -75,13 +96,15 @@ Get-Process CopilotPulse -ErrorAction SilentlyContinue | Where-Object { $_.Path 
 RunHidden (Join-Path $install 'unins000.exe') @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',('/LOG="' + (Join-Path $validation 'uninstall.log') + '"'))
 Check 'uninstall removes application' (-not (Test-Path -LiteralPath (Join-Path $install 'CopilotPulse.exe')))
 Check 'uninstall removes test shortcuts' ((-not (Test-Path -LiteralPath $desktop)) -and (-not (Test-Path -LiteralPath $menu)))
-$after = DataHashes
 $preserved = $true
 foreach ($name in $before.Keys) {
-    if (-not $after.ContainsKey($name) -or $after[$name].Length -lt $before[$name].Length) { $preserved = $false; continue }
+    if (-not (Test-Path -LiteralPath $name -PathType Leaf)) { $preserved = $false; continue }
+    $beforeEntry = $before[$name]
+    $afterEntry = Get-FilePrefixHash $name $beforeEntry.Length
+    if ($afterEntry.Length -lt $beforeEntry.Length) { $preserved = $false; continue }
     # A running user's app may append real history during the test; all old bytes must survive.
-    if ([IO.Path]::GetExtension($name) -ne '.jsonl' -and $after[$name].Length -ne $before[$name].Length) { $preserved = $false }
-    for ($i = 0; $i -lt $before[$name].Length; $i++) { if ($after[$name][$i] -ne $before[$name][$i]) { $preserved = $false; break } }
+    if ([IO.Path]::GetExtension($name) -ne '.jsonl' -and $afterEntry.Length -ne $beforeEntry.Length) { $preserved = $false; continue }
+    if ($afterEntry.Hash -ne $beforeEntry.Hash) { $preserved = $false }
 }
 Check 'all existing personal history and settings bytes are preserved' $preserved
 $dllBytes = [IO.File]::ReadAllBytes((Join-Path $payload 'CopilotPulse.dll'))
