@@ -14,8 +14,8 @@ internal static class UpdateHandoff
     // Run a copy of the current client outside its install directory so setup can replace all files.
     internal static async Task LaunchAsync(string installer, UpdateRelease release, string[]? reviewArguments = null)
     {
-        await UpdatePolicy.VerifyAsync(installer, release.Digest);
         string application = Environment.ProcessPath ?? throw new IOException("Application path unavailable.");
+        await UpdatePolicy.VerifyAsync(installer, release.Digest, verifyAuthenticode: true, currentExecutablePath: application);
         string stage = Path.Combine(UpdatePolicy.UpdateStagingRoot, Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(stage);
         try
@@ -70,7 +70,7 @@ internal static class UpdateHandoff
             if (Path.GetFileName(ticket.Application) != "CopilotPulse.exe" || !File.Exists(ticket.Application) || !Path.IsPathFullyQualified(ticket.Application)) throw new IOException("Invalid application path.");
             string updateRoot = Path.GetFullPath(UpdatePolicy.UpdateStagingRoot) + Path.DirectorySeparatorChar;
             if (!Path.GetFullPath(ticket.Installer).StartsWith(updateRoot, StringComparison.OrdinalIgnoreCase) || Path.GetExtension(ticket.Installer) != ".exe") throw new IOException("Invalid installer path.");
-            await UpdatePolicy.VerifyAsync(ticket.Installer, ticket.Digest);
+            await UpdatePolicy.VerifyAsync(ticket.Installer, ticket.Digest, verifyAuthenticode: true, currentExecutablePath: ticket.Application);
             using (var parent = Process.GetProcessById(ticket.ParentId))
             {
                 if (parent.StartTime.ToUniversalTime() != ticket.ParentStartedUtc || !string.Equals(parent.MainModule?.FileName, ticket.Application, StringComparison.OrdinalIgnoreCase)) throw new IOException("Parent process changed.");
@@ -80,7 +80,7 @@ internal static class UpdateHandoff
                 parentExited = true;
             }
             // Recheck immediately before execution, after the old client has released its files and locks.
-            await UpdatePolicy.VerifyAsync(ticket.Installer, ticket.Digest);
+            await UpdatePolicy.VerifyAsync(ticket.Installer, ticket.Digest, verifyAuthenticode: true, currentExecutablePath: ticket.Application);
             var start = new ProcessStartInfo(ticket.Installer) { UseShellExecute = false, CreateNoWindow = true };
             foreach (string argument in new[] { "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CLOSEAPPLICATIONS", "/NORESTARTAPPLICATIONS", "/DIR=" + Path.GetDirectoryName(ticket.Application), "/LOG=" + ticketPath + ".setup.log" }) start.ArgumentList.Add(argument);
             using var setup = Process.Start(start) ?? throw new IOException("Installer unavailable.");

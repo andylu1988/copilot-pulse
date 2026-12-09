@@ -1,0 +1,146 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Verify release tag matches declared version
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          [xml]$props = Get-Content -LiteralPath 'Directory.Build.props'
+          $declared = $props.SelectSingleNode('//Project/PropertyGroup/Version').InnerText.Trim()
+          $tagVersion = $env:TAG_NAME.TrimStart('v')
+          if ($declared -ne $tagVersion) {
+            throw "Release tag ($env:TAG_NAME) does not match Directory.Build.props Version ($declared)."
+          }
+
+      - name: Run JS parser tests
+        run: node --test tests/parser.test.cjs
+
+      - name: Run unit tests
+        run: dotnet test tests/CopilotPulse.Tests/CopilotPulse.Tests.csproj -c Release --verbosity normal
+
+  package:
+    needs: verify
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        runtime: [win-x64, win-arm64]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Ensure Inno Setup 6
+        shell: pwsh
+        run: |
+          $iscc = 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path -LiteralPath $iscc)) {
+            choco install innosetup -y --no-progress
+          }
+          if (-not (Test-Path -LiteralPath $iscc)) { throw 'ISCC.exe unavailable.' }
+          "ISCC_PATH=$iscc" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+      - name: Download official WebView2 Bootstrapper
+        shell: pwsh
+        run: |
+          $bootstrapper = Join-Path $env:RUNNER_TEMP 'MicrosoftEdgeWebview2Setup.exe'
+          Invoke-WebRequest -Uri 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile $bootstrapper -UseBasicParsing
+          "WEBVIEW_BOOTSTRAPPER=$bootstrapper" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+      - name: Build Installer (${{ matrix.runtime }})
+        shell: pwsh
+        env:
+          CODESIGN_PFX_BASE64: ${{ secrets.CODESIGN_PFX_BASE64 }}
+          CODESIGN_PFX_PASSWORD: ${{ secrets.CODESIGN_PFX_PASSWORD }}
+          CODESIGN_TIMESTAMP_URL: ${{ vars.CODESIGN_TIMESTAMP_URL }}
+        run: |
+          $outDir = Join-Path $env:RUNNER_TEMP 'installer-out'
+          $buildDir = Join-Path $env:RUNNER_TEMP 'installer-build'
+          $pfxPath = $null
+          try {
+            $buildArgs = @{
+              CompilerPath = $env:ISCC_PATH
+              WebViewBootstrapper = $env:WEBVIEW_BOOTSTRAPPER
+              Runtime = '${{ matrix.runtime }}'
+              OutputDirectory = $outDir
+              BuildDirectory = $buildDir
+            }
+            if (-not [string]::IsNullOrWhiteSpace($env:CODESIGN_PFX_BASE64)) {
+              $pfxPath = Join-Path $env:RUNNER_TEMP 'codesign.pfx'
+              [IO.File]::WriteAllBytes($pfxPath, [Convert]::FromBase64String($env:CODESIGN_PFX_BASE64))
+              $buildArgs.CertificateFile = $pfxPath
+              if (-not [string]::IsNullOrWhiteSpace($env:CODESIGN_PFX_PASSWORD)) {
+                $buildArgs.CertificatePassword = $env:CODESIGN_PFX_PASSWORD
+              }
+              if (-not [string]::IsNullOrWhiteSpace($env:CODESIGN_TIMESTAMP_URL)) {
+                $buildArgs.TimestampUrl = $env:CODESIGN_TIMESTAMP_URL
+              }
+            }
+            & .\installer\Build-Installer.ps1 @buildArgs
+          } finally {
+            if ($pfxPath -and (Test-Path -LiteralPath $pfxPath)) {
+              Remove-Item -LiteralPath $pfxPath -Force -ErrorAction SilentlyContinue
+            }
+          }
+
+      - name: Upload Installer Artifact (${{ matrix.runtime }})
+        uses: actions/upload-artifact@v4
+        with:
+          name: installer-${{ matrix.runtime }}
+          path: |
+            ${{ runner.temp }}/installer-out/CopilotPulse-Setup-*.exe
+            ${{ runner.temp }}/installer-out/CopilotPulse-Setup-*.exe.sha256
+          retention-days: 30
+          if-no-files-found: error
+
+  publish:
+    needs: package
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Build combined SHA256SUMS.txt
+        run: cat release-assets/*.sha256 > release-assets/SHA256SUMS.txt
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          if gh release view "$TAG_NAME" >/dev/null 2>&1; then
+            gh release upload "$TAG_NAME" release-assets/*.exe release-assets/*.sha256 release-assets/SHA256SUMS.txt --clobber
+          else
+            gh release create "$TAG_NAME" release-assets/*.exe release-assets/*.sha256 release-assets/SHA256SUMS.txt --title "$TAG_NAME" --generate-notes
+          fi

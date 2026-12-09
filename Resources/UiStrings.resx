@@ -724,4 +724,154 @@
   <data name="App_ComponentError" xml:space="preserve">
     <value>组件遇到错误，请重新启动。用量及登录状态保留在本机。</value>
   </data>
+  <data name="About_Title" xml:space="preserve">
+    <value>Copilot Pulse · 关于</value>
+  </data>
+  <data name="About_Tagline" xml:space="preserve">
+    <value>桌面上的 Copilot 用量脉搏</value>
+  </data>
+  <data name="About_LocalVersionLabel" xml:space="preserve">
+    <value>当前本地版本</value>
+  </data>
+  <data name="About_CloudVersionLabel" xml:space="preserve">
+    <value>云端最新正式版</value>
+  </data>
+  <data name="About_LastCheckedLabel" xml:space="preserve">
+    <value>上次检查时间</value>
+  </data>
+  <data name="About_AuthorLabel" xml:space="preserve">
+    <value>项目作者</value>
+  </data>
+  <data name="About_UpdateSourceLabel" xml:space="preserve">
+    <value>更新来源</value>
+  </data>
+  <data name="About_WaitingCheck" xml:space="preserve">
+    <value>等待检查…</value>
+  </data>
+  <data name="About_CheckButton" xml:space="preserve">
+    <value>检查最新版本</value>
+  </data>
+  <data name="About_OnlineUpdatesButton" xml:space="preserve">
+    <value>在线更新</value>
+  </data>
+  <data name="About_ProjectButton" xml:space="preserve">
+    <value>项目主页 ↗</value>
+  </data>
+  <data name="About_Footnote" xml:space="preserve">
+    <value>非官方工具 · 本机保存用量历史与设置。每小时检查新版本，未打开提醒满 48 小时后自动安装并重启客户端。</value>
+  </data>
+  <data name="About_CheckingStatus" xml:space="preserve">
+    <value>正在检查云端正式版本…</value>
+  </data>
+  <data name="About_NoStableInstaller" xml:space="preserve">
+    <value>没有可用的正式安装包</value>
+  </data>
+  <data name="About_NoStablePublished" xml:space="preserve">
+    <value>云端尚未提供正式安装包。</value>
+  </data>
+  <data name="About_NewVersionAvailable" xml:space="preserve">
+    <value>有新版本，可以打开在线更新。</value>
+  </data>
+  <data name="About_UpToDate" xml:space="preserve">
+    <value>当前本地版本已是最新。</value>
+  </data>
+  <data name="About_DemoSuffix" xml:space="preserve">
+    <value>（演示数据）</value>
+  </data>
+  <data name="About_Unavailable" xml:space="preserve">
+    <value>暂时无法检查</value>
+  </data>
+  <data name="About_CheckFailedStatus" xml:space="preserve">
+    <value>请检查网络和仓库访问权限，再试一次。</value>
+  </data>
+  <data name="Diag_Title" xml:space="preserve">
+    <value>Copilot Pulse · 连接诊断向导</value>
+  </data>
+  <data name="Diag_Heading" xml:space="preserve">
+    <value>连接诊断向导</value>
+  </data>
+  <data name="Diag_CheckAgainButton" xml:space="preserve">
+    <value>重新检查</value>
+  </data>
+  <data name="Diag_SignInButton" xml:space="preserve">
+    <value>登录数据源</value>
+  </data>
+  <data name="Diag_RefreshButton" xml:space="preserve">
+    <value>立即采样</value>
+  </data>
+  <data name="Diag_CloseButton" xml:space="preserve">
+    <value>关闭</value>
+  </data>
+  <data name="Diag_Unavailable" xml:space="preserve">
+    <value>暂时无法完成诊断，请重新检查。</value>
+  </data>
+  <data name="Diag_ExportButton" xml:space="preserve">
+    <value>导出匿名诊断报告…</value>
+  </data>
+  <data name="Diag_SaveFailed" xml:space="preserve">
+    <value>保存失败，请更换位置。</value>
+  </data>
+  <data name="Diag_PrivacyNotice" xml:space="preserve">
+    <value>报告仅包含版本、时区和固定诊断状态，不含账户名、用量金额、令牌、Cookie 或完整网页地址。</value>
+  </data>
+  <data name="Update_Title" xml:space="preserve">
+    <value>Copilot Pulse · 在线更新</value>
+  </data>
+  <data name="Update_Heading" xml:space="preserve">
+    <value>在线更新</value>
+  </data>
+  <data name="Update_VersionSummaryFormat" xml:space="preserve">
+    <value>当前版本 {0} · {1}</value>
+  </data>
+  <data name="Update_PromptSelectCheck" xml:space="preserve">
+    <value>请选择检查更新。</value>
+  </data>
+  <data name="Update_InitialStatus" xml:space="preserve">
+    <value>默认从个人公开仓库检查正式版本，无需登录 GitHub。EMU 私有仓库需要有权限的 GitHub CLI 账户。</value>
+  </data>
+  <data name="Update_InstallButton" xml:space="preserve">
+    <value>一键更新并重启</value>
+  </data>
+  <data name="Update_CheckButton" xml:space="preserve">
+    <value>检查更新</value>
+  </data>
+  <data name="Update_BrowserButton" xml:space="preserve">
+    <value>浏览器下载 ↗</value>
+  </data>
+  <data name="Update_Footnote" xml:space="preserve">
+    <value>每小时检查正式版本，未点击提醒满 48 小时后自动升级。自动匹配 Windows x64 / ARM64 原生安装包（Windows on ARM 上的 x64 仿真客户端会自动升级为原生 ARM64 版）。点击“一键更新并重启”后自动检查、下载、校验、安装并重新打开；历史、登录和偏好设置保留。打开更新窗口会取消当前版本的自动安装。</value>
+  </data>
+  <data name="Update_Checking" xml:space="preserve">
+    <value>正在检查…</value>
+  </data>
+  <data name="Update_CheckUpToDate" xml:space="preserve">
+    <value>当前已是最新正式版本。</value>
+  </data>
+  <data name="Update_AvailableSelectUpdate" xml:space="preserve">
+    <value>新版本 {0} 可用，点击一键更新。</value>
+  </data>
+  <data name="Update_CheckFailed" xml:space="preserve">
+    <value>检查失败，请检查网络或仓库权限后重试。</value>
+  </data>
+  <data name="Update_AvailableShort" xml:space="preserve">
+    <value>新版本 {0} 可用。</value>
+  </data>
+  <data name="Update_CheckingLatest" xml:space="preserve">
+    <value>正在检查最新版本…</value>
+  </data>
+  <data name="Update_AlreadyLatest" xml:space="preserve">
+    <value>当前已是最新正式版本，无需更新。</value>
+  </data>
+  <data name="Update_Downloading" xml:space="preserve">
+    <value>正在下载并校验 {0}…</value>
+  </data>
+  <data name="Update_Installing" xml:space="preserve">
+    <value>即将安装并自动重启，请稍候…</value>
+  </data>
+  <data name="Update_DownloadFailed" xml:space="preserve">
+    <value>下载或校验失败，当前版本未修改。点击一键更新重试。</value>
+  </data>
+  <data name="Update_InstallFailed" xml:space="preserve">
+    <value>无法启动安装，当前客户端保留。点击一键更新重试。</value>
+  </data>
 </root>

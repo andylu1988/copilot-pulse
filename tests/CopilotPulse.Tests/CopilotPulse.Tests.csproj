@@ -15,9 +15,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\..\AboutViewModel.cs" Link="Source\AboutViewModel.cs" />
     <Compile Include="..\..\ActivitySummary.cs" Link="Source\ActivitySummary.cs" />
+    <Compile Include="..\..\AuthenticodePolicy.cs" Link="Source\AuthenticodePolicy.cs" />
     <Compile Include="..\..\AutoUpdatePolicy.cs" Link="Source\AutoUpdatePolicy.cs" />
     <Compile Include="..\..\DataStorage.cs" Link="Source\DataStorage.cs" />
+    <Compile Include="..\..\DiagnosticsViewModel.cs" Link="Source\DiagnosticsViewModel.cs" />
     <Compile Include="..\..\ErrorLogPolicy.cs" Link="Source\ErrorLogPolicy.cs" />
     <Compile Include="..\..\History.cs" Link="Source\History.cs" />
     <Compile Include="..\..\Models.cs" Link="Source\Models.cs" />
@@ -30,6 +33,7 @@
     <Compile Include="..\..\TaskTracking.cs" Link="Source\TaskTracking.cs" />
     <Compile Include="..\..\UiText.Core.cs" Link="Source\UiText.Core.cs" />
     <Compile Include="..\..\UpdateService.cs" Link="Source\UpdateService.cs" />
+    <Compile Include="..\..\UpdateViewModel.cs" Link="Source\UpdateViewModel.cs" />
     <Compile Include="..\..\UsageInsights.cs" Link="Source\UsageInsights.cs" />
     <Compile Include="..\..\WebViewRecoveryPolicy.cs" Link="Source\WebViewRecoveryPolicy.cs" />
     <Compile Include="..\..\WindowsSso.cs" Link="Source\WindowsSso.cs" />

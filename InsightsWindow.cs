@@ -13,9 +13,6 @@ using Microsoft.Win32;
 
 namespace CopilotPulse;
 
-public sealed record DiagnosticCheck(string Name, string State, string Detail);
-public sealed record DiagnosticReport(DateTimeOffset CheckedUtc, string Version, string TimeZone, bool Demo, IReadOnlyList<DiagnosticCheck> Checks);
-
 internal static class InsightUi
 {
     internal static TextBlock Text(string text, double size = 13) { var label = new TextBlock { Text = text, FontSize = size, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 5, 0, 8) }; label.SetResourceReference(TextBlock.ForegroundProperty, "SkinText"); return label; }

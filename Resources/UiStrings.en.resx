@@ -724,4 +724,154 @@
   <data name="App_ComponentError" xml:space="preserve">
     <value>A component encountered an error. Please restart. Usage history and sign-in state remain on this PC.</value>
   </data>
+  <data name="About_Title" xml:space="preserve">
+    <value>Copilot Pulse · About</value>
+  </data>
+  <data name="About_Tagline" xml:space="preserve">
+    <value>Your Copilot usage, on the desktop</value>
+  </data>
+  <data name="About_LocalVersionLabel" xml:space="preserve">
+    <value>Local version</value>
+  </data>
+  <data name="About_CloudVersionLabel" xml:space="preserve">
+    <value>Latest stable version</value>
+  </data>
+  <data name="About_LastCheckedLabel" xml:space="preserve">
+    <value>Last checked</value>
+  </data>
+  <data name="About_AuthorLabel" xml:space="preserve">
+    <value>Author</value>
+  </data>
+  <data name="About_UpdateSourceLabel" xml:space="preserve">
+    <value>Update source</value>
+  </data>
+  <data name="About_WaitingCheck" xml:space="preserve">
+    <value>Waiting to check…</value>
+  </data>
+  <data name="About_CheckButton" xml:space="preserve">
+    <value>Check latest version</value>
+  </data>
+  <data name="About_OnlineUpdatesButton" xml:space="preserve">
+    <value>Online updates</value>
+  </data>
+  <data name="About_ProjectButton" xml:space="preserve">
+    <value>Project ↗</value>
+  </data>
+  <data name="About_Footnote" xml:space="preserve">
+    <value>Unofficial tool. Usage history and preferences are stored locally. Checks hourly; unopened update notices install and restart after 48 hours.</value>
+  </data>
+  <data name="About_CheckingStatus" xml:space="preserve">
+    <value>Checking the latest stable release…</value>
+  </data>
+  <data name="About_NoStableInstaller" xml:space="preserve">
+    <value>No stable installer available</value>
+  </data>
+  <data name="About_NoStablePublished" xml:space="preserve">
+    <value>No stable installer has been published.</value>
+  </data>
+  <data name="About_NewVersionAvailable" xml:space="preserve">
+    <value>A new version is available. Open Online updates.</value>
+  </data>
+  <data name="About_UpToDate" xml:space="preserve">
+    <value>Your local version is up to date.</value>
+  </data>
+  <data name="About_DemoSuffix" xml:space="preserve">
+    <value> (demo data)</value>
+  </data>
+  <data name="About_Unavailable" xml:space="preserve">
+    <value>Unavailable</value>
+  </data>
+  <data name="About_CheckFailedStatus" xml:space="preserve">
+    <value>Check your network and repository access, then retry.</value>
+  </data>
+  <data name="Diag_Title" xml:space="preserve">
+    <value>Copilot Pulse · Connection diagnostics</value>
+  </data>
+  <data name="Diag_Heading" xml:space="preserve">
+    <value>Connection diagnostics</value>
+  </data>
+  <data name="Diag_CheckAgainButton" xml:space="preserve">
+    <value>Check again</value>
+  </data>
+  <data name="Diag_SignInButton" xml:space="preserve">
+    <value>Sign in</value>
+  </data>
+  <data name="Diag_RefreshButton" xml:space="preserve">
+    <value>Refresh source</value>
+  </data>
+  <data name="Diag_CloseButton" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="Diag_Unavailable" xml:space="preserve">
+    <value>Diagnostics unavailable. Try again.</value>
+  </data>
+  <data name="Diag_ExportButton" xml:space="preserve">
+    <value>Export anonymous diagnostics…</value>
+  </data>
+  <data name="Diag_SaveFailed" xml:space="preserve">
+    <value>Could not save. Choose another location.</value>
+  </data>
+  <data name="Diag_PrivacyNotice" xml:space="preserve">
+    <value>Reports contain version, time zone and fixed diagnostic states only; no account names, amounts, tokens, cookies or full URLs.</value>
+  </data>
+  <data name="Update_Title" xml:space="preserve">
+    <value>Copilot Pulse · Online updates</value>
+  </data>
+  <data name="Update_Heading" xml:space="preserve">
+    <value>Online updates</value>
+  </data>
+  <data name="Update_VersionSummaryFormat" xml:space="preserve">
+    <value>Current version {0} · {1}</value>
+  </data>
+  <data name="Update_PromptSelectCheck" xml:space="preserve">
+    <value>Select Check for updates.</value>
+  </data>
+  <data name="Update_InitialStatus" xml:space="preserve">
+    <value>Checks stable releases from the public personal repository without GitHub sign-in. The private EMU mirror needs an authorized GitHub CLI account.</value>
+  </data>
+  <data name="Update_InstallButton" xml:space="preserve">
+    <value>Update and restart</value>
+  </data>
+  <data name="Update_CheckButton" xml:space="preserve">
+    <value>Check for updates</value>
+  </data>
+  <data name="Update_BrowserButton" xml:space="preserve">
+    <value>Browser download ↗</value>
+  </data>
+  <data name="Update_Footnote" xml:space="preserve">
+    <value>Checks hourly. Unopened notices install automatically after 48 hours. Automatically selects the native Windows x64 or ARM64 installer (emulated x64 on Windows on ARM upgrades to native ARM64). Update and restart checks, downloads and verifies SHA256, then silently installs and reopens the widget. History, sign-in and preferences are retained. Opening updates cancels automatic installation for the current version.</value>
+  </data>
+  <data name="Update_Checking" xml:space="preserve">
+    <value>Checking…</value>
+  </data>
+  <data name="Update_CheckUpToDate" xml:space="preserve">
+    <value>You have the latest stable version.</value>
+  </data>
+  <data name="Update_AvailableSelectUpdate" xml:space="preserve">
+    <value>Version {0} is available. Select Update and restart.</value>
+  </data>
+  <data name="Update_CheckFailed" xml:space="preserve">
+    <value>Check failed. Verify network or repository access and retry.</value>
+  </data>
+  <data name="Update_AvailableShort" xml:space="preserve">
+    <value>Version {0} is available.</value>
+  </data>
+  <data name="Update_CheckingLatest" xml:space="preserve">
+    <value>Checking the latest release…</value>
+  </data>
+  <data name="Update_AlreadyLatest" xml:space="preserve">
+    <value>You already have the latest stable version.</value>
+  </data>
+  <data name="Update_Downloading" xml:space="preserve">
+    <value>Downloading and verifying {0}…</value>
+  </data>
+  <data name="Update_Installing" xml:space="preserve">
+    <value>Installing and restarting automatically…</value>
+  </data>
+  <data name="Update_DownloadFailed" xml:space="preserve">
+    <value>Download or verification failed; your installed version is unchanged. Retry Update and restart.</value>
+  </data>
+  <data name="Update_InstallFailed" xml:space="preserve">
+    <value>Unable to start setup; the current client is retained. Retry Update and restart.</value>
+  </data>
 </root>

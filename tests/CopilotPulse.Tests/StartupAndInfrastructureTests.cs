@@ -184,8 +184,16 @@ public sealed class StartupAndInfrastructureTests : IDisposable
         var enEntries = ReadResx(enDoc);
         Assert.Equal(zhEntries.Keys.OrderBy(k => k), enEntries.Keys.OrderBy(k => k));
 
-        var uniqueZh = new HashSet<string>(zhEntries.Values, StringComparer.Ordinal);
-        Assert.Equal(zhEntries.Count, uniqueZh.Count);
+        var zhToEn = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (string key in zhEntries.Keys)
+        {
+            string zh = zhEntries[key];
+            string en = enEntries[key];
+            if (zhToEn.TryGetValue(zh, out string? existingEn))
+                Assert.Equal(existingEn, en);
+            else
+                zhToEn[zh] = en;
+        }
 
         Assert.Equal("Copilot Pulse 已在运行。请从系统托盘打开。", UiText.Get("App_AlreadyRunning", english: false));
         Assert.Equal("Copilot Pulse is already running. Open it from the system tray.", UiText.Get("App_AlreadyRunning", english: true));

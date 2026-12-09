@@ -116,12 +116,24 @@ public static class UpdatePolicy
         }
         return removed;
     }
-    public static async Task VerifyAsync(string path, string digest)
+    public static async Task VerifyAsync(string path, string digest, bool verifyAuthenticode = false, string? currentExecutablePath = null)
     {
-        using var stream = File.OpenRead(path);
-        if (stream.Length is <= 0 or > 209715200) throw new InvalidDataException("Unexpected installer size.");
-        string actual = Convert.ToHexString(await SHA256.HashDataAsync(stream));
-        if (!string.Equals(actual, digest, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("Installer SHA256 verification failed. Download again.");
+        using (var stream = File.OpenRead(path))
+        {
+            if (stream.Length is <= 0 or > 209715200) throw new InvalidDataException("Unexpected installer size.");
+            string actual = Convert.ToHexString(await SHA256.HashDataAsync(stream));
+            if (!string.Equals(actual, digest, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("Installer SHA256 verification failed. Download again.");
+        }
+        if (verifyAuthenticode && OperatingSystem.IsWindows())
+        {
+            string? running = currentExecutablePath ?? Environment.ProcessPath;
+            if (!string.IsNullOrWhiteSpace(running) && File.Exists(running))
+            {
+                AuthenticodePolicy.EnsureUpdateSignatureCompatible(
+                    AuthenticodePolicy.Inspect(running),
+                    AuthenticodePolicy.Inspect(path));
+            }
+        }
     }
 }
 
@@ -172,7 +184,7 @@ internal sealed class UpdateService
                     await output.WriteAsync(buffer.AsMemory(0, read), cancel);
                 }
             }
-            await UpdatePolicy.VerifyAsync(path, release.Digest);
+            await UpdatePolicy.VerifyAsync(path, release.Digest, verifyAuthenticode: true);
             return path;
         }
         catch
