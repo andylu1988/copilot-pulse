@@ -8,7 +8,11 @@
     const text = lines.join('\n');
     const totalMatch = text.match(new RegExp('Your month-to-date consumption\\s*' + money, 'i'));
     const section = lines.findIndex(s => /^Month-to-date consumption by enterprise$/i.test(s));
-    if (!totalMatch || section < 0) return { ok: false, reason: 'missing-section' };
+    if (!totalMatch || section < 0) {
+      const loading = lines.some(s => /^loading[.\u2026]*$/i.test(s));
+      const signIn = !loading && lines.some(s => /^sign in(?:\s+with\s+microsoft)?$/i.test(s));
+      return { ok: false, reason: signIn ? 'login' : 'missing-section' };
+    }
     const accounts = [];
     for (let i = section + 1; i < lines.length; i++) {
       const loginMatch = lines[i].match(/^GitHub login\s+([a-zA-Z0-9_-]+)\s*$/i);

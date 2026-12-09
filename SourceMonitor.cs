@@ -16,11 +16,13 @@ public sealed class SourceMonitor : IDisposable
 {
     public const string Target = "https://copilot.github.microsoft.com/?section=limits&tab=consumption";
     private readonly Window window;
-    private readonly WebView2 web;
+    private WebView2 web;
     private readonly string script;
     private readonly SemaphoreSlim browserGate = new(1, 1);
+    private readonly WebViewRecoveryPolicy recovery = new();
+    private CancellationTokenSource browserLifetime = new();
     private const string ParkedUri = "about:blank";
-    private bool ready, busy, disposed, initializationFailed, windowsAccountHintApplied, parkedIdle, parking, windowRequested;
+    private bool ready, busy, disposed, needsRecreate, windowsAccountHintApplied, parkedIdle, parking, windowRequested;
     private bool lastSourceVerified, canParkIdle;
     private int parkingGeneration;
     private Task? parkingTask;
@@ -42,6 +44,29 @@ public sealed class SourceMonitor : IDisposable
             ShowInTaskbar = false, ShowActivated = false, Opacity = 0
         };
         window.Closing += KeepWindow;
+    }
+
+    private CancellationToken ResetBrowserLifetime()
+    {
+        var previous = browserLifetime;
+        var next = new CancellationTokenSource();
+        browserLifetime = next;
+        try { previous.Cancel(); } catch (ObjectDisposedException) { }
+        return next.Token;
+    }
+
+    private void CancelBrowserLifetime()
+    {
+        try { browserLifetime.Cancel(); } catch (ObjectDisposedException) { }
+    }
+
+    private void RecreateWebViewControl()
+    {
+        window.Content = null;
+        try { web.Dispose(); } catch (Exception) { }
+        web = new WebView2();
+        window.Content = web;
+        needsRecreate = false;
     }
 
     private void SetMemoryTarget(bool low)
@@ -68,13 +93,84 @@ public sealed class SourceMonitor : IDisposable
     private static bool IsParked(string? uri) => string.Equals(uri, ParkedUri, StringComparison.OrdinalIgnoreCase);
     private static bool IsParked(Uri? uri) => IsParked(uri?.OriginalString);
 
-    public async Task InitializeAsync(bool showWhenReady = false)
+    private void AttachCoreHandlers(CoreWebView2 core)
     {
-        if (showWhenReady) windowRequested = true;
-        if (ready || initializationFailed || disposed) return;
+        core.ProcessFailed += (sender, args) =>
+        {
+            if (!ReferenceEquals(sender, web.CoreWebView2) || disposed) return;
+            App.TraceStartup($"webview process failed {args.ProcessFailedKind} exit 0x{args.ExitCode:X8}");
+            if (args.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited)
+            {
+                ready = false;
+                needsRecreate = true;
+                parkedIdle = false;
+                parking = false;
+                canParkIdle = false;
+                parkingGeneration++;
+                CancelBrowserLifetime();
+                bool exhausted = recovery.RecordProcessFailure(DateTimeOffset.UtcNow);
+                Status?.Invoke(exhausted ? "runtime" : "network");
+            }
+            else
+            {
+                canParkIdle = false;
+                parkedIdle = false;
+                Status?.Invoke("network");
+            }
+        };
+        core.Settings.AreDevToolsEnabled = false;
+        core.Settings.IsStatusBarEnabled = false;
+        core.Profile.IsPasswordAutosaveEnabled = false;
+        core.Profile.IsGeneralAutofillEnabled = false;
+        core.PermissionRequested += (_, e) => e.State = CoreWebView2PermissionState.Deny;
+        core.DownloadStarting += (_, e) => e.Cancel = true;
+        core.NavigationStarting += (sender, e) =>
+        {
+            if (!ReferenceEquals(sender, web.CoreWebView2) || disposed) { e.Cancel = true; return; }
+            if (IsParked(e.Uri)) return;
+            if (!Uri.TryCreate(e.Uri, UriKind.Absolute, out var uri) || uri.Scheme != "https") { e.Cancel = true; return; }
+            var hinted = WindowsSso.HintForCopilotAuthorization(e.Uri);
+            if (hinted != null) { windowsAccountHintApplied = true; e.Cancel = true; core.Navigate(hinted); }
+        };
+        core.NewWindowRequested += (sender, e) =>
+        {
+            e.Handled = true;
+            if (!ReferenceEquals(sender, web.CoreWebView2) || disposed) return;
+            if (Uri.TryCreate(e.Uri, UriKind.Absolute, out var uri) && uri.Scheme == "https") core.Navigate(e.Uri);
+        };
+        core.NavigationCompleted += async (sender, e) =>
+        {
+            if (!ReferenceEquals(sender, web.CoreWebView2) || disposed) return;
+            App.TraceStartup($"webview navigation completed success={e.IsSuccess} error={e.WebErrorStatus}");
+            if (busy || !e.IsSuccess || !IsSource(web.Source)) return;
+            // After interactive sign-in, return to the requested consumption tab.
+            if (web.Source?.Query.Contains("tab=consumption") != true) { core.Navigate(Target); return; }
+            await ReadCurrentAsync();
+        };
+    }
+
+    private async Task<bool> EnsureInitializedLockedAsync(bool manual)
+    {
+        if (disposed) return false;
+        if (ready && web.CoreWebView2 != null) return true;
+        if (!recovery.CanAttemptRecovery(DateTimeOffset.UtcNow, manual)) return false;
+        if (manual) recovery.ResetForManualRetry();
+        if (needsRecreate) RecreateWebViewControl();
+        bool revealedForInit = false;
         try
         {
-            window.Show();
+            if (!window.IsVisible)
+            {
+                if (!windowRequested)
+                {
+                    window.Opacity = 0;
+                    window.ShowInTaskbar = false;
+                    window.ShowActivated = false;
+                }
+                window.Show();
+                revealedForInit = true;
+            }
+            ResetBrowserLifetime();
             var options = new CoreWebView2EnvironmentOptions
             {
                 AllowSingleSignOnUsingOSPrimaryAccount = true,
@@ -82,68 +178,79 @@ public sealed class SourceMonitor : IDisposable
             };
             var env = await CoreWebView2Environment.CreateAsync(null, App.WebViewDirectory, options);
             await web.EnsureCoreWebView2Async(env);
-            if (disposed) return;
-            web.CoreWebView2.ProcessFailed += (_, args) =>
-            {
-                App.TraceStartup($"webview process failed {args.ProcessFailedKind} exit 0x{args.ExitCode:X8}");
-                if (args.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited)
-                {
-                    ready = false;
-                    initializationFailed = true;
-                    Status?.Invoke("runtime");
-                }
-                else Status?.Invoke("network");
-            };
-            web.CoreWebView2.Settings.AreDevToolsEnabled = false;
-            web.CoreWebView2.Settings.IsStatusBarEnabled = false;
-            web.CoreWebView2.Profile.IsPasswordAutosaveEnabled = false;
-            web.CoreWebView2.Profile.IsGeneralAutofillEnabled = false;
-            web.CoreWebView2.PermissionRequested += (_, e) => e.State = CoreWebView2PermissionState.Deny;
-            web.CoreWebView2.DownloadStarting += (_, e) => e.Cancel = true;
-            web.CoreWebView2.NavigationStarting += (_, e) =>
-            {
-                if (disposed) { e.Cancel = true; return; }
-                if (IsParked(e.Uri)) return;
-                if (!Uri.TryCreate(e.Uri, UriKind.Absolute, out var uri) || uri.Scheme != "https") { e.Cancel = true; return; }
-                var hinted = WindowsSso.HintForCopilotAuthorization(e.Uri);
-                if (hinted != null) { windowsAccountHintApplied = true; e.Cancel = true; web.CoreWebView2.Navigate(hinted); }
-            };
-            web.CoreWebView2.NewWindowRequested += (_, e) =>
-            {
-                e.Handled = true;
-                if (Uri.TryCreate(e.Uri, UriKind.Absolute, out var uri) && uri.Scheme == "https") web.CoreWebView2.Navigate(e.Uri);
-            };
-            web.CoreWebView2.NavigationCompleted += async (_, e) =>
-            {
-                App.TraceStartup($"webview navigation completed success={e.IsSuccess} error={e.WebErrorStatus}");
-                if (disposed || busy || !e.IsSuccess || !IsSource(web.Source)) return;
-                // After interactive sign-in, return to the requested consumption tab.
-                if (web.Source?.Query.Contains("tab=consumption") != true) { web.CoreWebView2.Navigate(Target); return; }
-                await ReadCurrentAsync();
-            };
+            if (disposed || web.CoreWebView2 == null) return false;
+            AttachCoreHandlers(web.CoreWebView2);
             ready = true;
-            if (!windowRequested) window.Hide();
+            needsRecreate = false;
+            parkedIdle = false;
+            parking = false;
+            canParkIdle = false;
+            if (!windowRequested && window.IsVisible) window.Hide();
             window.Opacity = 1;
             window.ShowActivated = true;
-            await RefreshAsync();
-            if (!disposed && !window.IsVisible) SetMemoryTarget(true);
+            return true;
+        }
+        catch (WebView2RuntimeNotFoundException)
+        {
+            ready = false;
+            needsRecreate = false;
+            if (!disposed)
+            {
+                recovery.RecordRuntimeMissing();
+                windowRequested = false;
+                window.Hide();
+                Status?.Invoke("runtime");
+            }
+            return false;
         }
         catch (Exception)
         {
-            if (disposed) return;
-            initializationFailed = true;
-            window.Hide();
-            Status?.Invoke("runtime");
+            ready = false;
+            needsRecreate = true;
+            if (!disposed)
+            {
+                if (revealedForInit && !windowRequested) window.Hide();
+                bool exhausted = recovery.RecordProcessFailure(DateTimeOffset.UtcNow);
+                Status?.Invoke(exhausted ? "runtime" : "network");
+            }
+            return false;
         }
     }
 
-    public async Task RefreshAsync()
+    public async Task InitializeAsync(bool showWhenReady = false)
     {
-        if (!ready || disposed) return;
+        if (disposed) return;
+        if (showWhenReady)
+        {
+            windowRequested = true;
+            window.Opacity = 1;
+            window.ShowInTaskbar = true;
+            window.ShowActivated = true;
+            window.Show();
+            window.Activate();
+        }
         await browserGate.WaitAsync();
         try
         {
             if (disposed) return;
+            if (!await EnsureInitializedLockedAsync(manual: true)) return;
+            await RefreshCoreAsync();
+        }
+        finally { browserGate.Release(); }
+        if (!disposed && !window.IsVisible) { SetMemoryTarget(true); await ParkIdleAsync(); }
+    }
+
+    public async Task RefreshAsync(bool manual = false)
+    {
+        if (disposed) return;
+        await browserGate.WaitAsync();
+        try
+        {
+            if (disposed) return;
+            if (!ready || web.CoreWebView2 == null)
+            {
+                if (!await EnsureInitializedLockedAsync(manual)) return;
+            }
             await RefreshCoreAsync();
         }
         finally { browserGate.Release(); }
@@ -153,9 +260,12 @@ public sealed class SourceMonitor : IDisposable
     private async Task RefreshCoreAsync()
     {
         if (!await WakeForNavigationAsync()) return;
+        var core = web.CoreWebView2;
+        if (core == null) return;
+        var ct = browserLifetime.Token;
         if (window.IsVisible && !IsSource(web.Source))
         {
-            if (web.Source == null || IsParked(web.Source)) web.CoreWebView2.Navigate(Target);
+            if (web.Source == null || IsParked(web.Source)) core.Navigate(Target);
             else Status?.Invoke("login");
             return;
         }
@@ -163,24 +273,35 @@ public sealed class SourceMonitor : IDisposable
         Status?.Invoke("syncing");
         try
         {
-            var completion = new TaskCompletionSource<bool>();
+            var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             void OnCompleted(object? s, CoreWebView2NavigationCompletedEventArgs e)
             {
+                if (!ReferenceEquals(s, web.CoreWebView2)) return;
                 // Adding the OS account hint replaces one navigation. Wait for its successor.
                 if (e.WebErrorStatus != CoreWebView2WebErrorStatus.OperationCanceled) completion.TrySetResult(e.IsSuccess);
             }
-            web.CoreWebView2.NavigationCompleted += OnCompleted;
+            core.NavigationCompleted += OnCompleted;
+            using var reg = ct.Register(() => completion.TrySetCanceled(ct));
             try
             {
-                web.CoreWebView2.Navigate(Target);
-                var winner = await Task.WhenAny(completion.Task, Task.Delay(TimeSpan.FromSeconds(30)));
-                if (disposed) return;
-                if (winner != completion.Task || !await completion.Task) { web.CoreWebView2.Stop(); Status?.Invoke("network"); return; }
+                core.Navigate(Target);
+                var winner = await Task.WhenAny(completion.Task, Task.Delay(TimeSpan.FromSeconds(30), ct));
+                if (disposed || ct.IsCancellationRequested) return;
+                if (winner != completion.Task || !await completion.Task)
+                {
+                    if (!disposed && !ct.IsCancellationRequested)
+                    {
+                        try { core.Stop(); } catch (Exception) { }
+                        Status?.Invoke("network");
+                    }
+                    return;
+                }
             }
-            finally { web.CoreWebView2.NavigationCompleted -= OnCompleted; }
-            await ExtractAsync();
+            finally { core.NavigationCompleted -= OnCompleted; }
+            await ExtractAsync(ct);
         }
-        catch (Exception) { if (!disposed) Status?.Invoke("network"); }
+        catch (OperationCanceledException) when (disposed || ct.IsCancellationRequested) { }
+        catch (Exception) { if (!disposed && !ct.IsCancellationRequested) Status?.Invoke("network"); }
         finally
         {
             busy = false;
@@ -191,33 +312,46 @@ public sealed class SourceMonitor : IDisposable
     {
         if (busy || disposed) return;
         await browserGate.WaitAsync();
+        bool started = false;
         try
         {
-            if (busy || disposed) return;
+            if (busy || disposed || !ready || web.CoreWebView2 == null) return;
+            started = true;
             busy = true;
             Status?.Invoke("syncing");
-            try { await ExtractAsync(); }
-            catch (Exception) { if (!disposed) Status?.Invoke("network"); }
+            var ct = browserLifetime.Token;
+            try { await ExtractAsync(ct); }
+            catch (OperationCanceledException) when (disposed || ct.IsCancellationRequested) { }
+            catch (Exception) { if (!disposed && !ct.IsCancellationRequested) Status?.Invoke("network"); }
         }
         finally
         {
-            if (busy)
-            {
-                busy = false;
-            }
+            if (started) busy = false;
             browserGate.Release();
         }
         if (!disposed && !window.IsVisible) { SetMemoryTarget(true); await ParkIdleAsync(); }
     }
 
-    private async Task ExtractAsync()
+    private async Task ExtractAsync(CancellationToken ct)
     {
         canParkIdle = false;
-        if (!IsSource(web.Source)) { Status?.Invoke("login"); return; }
-        for (int i = 0; i < 24 && !disposed; i++)
+        if (!IsSource(web.Source))
         {
-            if (!IsSource(web.Source)) { Status?.Invoke("login"); return; }
+            lastExtractionReason = "login";
+            Status?.Invoke("login");
+            return;
+        }
+        int loginHits = 0;
+        for (int i = 0; i < 24 && !disposed && !ct.IsCancellationRequested; i++)
+        {
+            if (!IsSource(web.Source))
+            {
+                lastExtractionReason = "login";
+                Status?.Invoke("login");
+                return;
+            }
             string json = await web.ExecuteScriptAsync(script);
+            if (disposed || ct.IsCancellationRequested) return;
             var data = JsonSerializer.Deserialize<Consumption>(json, Store.Json);
             if (data?.Ok == true)
             {
@@ -225,14 +359,27 @@ public sealed class SourceMonitor : IDisposable
                 lastSourceVerified = true;
                 canParkIdle = true;
                 lastSourceHost = web.Source?.Host ?? "copilot.github.microsoft.com";
-                lastExtractionReason = data.Reason ?? "";
+                lastExtractionReason = "";
+                recovery.RecordHealthy();
                 Received?.Invoke(data);
                 Status?.Invoke("live");
                 return;
             }
-            await Task.Delay(600);
+            lastSourceHost = web.Source?.Host ?? lastSourceHost;
+            lastExtractionReason = string.IsNullOrEmpty(data?.Reason) ? "parse-error" : data.Reason;
+            if (lastExtractionReason == "login")
+            {
+                loginHits++;
+                if (loginHits >= 3)
+                {
+                    Status?.Invoke("login");
+                    return;
+                }
+            }
+            else loginHits = 0;
+            await Task.Delay(600, ct);
         }
-        if (!disposed) Status?.Invoke("layout");
+        if (!disposed && !ct.IsCancellationRequested) Status?.Invoke("layout");
     }
 
     public async Task<object> GetDiagnosticsAsync()
@@ -241,13 +388,14 @@ public sealed class SourceMonitor : IDisposable
         catch (InvalidOperationException)
         {
             if (!disposed) Status?.Invoke("runtime");
-            return new { initialized = false };
+            return new { initialized = false, runtimeMissing = recovery.RuntimeMissing, recoveryFailures = recovery.ConsecutiveFailures, extractionReason = lastExtractionReason };
         }
     }
 
     private async Task<object> GetDiagnosticsCoreAsync()
     {
-        if (!ready || disposed) return new { initialized = false };
+        if (!ready || disposed || web.CoreWebView2 == null)
+            return new { initialized = false, runtimeMissing = recovery.RuntimeMissing, recoveryFailures = recovery.ConsecutiveFailures, extractionReason = lastExtractionReason };
         if (lastSourceVerified && !window.IsVisible && (parkedIdle || parking || IsParked(web.Source)))
         {
             var empty = JsonSerializer.Deserialize<JsonElement>("{}");
@@ -283,14 +431,16 @@ public sealed class SourceMonitor : IDisposable
               };
             })()
             """) : "null";
-        return new { initialized = true, windowsPrincipalAvailable = WindowsSso.HasWindowsPrincipal, windowsAccountHintApplied, sourceHost = host, sourcePage = isSource, prompts = JsonSerializer.Deserialize<JsonElement>(prompts), extractionReason = JsonSerializer.Deserialize<Consumption>(extraction, Store.Json)?.Reason, pageShape = JsonSerializer.Deserialize<JsonElement>(pageShape) };
+        var parsedExtraction = JsonSerializer.Deserialize<Consumption>(extraction, Store.Json);
+        string reason = parsedExtraction?.Ok == true ? "" : !string.IsNullOrEmpty(parsedExtraction?.Reason) ? parsedExtraction.Reason : lastExtractionReason;
+        return new { initialized = true, windowsPrincipalAvailable = WindowsSso.HasWindowsPrincipal, windowsAccountHintApplied, sourceHost = host, sourcePage = isSource, prompts = JsonSerializer.Deserialize<JsonElement>(prompts), extractionReason = reason, pageShape = JsonSerializer.Deserialize<JsonElement>(pageShape) };
     }
     public void ShowLogin()
     {
         if (disposed) return;
-        if (initializationFailed)
+        if (recovery.RuntimeMissing)
         {
-            MessageBox.Show("无法启动 Microsoft Edge WebView2。请安装或修复 WebView2 Runtime 后重启组件。\nhttps://developer.microsoft.com/microsoft-edge/webview2", "Copilot Pulse");
+            MessageBox.Show(UiText.T("无法启动 Microsoft Edge WebView2。请安装或修复 WebView2 Runtime 后重启组件。\nhttps://developer.microsoft.com/microsoft-edge/webview2", "Unable to start Microsoft Edge WebView2. Install or repair the WebView2 Runtime and restart Copilot Pulse.\nhttps://developer.microsoft.com/microsoft-edge/webview2"), "Copilot Pulse");
             return;
         }
         windowRequested = true;
@@ -299,8 +449,8 @@ public sealed class SourceMonitor : IDisposable
         window.ShowActivated = true;
         window.Show();
         window.Activate();
-        SetMemoryTarget(false);
-        if (ready) _ = ShowLoginAsync();
+        if (ready) SetMemoryTarget(false);
+        _ = ShowLoginAsync();
     }
 
     private async Task ShowLoginAsync()
@@ -311,9 +461,15 @@ public sealed class SourceMonitor : IDisposable
             try
             {
                 if (disposed || !windowRequested || !window.IsVisible) return;
+                if (!ready || web.CoreWebView2 == null)
+                {
+                    if (!await EnsureInitializedLockedAsync(manual: true) || disposed || !windowRequested || !window.IsVisible) return;
+                }
                 bool navigateToTarget = parkedIdle || parking || web.Source == null || IsParked(web.Source);
                 if (!await WakeForNavigationAsync() || disposed || !windowRequested || !window.IsVisible) return;
-                if (navigateToTarget || web.Source == null || IsParked(web.Source)) web.CoreWebView2.Navigate(Target);
+                var core = web.CoreWebView2;
+                if (core == null) return;
+                if (navigateToTarget || web.Source == null || IsParked(web.Source)) core.Navigate(Target);
             }
             finally { browserGate.Release(); }
         }
@@ -322,7 +478,7 @@ public sealed class SourceMonitor : IDisposable
 
     private Task<bool> WakeForNavigationAsync()
     {
-        if (!ready || disposed) return Task.FromResult(false);
+        if (!ready || disposed || web.CoreWebView2 == null) return Task.FromResult(false);
         parkingGeneration++;
         parkedIdle = false;
         canParkIdle = false;
@@ -351,22 +507,34 @@ public sealed class SourceMonitor : IDisposable
 
     private async Task ParkIdleCoreAsync()
     {
+        var core = web.CoreWebView2;
+        if (core == null || !ready || disposed) return;
         parking = true;
         int generation = parkingGeneration;
+        var ct = browserLifetime.Token;
         try
         {
             var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-            void OnCompleted(object? sender, CoreWebView2NavigationCompletedEventArgs e) => completion.TrySetResult(e.IsSuccess);
-            web.CoreWebView2.NavigationCompleted += OnCompleted;
+            void OnCompleted(object? sender, CoreWebView2NavigationCompletedEventArgs e)
+            {
+                if (!ReferenceEquals(sender, web.CoreWebView2)) return;
+                completion.TrySetResult(e.IsSuccess);
+            }
+            core.NavigationCompleted += OnCompleted;
+            using var reg = ct.Register(() => completion.TrySetCanceled(ct));
             try
             {
-                web.CoreWebView2.Navigate(ParkedUri);
-                var winner = await Task.WhenAny(completion.Task, Task.Delay(TimeSpan.FromSeconds(10)));
-                if (disposed || winner != completion.Task || !completion.Task.Result || generation != parkingGeneration || window.IsVisible) return;
+                core.Navigate(ParkedUri);
+                var winner = await Task.WhenAny(completion.Task, Task.Delay(TimeSpan.FromSeconds(10), ct));
+                if (disposed || ct.IsCancellationRequested || winner != completion.Task || !await completion.Task || generation != parkingGeneration || window.IsVisible) return;
             }
-            finally { web.CoreWebView2.NavigationCompleted -= OnCompleted; }
+            finally { core.NavigationCompleted -= OnCompleted; }
             SetMemoryTarget(true);
             parkedIdle = generation == parkingGeneration && IsParked(web.Source) && !window.IsVisible;
+        }
+        catch (OperationCanceledException) when (disposed || ct.IsCancellationRequested)
+        {
+            parkedIdle = false;
         }
         catch (Exception)
         {
@@ -382,8 +550,9 @@ public sealed class SourceMonitor : IDisposable
         disposed = true;
         parkingGeneration++;
         windowRequested = false;
+        CancelBrowserLifetime();
         window.Closing -= KeepWindow;
-        web.Dispose();
+        try { web.Dispose(); } catch (Exception) { }
         window.Close();
     }
 }

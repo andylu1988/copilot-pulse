@@ -16,23 +16,31 @@ internal static class UpdateHandoff
     {
         await UpdatePolicy.VerifyAsync(installer, release.Digest);
         string application = Environment.ProcessPath ?? throw new IOException("Application path unavailable.");
-        string stage = Path.Combine(Path.GetTempPath(), "CopilotPulse-update", Guid.NewGuid().ToString("N"));
+        string stage = Path.Combine(UpdatePolicy.UpdateStagingRoot, Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(stage);
-        await Task.Run(() => CopyRuntime(AppContext.BaseDirectory, stage));
-        using var parent = Process.GetCurrentProcess();
-        string ticketPath = Path.Combine(stage, "update-ticket.json");
-        File.WriteAllText(ticketPath, JsonSerializer.Serialize(new UpdateTicket(parent.Id, parent.StartTime.ToUniversalTime(), application, Path.GetFullPath(installer), release.Digest, release.Version.ToString(), reviewArguments ?? Array.Empty<string>())));
-        var start = new ProcessStartInfo(Path.Combine(stage, "CopilotPulse.exe")) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = stage };
-        start.ArgumentList.Add("--apply-update"); start.ArgumentList.Add(ticketPath);
-        using var helper = Process.Start(start) ?? throw new IOException("Update helper unavailable.");
-        for (int n = 0; n < 150; n++)
+        try
         {
-            if (File.Exists(ticketPath + ".ready")) return;
-            if (helper.HasExited) throw new IOException("Update helper failed to start.");
-            await Task.Delay(100);
+            await Task.Run(() => CopyRuntime(AppContext.BaseDirectory, stage));
+            using var parent = Process.GetCurrentProcess();
+            string ticketPath = Path.Combine(stage, "update-ticket.json");
+            File.WriteAllText(ticketPath, JsonSerializer.Serialize(new UpdateTicket(parent.Id, parent.StartTime.ToUniversalTime(), application, Path.GetFullPath(installer), release.Digest, release.Version.ToString(), reviewArguments ?? Array.Empty<string>())));
+            var start = new ProcessStartInfo(Path.Combine(stage, "CopilotPulse.exe")) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = stage };
+            start.ArgumentList.Add("--apply-update"); start.ArgumentList.Add(ticketPath);
+            using var helper = Process.Start(start) ?? throw new IOException("Update helper unavailable.");
+            for (int n = 0; n < 150; n++)
+            {
+                if (File.Exists(ticketPath + ".ready")) return;
+                if (helper.HasExited) throw new IOException("Update helper failed to start.");
+                await Task.Delay(100);
+            }
+            if (!helper.HasExited) helper.Kill();
+            throw new IOException("Update helper did not become ready.");
         }
-        if (!helper.HasExited) helper.Kill();
-        throw new IOException("Update helper did not become ready.");
+        catch
+        {
+            try { if (Directory.Exists(stage)) Directory.Delete(stage, true); } catch { }
+            throw;
+        }
     }
     private static void CopyRuntime(string source, string target)
     {
@@ -58,7 +66,7 @@ internal static class UpdateHandoff
             if (!string.Equals(Path.GetDirectoryName(ticketPath), Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory), StringComparison.OrdinalIgnoreCase)) throw new IOException("Invalid helper ticket.");
             ticket = JsonSerializer.Deserialize<UpdateTicket>(File.ReadAllText(ticketPath)) ?? throw new IOException("Missing update ticket.");
             if (Path.GetFileName(ticket.Application) != "CopilotPulse.exe" || !File.Exists(ticket.Application) || !Path.IsPathFullyQualified(ticket.Application)) throw new IOException("Invalid application path.");
-            string updateRoot = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "CopilotPulse-update")) + Path.DirectorySeparatorChar;
+            string updateRoot = Path.GetFullPath(UpdatePolicy.UpdateStagingRoot) + Path.DirectorySeparatorChar;
             if (!Path.GetFullPath(ticket.Installer).StartsWith(updateRoot, StringComparison.OrdinalIgnoreCase) || Path.GetExtension(ticket.Installer) != ".exe") throw new IOException("Invalid installer path.");
             await UpdatePolicy.VerifyAsync(ticket.Installer, ticket.Digest);
             using (var parent = Process.GetProcessById(ticket.ParentId))

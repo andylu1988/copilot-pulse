@@ -56,6 +56,43 @@ public static class UpdatePolicy
         }
         throw new InvalidDataException($"This release has no Windows {(osArch == Architecture.Arm64 ? "ARM64" : "x64")} installer.");
     }
+    public static readonly TimeSpan StagingRetention = TimeSpan.FromHours(24);
+    public static string UpdateStagingRoot => Path.Combine(Path.GetTempPath(), "CopilotPulse-update");
+    public static int CleanupStaleStaging(string? root = null, TimeSpan? maxAge = null, DateTimeOffset? now = null, string? currentBaseDirectory = null)
+    {
+        string targetRoot = Path.GetFullPath(root ?? UpdateStagingRoot);
+        if (!Directory.Exists(targetRoot)) return 0;
+        TimeSpan retention = maxAge ?? StagingRetention;
+        if (retention < TimeSpan.Zero) retention = TimeSpan.Zero;
+        DateTime cutoffUtc = (now ?? DateTimeOffset.UtcNow).UtcDateTime - retention;
+        string? protectedBase = null;
+        string? candidateBase = currentBaseDirectory ?? AppContext.BaseDirectory;
+        if (!string.IsNullOrWhiteSpace(candidateBase))
+            protectedBase = Path.TrimEndingDirectorySeparator(Path.GetFullPath(candidateBase));
+        int removed = 0;
+        foreach (string directory in Directory.EnumerateDirectories(targetRoot))
+        {
+            try
+            {
+                var info = new DirectoryInfo(directory);
+                if ((info.Attributes & FileAttributes.ReparsePoint) != 0) continue;
+                string full = Path.TrimEndingDirectorySeparator(info.FullName);
+                if (protectedBase != null && (string.Equals(protectedBase, full, StringComparison.OrdinalIgnoreCase) ||
+                    protectedBase.StartsWith(full + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)))
+                    continue;
+                DateTime newestUtc = info.LastWriteTimeUtc;
+                foreach (var entry in info.EnumerateFileSystemInfos("*", SearchOption.TopDirectoryOnly))
+                {
+                    if (entry.LastWriteTimeUtc > newestUtc) newestUtc = entry.LastWriteTimeUtc;
+                }
+                if (newestUtc > cutoffUtc) continue;
+                Directory.Delete(full, true);
+                removed++;
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        }
+        return removed;
+    }
     public static async Task VerifyAsync(string path, string digest)
     {
         using var stream = File.OpenRead(path);
@@ -92,7 +129,7 @@ internal sealed class UpdateService
     }
     internal async Task<string> DownloadAsync(UpdateRelease release, CancellationToken cancel)
     {
-        string directory = Path.Combine(Path.GetTempPath(), "CopilotPulse-update", Guid.NewGuid().ToString("N"));
+        string directory = Path.Combine(UpdatePolicy.UpdateStagingRoot, Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
         string path = Path.Combine(directory, release.AssetName);
         try
@@ -115,7 +152,11 @@ internal sealed class UpdateService
             await UpdatePolicy.VerifyAsync(path, release.Digest);
             return path;
         }
-        catch { if (File.Exists(path)) File.Delete(path); throw; }
+        catch
+        {
+            try { if (Directory.Exists(directory)) Directory.Delete(directory, true); } catch { }
+            throw;
+        }
     }
     private static async Task<string> CliAsync(IEnumerable<string> arguments, CancellationToken cancel)
     {

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
@@ -291,7 +291,7 @@ public partial class MainWindow : Window
             await monitor.InitializeAsync(showLogin);
         }
         else if (showLogin) monitor.ShowLogin();
-        else await monitor.RefreshAsync();
+        else await monitor.RefreshAsync(manual: true);
     }
 
     private static bool UsesEmbeddedBrowser() =>
@@ -422,7 +422,7 @@ public partial class MainWindow : Window
         menu.Items.Add("立即刷新", null, (_, _) => Dispatcher.Invoke(() => RefreshNow(this, new RoutedEventArgs())));
         menu.Items.Add("换肤与背景…", null, (_, _) => Dispatcher.Invoke(() => OpenSkins(this, new RoutedEventArgs())));
         menu.Items.Add("用量历史", null, (_, _) => Dispatcher.Invoke(() => OpenHistory(this, new RoutedEventArgs())));
-        menu.Items.Add("Windows 账户登录 / 数据源", null, (_, _) => Dispatcher.Invoke(() => monitor?.ShowLogin()));
+        menu.Items.Add("Windows 账户登录 / 数据源", null, (_, _) => Dispatcher.Invoke(() => OpenSource(this, new RoutedEventArgs())));
         menu.Items.Add("在系统浏览器打开页面", null, (_, _) => Dispatcher.Invoke(OpenSystemBrowser));
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add("退出", null, (_, _) => Dispatcher.Invoke(Close));

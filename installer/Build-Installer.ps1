@@ -18,8 +18,19 @@ $signature = Get-AuthenticodeSignature -LiteralPath $bootstrapper
 if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation') {
     throw 'WebView2 bootstrapper must have a valid Microsoft Corporation signature.'
 }
-[xml]$project = Get-Content -LiteralPath (Join-Path $PSScriptRoot '..\CopilotPulse.csproj')
-$version = [string]$project.Project.PropertyGroup.Version
+$version = $null
+foreach ($propsFile in @('..\Directory.Build.props', '..\CopilotPulse.csproj')) {
+    $propsPath = Join-Path $PSScriptRoot $propsFile
+    if (Test-Path -LiteralPath $propsPath) {
+        [xml]$propsXml = Get-Content -LiteralPath $propsPath
+        $node = $propsXml.SelectSingleNode('//Project/PropertyGroup/Version')
+        if ($node -and -not [string]::IsNullOrWhiteSpace($node.InnerText)) {
+            $version = $node.InnerText.Trim()
+            break
+        }
+    }
+}
+if (-not $version) { throw 'Application version not found in Directory.Build.props or CopilotPulse.csproj.' }
 $build = [IO.Path]::GetFullPath($BuildDirectory)
 $output = [IO.Path]::GetFullPath($OutputDirectory)
 # Every build gets a fresh payload; never package files from an installed/user-data directory.

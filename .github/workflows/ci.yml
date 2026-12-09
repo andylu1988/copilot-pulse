@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run JS parser tests
+        run: node --test tests/parser.test.cjs
+
+      - name: Run HistoryTests
+        shell: pwsh
+        run: dotnet run --project tests/HistoryTests/HistoryTests.csproj -c Release -- "$env:RUNNER_TEMP/history-tests"
+
+      - name: Run SsoPolicy tests
+        run: dotnet run --project tests/SsoPolicy/SsoPolicy.csproj -c Release
+
+      - name: Build Windows x64
+        run: dotnet build CopilotPulse.csproj -c Release -r win-x64 --self-contained false
+
+      - name: Build Windows ARM64
+        run: dotnet build CopilotPulse.csproj -c Release -r win-arm64 --self-contained false

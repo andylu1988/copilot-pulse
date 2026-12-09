@@ -32,7 +32,9 @@ internal static class TaskChecks
         Directory.CreateDirectory(locked);
         try { blocked.Start("Should not persist", now, 60); check("failed write does not mutate task memory", false); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { check("failed write does not mutate task memory", blocked.Tasks.Count == 0); }
 
-        string contendedPath = Path.Combine(directory, "contended-tasks.json");
+        if (OperatingSystem.IsWindows())
+        {
+            string contendedPath = Path.Combine(directory, "contended-tasks.json");
         var contended = new TaskRepository(contendedPath);
         var saved = contended.Start("Before", now, 60);
         using (var held = new FileStream(contendedPath, FileMode.Open, FileAccess.Read, FileShare.Read))
@@ -50,6 +52,26 @@ internal static class TaskChecks
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             { check("persistent lock preserves task state", contended.Tasks.Single().Name == "After" && prior.SequenceEqual(File.ReadAllBytes(contendedPath))); }
         }
+        }
+
+        string skewPath = Path.Combine(directory, "clock-skew-tasks.json");
+        var skewRepo = new TaskRepository(skewPath);
+        var skewed = skewRepo.Start("Clock rollback manual end", now, 60);
+        var lateMarker = now.AddMinutes(5);
+        skewRepo.AddMarker(skewed.Id, "Before NTP step back", lateMarker);
+        skewRepo.End(skewed.Id, now.AddMinutes(3));
+        var reloadedSkew = new TaskRepository(skewPath);
+        check("manual end clamps EndUtc to latest marker on clock rollback", reloadedSkew.Tasks.Single().EndUtc == lateMarker.ToUniversalTime());
+
+        string settleSkewPath = Path.Combine(directory, "clock-skew-settlement.json");
+        var settleSkewRepo = new TaskRepository(settleSkewPath);
+        var settleTask = settleSkewRepo.Start("Clock rollback settlement", now, 60);
+        var settleMarker = now.AddMinutes(12);
+        settleSkewRepo.AddMarker(settleTask.Id, "Late marker", settleMarker);
+        settleSkewRepo.RequestSettlement(settleTask.Id, now.AddMinutes(1));
+        bool settledOnTimeout = settleSkewRepo.AdvanceSettlement(now.AddMinutes(11));
+        var reloadedSettleSkew = new TaskRepository(settleSkewPath);
+        check("settlement timeout clamps EndUtc to latest marker on clock rollback", settledOnTimeout && reloadedSettleSkew.Tasks.Single().EndUtc == settleMarker.ToUniversalTime());
 
         HistoryFrame Frame(int seconds, decimal amount) => HistoryFrame.From(new Consumption { Ok = true, FetchedAt = now.AddSeconds(seconds), Total = amount, Accounts = new() { new Account { Name = "Private Enterprise", Login = "secret-corp-account", Cost = amount } } }, 60);
         var frames = new[] { Frame(-60, 90), Frame(0, 100), Frame(60, 101), Frame(240, 107), Frame(300, 109) };

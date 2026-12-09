@@ -82,12 +82,31 @@ public sealed class TaskRepository
         var task = new MeasurementTask { Name = CleanName(name), StartUtc = start.ToUniversalTime(), Cadence = Math.Clamp(cadence, 15, 900) };
         Commit(tasks.Append(task).ToList()); return task;
     }
+    private static DateTimeOffset MinimumEndUtc(MeasurementTask task)
+    {
+        var minimum = task.StartUtc;
+        if (task.SettlementRequestedUtc.HasValue && task.SettlementRequestedUtc.Value > minimum)
+            minimum = task.SettlementRequestedUtc.Value;
+        if (task.LastSettlementSampleUtc.HasValue && task.LastSettlementSampleUtc.Value > minimum)
+            minimum = task.LastSettlementSampleUtc.Value;
+        if (task.Markers != null)
+        {
+            foreach (var marker in task.Markers)
+            {
+                if (marker != null && marker.TimeUtc > minimum) minimum = marker.TimeUtc;
+            }
+        }
+        return minimum.ToUniversalTime();
+    }
     public void End(string id, DateTimeOffset end)
     {
         var task = tasks.Single(t => t.Id == id);
         if (task.EndUtc != null) return;
-        if (end < task.StartUtc) throw new InvalidOperationException("End before start; check the system clock");
-        Change(id, t => { t.EndUtc = end.ToUniversalTime(); if (t.SettlementResult.Length == 0) t.SettlementResult = "manual"; });
+        var endUtc = end.ToUniversalTime();
+        if (endUtc < task.StartUtc) throw new InvalidOperationException("End before start; check the system clock");
+        var minimumEnd = MinimumEndUtc(task);
+        if (endUtc < minimumEnd) endUtc = minimumEnd;
+        Change(id, t => { t.EndUtc = endUtc; if (t.SettlementResult.Length == 0) t.SettlementResult = "manual"; });
     }
     private void Change(string id, Action<MeasurementTask> change) => Commit(tasks.Select(t => { if (t.Id != id) return t; var copy = t.Copy(); change(copy); return copy; }).ToList());
     public void Rename(string id, string name) => Change(id, t => t.Name = CleanName(name));
@@ -113,8 +132,15 @@ public sealed class TaskRepository
         if (!sample && !timeout) return false;
         bool complete = timeout || task.SettlementSamples + (sample ? 1 : 0) >= 3;
         Change(task.Id, t => {
-            if (sample) { t.LastSettlementSampleUtc = sampleUtc; t.SettlementSamples++; }
-            if (complete) { t.EndUtc = now.ToUniversalTime(); t.SettlementResult = t.SettlementSamples >= 3 ? "observed" : "timeout"; }
+            if (sample) { t.LastSettlementSampleUtc = sampleUtc!.Value.ToUniversalTime(); t.SettlementSamples++; }
+            if (complete)
+            {
+                var endUtc = now.ToUniversalTime();
+                var minimumEnd = MinimumEndUtc(t);
+                if (endUtc < minimumEnd) endUtc = minimumEnd;
+                t.EndUtc = endUtc;
+                t.SettlementResult = t.SettlementSamples >= 3 ? "observed" : "timeout";
+            }
         });
         return complete;
     }

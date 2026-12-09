@@ -69,3 +69,13 @@ test('Standard limit pages still reject missing accounts and mismatched totals',
   assert.equal(parse(standard.slice(0, standard.indexOf('\nExample Organization'))).reason, 'incomplete-accounts');
   assert.equal(parse(standard.replace('$1,234.56', '$9,999.00')).reason, 'total-mismatch');
 });
+test('returns reason login for Sign in and Sign in with Microsoft pages', () => {
+  assert.deepEqual(parse('GitHub Copilot\nSign in\nUse your corporate account'), { ok: false, reason: 'login' });
+  assert.deepEqual(parse('GitHub Copilot\nSign in with Microsoft'), { ok: false, reason: 'login' });
+});
+test('treats page showing both Loading... and Sign in as missing-section', () => {
+  assert.deepEqual(parse('Loading...\nSign in'), { ok: false, reason: 'missing-section' });
+});
+test('returns missing-section when consumption section is absent without Sign in', () => {
+  assert.deepEqual(parse('GitHub Copilot\nUnexpected maintenance banner'), { ok: false, reason: 'missing-section' });
+});

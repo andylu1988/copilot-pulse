@@ -56,5 +56,11 @@ internal static class WorkspaceChecks
         using var doc=JsonDocument.Parse(json);
         check("JSON v2 exports markers and settlement",doc.RootElement.GetProperty("schemaVersion").GetInt32()==2&&json.Contains("observed")&&json.Contains("Marker"));
         check("anonymous JSON removes marker descriptions",!json.Contains("Run tests")&&!json.Contains("Renamed"));
+        check("heatmap missing day has zero strength", ActivitySummary.HeatStrength(null, 100) == 0);
+        check("heatmap zero delta has zero strength", ActivitySummary.HeatStrength(0m, 100) == 0);
+        check("heatmap negative delta has zero strength", ActivitySummary.HeatStrength(-5m, 100) == 0);
+        check("heatmap maximum delta hits max tier", Math.Abs(ActivitySummary.HeatStrength(100m, 100) - 0.76) < 0.0001);
+        double lowStrength = ActivitySummary.HeatStrength(1m, 100);
+        check("heatmap positive delta stays in active color band", lowStrength > 0.14 && lowStrength < 0.76);
     }
 }

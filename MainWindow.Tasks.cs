@@ -43,7 +43,7 @@ public partial class MainWindow
                 SavePreferences();
             }
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or System.Text.Json.JsonException)
         {
             measurementTasks = null;
             taskStorageError = UiText.T("任务记录暂不可读写，原文件已保留。请检查磁盘和权限。", "Task storage unavailable; original file retained. Check disk and permissions.");

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -25,6 +25,7 @@ public partial class MainWindow
     [DllImport("user32.dll", EntryPoint = "GetWindowLongW")] private static extern int ReadWindowStyle(IntPtr window, int index);
     [DllImport("user32.dll", EntryPoint = "SetWindowLongW")] private static extern int WriteWindowStyle(IntPtr window, int index, int value);
     [StructLayout(LayoutKind.Sequential)] private struct DesktopRect { public int Left, Top, Right, Bottom; }
+    private const string WhatsNewVersion = "1.15.0";
     private void InitializeWorkspace()
     {
         preferences.TaskTemplates ??= new();
@@ -34,7 +35,7 @@ public partial class MainWindow
         MouseEnter += (_, _) => { desktopIdle = DateTimeOffset.UtcNow; RevealTucked(); };
         MouseMove += (_, _) => desktopIdle = DateTimeOffset.UtcNow;
         _ = RefreshArchivesAsync();
-        if (!App.Demo && !App.Smoke && preferences.LastSeenVersion != "1.15.0")
+        if (!App.Demo && !App.Smoke && preferences.LastSeenVersion != WhatsNewVersion)
             Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(ShowWhatsNew));
     }
     private void ShowWhatsNew()
@@ -45,7 +46,7 @@ public partial class MainWindow
         body.Children.Add(new TextBlock { Text = UiText.T("• 原生 Windows ARM64 / x64 双架构与在线自动切换\n• 电源感知自适应帧率、冻结渲染缓存与后台低内存采集\n• 一键贴边收纳与中央恢复、桌面显示预设与可见增长脉冲\n• 数据新鲜度外框、开机启动与分类设置页", "• Native Windows ARM64 / x64 packages and automatic arch upgrade\n• Power-aware FPS pacing, frozen render caches and idle WebView2 memory target\n• Immediate edge tuck & center recovery, desktop presets and visible growth pulse\n• Data freshness frame, launch at sign-in and organized settings"), TextWrapping = TextWrapping.Wrap, LineHeight = 25 });
         body.Children.Add(InsightUi.Button(UiText.T("打开桌面与收纳设置", "Open desktop & tuck settings"), () => { window.Close(); OpenWorkspace(); }));
         body.Children.Add(InsightUi.Button(UiText.T("知道了", "Got it"), () => window.Close()));
-        window.Closed += (_, _) => { preferences.LastSeenVersion = "1.15.0"; SavePreferences(); };
+        window.Closed += (_, _) => { preferences.LastSeenVersion = WhatsNewVersion; SavePreferences(); };
         window.Show();
     }
     private void ToggleAmountPrivacy()
@@ -366,13 +367,19 @@ public partial class MainWindow
                 decimal maximum = Math.Max(.01m, archive.Days.Max(d => d.Delta ?? 0));
                 var accent = (Color)ColorConverter.ConvertFromString(SkinTheme.Current.Accent);
                 var surface = (Color)ColorConverter.ConvertFromString(SkinTheme.Current.Panel);
-                SolidColorBrush Heat(double strength) => new(Color.FromRgb((byte)(surface.R + (accent.R - surface.R) * strength), (byte)(surface.G + (accent.G - surface.G) * strength), (byte)(surface.B + (accent.B - surface.B) * strength)));
+                SolidColorBrush Heat(double strength)
+                {
+                    double clamped = double.IsFinite(strength) ? Math.Clamp(strength, 0, 1) : 0;
+                    var brush = new SolidColorBrush(Color.FromRgb((byte)(surface.R + (accent.R - surface.R) * clamped), (byte)(surface.G + (accent.G - surface.G) * clamped), (byte)(surface.B + (accent.B - surface.B) * clamped)));
+                    brush.Freeze();
+                    return brush;
+                }
                 int offset = ((int)archive.Days[0].Date.DayOfWeek + 6) % 7;
                 for (int i = 0; i < offset; i++) grid.Children.Add(new Border());
                 foreach (var day in archive.Days)
                 {
                     bool future = day.Date > DateTime.Today, today = day.Date == DateTime.Today;
-                    double strength = day.Delta.HasValue ? .14 + .62 * Math.Sqrt((double)(day.Delta.Value / maximum)) : 0;
+                    double strength = ActivitySummary.HeatStrength(day.Delta, maximum);
                     string value = !day.Delta.HasValue ? UiText.T("无连续采样", "No continuous samples") : preferences.HideAmounts ? "••••" : day.Delta.Value.ToString("C2", Us);
                     var tile = new Grid();
                     var ink = strength > .52 ? SkinTheme.Resolve(SkinTheme.Current.Chart) : SkinTheme.Resolve(future ? SkinTheme.Current.Faint : SkinTheme.Current.Text);

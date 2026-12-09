@@ -21,11 +21,12 @@ public partial class MainWindow
     private string? stagedInstaller;
     private bool checkingUpdate, freshUpdateCheck, installingUpdate;
 
-    private static bool IsLocalWorkspacePreview => typeof(App).Assembly.GetName().Version == new Version(1, 14, 0, 1);
+    private static bool IsLocalWorkspacePreview => typeof(App).Assembly.GetName().Version is { Revision: > 0 };
 
     private void StartAutomaticUpdates()
     {
         if (App.Demo || App.Smoke || IsLocalWorkspacePreview) return; // Local preview must not install production releases.
+        _ = Task.Run(() => UpdatePolicy.CleanupStaleStaging());
         updateState = Store.Read<AutoUpdateState>("update-state.json") ?? new();
         if (!Version.TryParse(updateState.Version, out var pending) || pending <= UpdatePolicy.Current)
         {
