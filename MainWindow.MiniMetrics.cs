@@ -50,14 +50,36 @@ public partial class MainWindow
         dual.Click += (_, _) => { preferences.MiniDualMetrics = dual.IsChecked; RefreshUsageProgress(); SavePreferences(); };
         yield return dual;
         var secondary = new MenuItem { Header = UiText.T("副指标 ▸", "Secondary metric"), Tag = "secondary" };
-        foreach (var key in new[] { "auto", "total", "today", "24h", "7d", "month", "task" })
+        foreach (var key in new[] { "auto", "total", "today", "24h", "7d", "month", "rate", "task" })
         {
-            string label = key == "auto" ? UiText.T("自动搭配", "Automatic pairing") : key == "total" ? UiText.T("本月累计", "Monthly total") : key == "task" ? UiText.T("任务增量", "Task delta") : UiText.Range(key) + UiText.T("增量", " delta");
+            string label = key == "auto" ? UiText.T("自动搭配", "Automatic pairing")
+                : key == "total" ? UiText.T("本月累计", "Monthly total")
+                : key == "task" ? UiText.T("任务增量", "Task delta")
+                : key == "rate" ? UiText.T("消耗速率 ($/h)", "Burn rate ($/h)")
+                : UiText.Range(key) + UiText.T("增量", " delta");
             var item = new MenuItem { Header = label, Tag = key, IsCheckable = true, IsChecked = preferences.MiniDualMetrics && preferences.MiniSecondaryMetric == key, IsEnabled = key != "task" || HasActiveMeasurement };
             item.Click += (_, _) => SelectMiniSecondaryMetric(key);
             secondary.Items.Add(item);
         }
         yield return secondary;
+        yield return new Separator();
+        var taskToggle = new MenuItem
+        {
+            Header = HasActiveMeasurement ? UiText.T("结束并保存计量", "End & save measurement") : UiText.T("开始任务计量…", "Start task measurement…"),
+            Tag = "task-toggle"
+        };
+        taskToggle.Click += (_, _) => ToggleRecordPoint(this, new RoutedEventArgs());
+        yield return taskToggle;
+        if (HasActiveMeasurement)
+        {
+            var markerItem = new MenuItem
+            {
+                Header = UiText.T("添加阶段标记…", "Add stage marker…"),
+                Tag = "task-marker"
+            };
+            markerItem.Click += (_, _) => AddTaskMarker();
+            yield return markerItem;
+        }
     }
     private void SelectMiniSecondaryMetric(string key)
     {

@@ -36,6 +36,13 @@
       <Grid Margin="0,0,0,8"><TextBlock Text="本月内部用量" FontSize="13" Foreground="{DynamicResource SkinMuted}"/><Border HorizontalAlignment="Right" CornerRadius="6" BorderBrush="#557EC8B8" BorderThickness="1" ClipToBounds="True"><Grid><local:GlassBackdrop/><Border Background="#22FFFFFF"/><TextBlock x:Name="MonthLabel" Margin="8,3" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource SkinText}"/></Grid></Border></Grid>
       <local:MoneyReadout x:Name="FullAmount" Height="61"/>
       <TextBlock x:Name="UsageProgress" FontSize="11" Foreground="{DynamicResource SkinAccent}" Margin="1,4,0,0" TextWrapping="Wrap" Visibility="Collapsed"/>
+      <StackPanel x:Name="PacingBar" Visibility="Collapsed" Margin="1,6,0,2">
+        <Grid x:Name="PacingTrack" Height="5" Background="#253349" ClipToBounds="True" SizeChanged="PacingTrackSizeChanged">
+          <Border x:Name="PacingFill" HorizontalAlignment="Left" Background="{DynamicResource SkinAccent}" CornerRadius="2"/>
+          <Border x:Name="PacingTimeMarker" Width="2" HorizontalAlignment="Left" Background="#E8F1FF" Opacity="0.85"/>
+        </Grid>
+        <TextBlock x:Name="PacingLabel" FontSize="10" Foreground="{DynamicResource SkinMuted}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+      </StackPanel>
       <Border x:Name="WarningBox" Visibility="Collapsed" CornerRadius="10" Background="#382A12" BorderBrush="#FFC857" BorderThickness="1.5" Padding="12,10" Margin="0,10,0,2">
         <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
           <Grid Width="23" Height="23" VerticalAlignment="Top" Margin="0,1,10,0"><Path Fill="#FFC857" Data="M11.5,1 L23,22 L0,22 Z"/><TextBlock Text="!" Foreground="#382A12" FontFamily="Segoe UI" FontSize="16" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,3,0,0"/></Grid>

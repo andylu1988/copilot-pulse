@@ -121,35 +121,9 @@ public partial class MainWindow
     }
     private void RefreshUsageProgress()
     {
-        string text = "";
-        string mini = "";
-        if (data != null)
-        {
-            if (preferences.WarningEnabled && preferences.WarningMode == "amount")
-            {
-                decimal percent = data.Total / preferences.WarningAmount * 100;
-                text = UiText.T($"已达金额阈值的 {percent:0.00}% · 阈值 {Money(preferences.WarningAmount)}", $"{percent:0.00}% of amount threshold · {Money(preferences.WarningAmount)}");
-                mini = UiText.T($"阈值进度 {percent:0.00}%", $"Threshold {percent:0.00}%");
-            }
-            else
-            {
-                var available = data.Accounts.Select(SettingsPolicy.QuotaPercent).Where(p => p.HasValue).Select(p => p!.Value).ToArray();
-                if (available.Length > 0)
-                {
-                    decimal max = available.Max();
-                    text = UiText.T($"最高账户配额使用 {max:0.00}%", $"Highest account quota used {max:0.00}%");
-                    if (preferences.WarningEnabled) text += UiText.T($" · 警告线 {preferences.WarningPercent:0.##}%", $" · Warn at {preferences.WarningPercent:0.##}%");
-                    mini = UiText.T($"最高配额 {max:0.00}%", $"Max quota {max:0.00}%");
-                }
-                else
-                {
-                    text = UiText.T("页面未提供具体配额，百分比不可计算", "No numeric quota; percentage unavailable");
-                    mini = UiText.T("配额百分比 —", "Quota —");
-                }
-            }
-            if (data.FetchedAt.UtcDateTime.Month != DateTime.UtcNow.Month || data.FetchedAt.UtcDateTime.Year != DateTime.UtcNow.Year)
-                text += UiText.T(" · 上月缓存", " · Previous month cached");
-        }
+        var formatted = UsageProgressPolicy.Format(data, preferences, DateTimeOffset.UtcNow, Money);
+        string text = formatted.FullText;
+        string mini = formatted.MiniText;
         UsageProgress.Text = text;
         UsageProgress.Visibility = text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         bool warningActive = data != null && usageWarnings.Active(data, preferences).Count > 0;
@@ -184,12 +158,63 @@ public partial class MainWindow
             string key = EffectiveMiniSecondaryMetric;
             string secondary = key == "total" ? UiText.T("本月 ", "Month ") + (data == null ? "—" : Money(data.Total))
                 : key == "task" ? UiText.T("任务 Δ ", "Task Δ ") + FormatDelta(miniBaselineDelta)
+                : key == "rate" ? UiText.T("速率 ", "Rate ") + (preferences.HideAmounts ? "••••" : recentBurnRatePerHour.HasValue ? $"${recentBurnRatePerHour.Value:0.00}/h" : "—")
                 : UiText.Range(key) + " Δ " + FormatDelta(key == "today" ? miniTodayDelta : miniSecondaryDelta);
             mini = (warningActive ? "⚠ " : "") + secondary;
             MiniUsageProgress.FontWeight = warningActive ? FontWeights.Bold : FontWeights.SemiBold;
         }
         MiniUsageProgress.Text = mini;
+        MiniUsageProgress.Visibility = string.IsNullOrEmpty(mini) ? Visibility.Collapsed : Visibility.Visible;
         MiniUsageProgress.ToolTip = text;
+        RefreshPacingBar();
         RefreshNumericState();
+    }
+
+    private void PacingTrackSizeChanged(object sender, SizeChangedEventArgs e) => RefreshPacingBar();
+
+    private void RefreshPacingBar()
+    {
+        if (!IsInitialized) return;
+        var pacing = QuotaForecasting.Pacing(data, preferences, DateTimeOffset.UtcNow);
+        if (pacing == null)
+        {
+            PacingBar.Visibility = Visibility.Collapsed;
+            return;
+        }
+        PacingBar.Visibility = Visibility.Visible;
+        double trackWidth = PacingTrack.ActualWidth;
+        if (trackWidth > 0)
+        {
+            double usedRatio = Math.Clamp((double)pacing.UsedRatio, 0, 1);
+            double elapsedRatio = Math.Clamp((double)pacing.ElapsedRatio, 0, 1);
+            PacingFill.Width = trackWidth * usedRatio;
+            double markerX = Math.Clamp(trackWidth * elapsedRatio - 1, 0, Math.Max(0, trackWidth - 2));
+            PacingTimeMarker.Margin = new Thickness(markerX, 0, 0, 0);
+        }
+        if (pacing.Status is "exceeded" or "ahead")
+            PacingFill.Background = WarningForegroundBrush;
+        else
+            PacingFill.SetResourceReference(Border.BackgroundProperty, "SkinAccent");
+
+        string paceTag = pacing.Status switch
+        {
+            "exceeded" => UiText.T("已超出参考金额", "Above target"),
+            "ahead" => UiText.T("消耗偏快", "Ahead of pace"),
+            "under" => UiText.T("低于时间进度", "Under pace"),
+            _ => UiText.T("节奏均衡", "On track")
+        };
+        if (preferences.HideAmounts)
+        {
+            PacingLabel.Text = UiText.T($"月时间 {pacing.ElapsedRatio * 100:0.#}% · {paceTag}", $"Month {pacing.ElapsedRatio * 100:0.#}% · {paceTag}");
+        }
+        else
+        {
+            PacingLabel.Text = UiText.T(
+                $"时间 {pacing.ElapsedRatio * 100:0.#}% · {paceTag} · 剩余日均 {Money(pacing.DailyAllowanceRemaining)}",
+                $"Time {pacing.ElapsedRatio * 100:0.#}% · {paceTag} · {Money(pacing.DailyAllowanceRemaining)}/day left");
+        }
+        PacingBar.ToolTip = UiText.T(
+            $"白线为本月已过时间比例（{pacing.ElapsedRatio * 100:0.#}%），进度条为当前金额占比（{pacing.UsedRatio * 100:0.#}%）。",
+            $"Marker shows elapsed month ({pacing.ElapsedRatio * 100:0.#}%); bar shows spend ({pacing.UsedRatio * 100:0.#}%).");
     }
 }

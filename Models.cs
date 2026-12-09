@@ -79,6 +79,14 @@ public sealed class Preferences
     public bool EdgeSnap { get; set; } = true;
     public bool EdgeTuck { get; set; }
     public bool HideForFullscreen { get; set; }
+    public bool CollapseZeroAccounts { get; set; } = true;
+    public bool SpikeAlertEnabled { get; set; }
+    public int SpikeWindowMinutes { get; set; } = 15;
+    public decimal SpikeAmount { get; set; } = 15m;
+    public bool ExportStatusSummary { get; set; }
+    public bool WebhookEnabled { get; set; }
+    public string WebhookUrl { get; set; } = "";
+    public bool WebViewColdSleep { get; set; }
     public string LastSeenVersion { get; set; } = "";
     public double Left { get; set; } = -1;
     public double Top { get; set; } = -1;

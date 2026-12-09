@@ -330,3 +330,50 @@ public static class TaskExport
             attempts = events
         }, Store.Json);
 }
+
+public sealed record TaskTemplateSummary(string Name, int RunCount, int MeasuredCount, TimeSpan TotalDuration, decimal? TotalDelta, decimal? AverageDelta, decimal? RatePerHour);
+
+public static class TaskAggregation
+{
+    public static IReadOnlyList<TaskTemplateSummary> Summarize(IReadOnlyList<MeasurementTask> tasks, IReadOnlyList<HistoryFrame> frames, DateTimeOffset now)
+    {
+        if (tasks.Count == 0) return Array.Empty<TaskTemplateSummary>();
+        var groups = new Dictionary<string, (string DisplayName, int RunCount, int MeasuredCount, TimeSpan TotalDuration, decimal TotalDelta, TimeSpan MeasuredDuration)>(StringComparer.OrdinalIgnoreCase);
+        foreach (var task in tasks)
+        {
+            string cleanName = TaskRepository.CleanName(task.Name);
+            var end = task.EndUtc ?? now;
+            var duration = end > task.StartUtc ? end - task.StartUtc : TimeSpan.Zero;
+            var slice = SamplingHealth.SliceSorted(frames, f => f.Time, task.StartUtc, end);
+            decimal? delta = HistoryMath.BaselineNetChange(slice, null);
+
+            if (!groups.TryGetValue(cleanName, out var entry))
+                entry = (cleanName, 0, 0, TimeSpan.Zero, 0m, TimeSpan.Zero);
+
+            entry.RunCount++;
+            entry.TotalDuration += duration;
+            if (delta.HasValue)
+            {
+                entry.MeasuredCount++;
+                entry.TotalDelta += delta.Value;
+                entry.MeasuredDuration += duration;
+            }
+            groups[cleanName] = entry;
+        }
+
+        return groups.Values
+            .Select(g =>
+            {
+                decimal? total = g.MeasuredCount > 0 ? g.TotalDelta : null;
+                decimal? avg = g.MeasuredCount > 0 ? g.TotalDelta / g.MeasuredCount : null;
+                decimal? rate = g.MeasuredCount > 0 && g.MeasuredDuration.TotalMinutes >= 1
+                    ? g.TotalDelta / (decimal)g.MeasuredDuration.TotalHours
+                    : null;
+                return new TaskTemplateSummary(g.DisplayName, g.RunCount, g.MeasuredCount, g.TotalDuration, total, avg, rate);
+            })
+            .OrderByDescending(s => s.TotalDelta ?? -1m)
+            .ThenByDescending(s => s.RunCount)
+            .ThenBy(s => s.Name, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+    }
+}

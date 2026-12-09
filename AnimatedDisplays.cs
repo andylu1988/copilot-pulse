@@ -48,14 +48,24 @@ public abstract class AnimatedDisplay : FrameworkElement
         Loaded += (_,_) =>
         {
             AttachHostWindow(Window.GetWindow(this));
-            if(!subscribed) { SystemParameters.StaticPropertyChanged += SystemChanged; subscribed=true; }
+            if(!subscribed)
+            {
+                SystemParameters.StaticPropertyChanged += SystemChanged;
+                PlatformRuntime.SessionStateChanged += SessionChanged;
+                subscribed=true;
+            }
             RefreshAppearance();
         };
         Unloaded += (_,_) =>
         {
             animation.Stop();
             AttachHostWindow(null);
-            if(subscribed) { SystemParameters.StaticPropertyChanged-=SystemChanged;subscribed=false; }
+            if(subscribed)
+            {
+                SystemParameters.StaticPropertyChanged -= SystemChanged;
+                PlatformRuntime.SessionStateChanged -= SessionChanged;
+                subscribed=false;
+            }
         };
         IsVisibleChanged += (_,_) => RefreshAppearance();
     }
@@ -84,6 +94,7 @@ public abstract class AnimatedDisplay : FrameworkElement
         hostWindow?.WindowState == WindowState.Minimized);
     private bool ShouldAnimate => IsLoaded && IsVisible && MotionAllowed && (HasAmbient || Pulse>0);
     private void SystemChanged(object? sender,PropertyChangedEventArgs e) { if(e.PropertyName is nameof(SystemParameters.ClientAreaAnimation) or nameof(SystemParameters.HighContrast)) Dispatcher.Invoke(RefreshAppearance); }
+    private void SessionChanged(bool _) { if (!Dispatcher.HasShutdownStarted) Dispatcher.BeginInvoke(new Action(RefreshAppearance)); }
 #if ENABLE_REVIEW_HARNESS
     internal double AnimationIntervalMs => animation.Interval.TotalMilliseconds;
 #endif

@@ -39,6 +39,29 @@ public static class UsageInsights
         try { hours = remaining / rate.PerHour; } catch (OverflowException) { return null; }
         return hours > 24m * 366 * 100 || hours > (decimal)(DateTimeOffset.MaxValue - now).TotalHours ? null : now.AddHours((double)hours);
     }
+
+    public static decimal? RecentSpikeDelta(IReadOnlyList<HistoryFrame> history, int windowMinutes, DateTimeOffset now)
+    {
+        var month = HistoryRanges.Start("month", now);
+        var from = now.AddMinutes(-Math.Max(1, windowMinutes));
+        if (from < month) from = month;
+        var subset = history.Where(f => f.Time >= from && f.Time <= now).OrderBy(f => f.Time).ToArray();
+        return HistoryMath.BaselineNetChange(subset, null);
+    }
+
+    public static UsageRate? RecentTotalRate(IReadOnlyList<HistoryFrame> history, TimeSpan window, DateTimeOffset now)
+    {
+        var month = HistoryRanges.Start("month", now);
+        var from = now - window;
+        if (from < month) from = month;
+        var subset = history.Where(f => f.Time >= from && f.Time <= now).OrderBy(f => f.Time).ToArray();
+        if (subset.Length < 2) return null;
+        decimal? delta = HistoryMath.BaselineNetChange(subset, null);
+        if (!delta.HasValue || delta.Value < 0) return null;
+        double minutes = (subset[^1].Time - subset[0].Time).TotalMinutes;
+        if (minutes < 1) return null;
+        return new UsageRate(delta.Value / (decimal)(minutes / 60.0), subset[0].Time, subset[^1].Time, subset.Length);
+    }
 }
 
 public sealed class ReminderState
