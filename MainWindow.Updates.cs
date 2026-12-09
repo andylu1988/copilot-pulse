@@ -186,7 +186,7 @@ public partial class MainWindow
                 : key == "task" ? UiText.T("任务 Δ ", "Task Δ ") + FormatDelta(miniBaselineDelta)
                 : UiText.Range(key) + " Δ " + FormatDelta(key == "today" ? miniTodayDelta : miniSecondaryDelta);
             mini = (warningActive ? "⚠ " : "") + secondary;
-            MiniUsageProgress.FontWeight = FontWeights.SemiBold;
+            MiniUsageProgress.FontWeight = warningActive ? FontWeights.Bold : FontWeights.SemiBold;
         }
         MiniUsageProgress.Text = mini;
         MiniUsageProgress.ToolTip = text;

@@ -17,6 +17,7 @@ internal sealed class AboutViewModel : INotifyPropertyChanged
     private string checkedAt = "—";
     private string status = "";
     private bool checking;
+    private Task? activeCheck;
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -84,9 +85,15 @@ internal sealed class AboutViewModel : INotifyPropertyChanged
 
     public bool IsRefreshEnabled => !checking;
 
-    internal async Task CheckLatestAsync(CancellationToken cancel)
+    internal Task CheckLatestAsync(CancellationToken cancel)
     {
-        if (checking || cancel.IsCancellationRequested) return;
+        if (cancel.IsCancellationRequested) return Task.CompletedTask;
+        if (activeCheck is { IsCompleted: false }) return activeCheck;
+        return activeCheck = CheckLatestCoreAsync(cancel);
+    }
+
+    private async Task CheckLatestCoreAsync(CancellationToken cancel)
+    {
         SetChecking(true);
         Status = UiText.Get("About_CheckingStatus", En);
         try
@@ -117,6 +124,7 @@ internal sealed class AboutViewModel : INotifyPropertyChanged
         }
         finally
         {
+            activeCheck = null;
             SetChecking(false);
         }
     }

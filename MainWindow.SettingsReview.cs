@@ -87,7 +87,7 @@ public partial class MainWindow
         SetDisplayMode("full"); preferences.SkinId = "midnight"; ApplySettings();
 
         preferences.WarningEnabled = false; ApplySettings(); Check("warning disabled hidden", WarningBox.Visibility == Visibility.Collapsed);
-        Check("mini warning clears when disabled", !MiniUsageProgress.Text.StartsWith("⚠ ") && MiniUsageProgress.FontWeight == FontWeights.Normal);
+        Check("mini warning clears when disabled", !MiniUsageProgress.Text.StartsWith("⚠ ") && MiniUsageProgress.FontWeight == (preferences.MiniDualMetrics ? FontWeights.SemiBold : FontWeights.Normal));
         preferences.WarningEnabled = true; preferences.WarningMode = "amount"; preferences.WarningAmount = 2000; ApplySettings();
         Check("below-threshold progress remains visible", UsageProgress.Visibility == Visibility.Visible && UsageProgress.Text.Contains("61.73%") && WarningBox.Visibility == Visibility.Collapsed);
         Check("mini warning clears below threshold", !MiniUsageProgress.Text.StartsWith("⚠ "));
@@ -106,7 +106,8 @@ public partial class MainWindow
         preferences.WarningMode = "percent"; ApplySettings();
         Check("quota percentage uses numeric limit", UsageProgress.Text.Contains("1.20%"));
         Check("unknown quota has no invented percentage", SettingsPolicy.QuotaPercent(new Account { Cost = 50, Percent = 75 }) == null);
-        updateState = new AutoUpdateState { Repository = preferences.UpdateRepository, Version = "1.12.0", FirstSeenUtc = DateTimeOffset.UtcNow };
+        var nextVersion = new Version(UpdatePolicy.Current.Major, UpdatePolicy.Current.Minor + 1, 0);
+        updateState = new AutoUpdateState { Repository = preferences.UpdateRepository, Version = nextVersion.ToString(), FirstSeenUtc = DateTimeOffset.UtcNow };
         RefreshUpdateBadge(); await Task.Delay(80);
         Check("new version button visible", NewVersionButton.Visibility == Visibility.Visible);
         var headerButtons = (StackPanel)NewVersionButton.Parent;
@@ -126,7 +127,7 @@ public partial class MainWindow
         var expectedVersion = UpdatePolicy.NormalizeVersion(typeof(MainWindow).Assembly.GetName().Version!);
         Check("local display matches actual application assembly", UpdatePolicy.Current == expectedVersion);
         var events = new List<string>();
-        var candidate = new UpdateRelease(new Version(1,12,0), "v1.12.0", preferences.UpdateRepository, "review.exe", "", "");
+        var candidate = new UpdateRelease(nextVersion, "v" + nextVersion, preferences.UpdateRepository, "review.exe", "", "");
         var reviewPath = Path.Combine(directory, "review-download.bin");
         var steps = new UpdateActions(
             (_, _) => { events.Add("check"); return Task.FromResult<UpdateRelease?>(candidate); },

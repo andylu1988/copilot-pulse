@@ -48,6 +48,18 @@ public sealed class WindowViewModelTests : IDisposable
         await errVm.CheckLatestAsync(CancellationToken.None);
         Assert.Equal("暂时无法检查", errVm.CloudVersion);
         Assert.True(errVm.IsRefreshEnabled);
+
+        var pendingTcs = new TaskCompletionSource<Version?>();
+        int checkCalls = 0;
+        var coalescedVm = new AboutViewModel(prefs, (_, _) => { checkCalls++; return pendingTcs.Task; }, isEnglish: () => false);
+        var firstCheck = coalescedVm.CheckLatestAsync(CancellationToken.None);
+        var duplicateCheck = coalescedVm.CheckLatestAsync(CancellationToken.None);
+        Assert.Equal(1, checkCalls);
+        Assert.Same(firstCheck, duplicateCheck);
+        Assert.False(duplicateCheck.IsCompleted);
+        pendingTcs.SetResult(newer);
+        await Task.WhenAll(firstCheck, duplicateCheck);
+        Assert.Equal(newer.ToString(), coalescedVm.CloudVersion);
     }
 
     [Fact]
@@ -64,6 +76,8 @@ public sealed class WindowViewModelTests : IDisposable
         var first = vm.ReloadAsync();
         var duplicateWhileBusy = vm.ReloadAsync();
         Assert.Equal(1, calls);
+        Assert.Same(first, duplicateWhileBusy);
+        Assert.False(duplicateWhileBusy.IsCompleted);
 
         tcs.SetResult(new DiagnosticReport(
             DateTimeOffset.UtcNow,

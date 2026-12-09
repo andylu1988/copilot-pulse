@@ -24,7 +24,7 @@ internal sealed class DiagnosticsViewModel : INotifyPropertyChanged
 
     private DiagnosticReport? report;
     private string statusMessage = "";
-    private bool busy;
+    private Task? activeReload;
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -79,10 +79,15 @@ internal sealed class DiagnosticsViewModel : INotifyPropertyChanged
 
     public bool HasStatusMessage => !string.IsNullOrEmpty(statusMessage);
 
-    internal async Task ReloadAsync()
+    internal Task ReloadAsync()
     {
-        if (busy || isClosed()) return;
-        busy = true;
+        if (isClosed()) return Task.CompletedTask;
+        if (activeReload is { IsCompleted: false }) return activeReload;
+        return activeReload = ReloadCoreAsync();
+    }
+
+    private async Task ReloadCoreAsync()
+    {
         try
         {
             var loaded = await diagnose();
@@ -106,7 +111,7 @@ internal sealed class DiagnosticsViewModel : INotifyPropertyChanged
         }
         finally
         {
-            busy = false;
+            activeReload = null;
         }
     }
 
