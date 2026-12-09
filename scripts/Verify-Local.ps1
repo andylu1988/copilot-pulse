@@ -3,6 +3,7 @@ param(
     [switch]$RunWebViewSmoke,
     [switch]$RunSsoCheck,
     [switch]$RunInstallerValidation,
+    [string]$IsccPath,
     [string]$OutputRoot = (Join-Path ([IO.Path]::GetTempPath()) 'CopilotPulse-LocalVerify')
 )
 
@@ -19,10 +20,127 @@ function Invoke-Checked([string]$Label, [scriptblock]$Action) {
     }
 }
 
+function Resolve-InnoSetupCompiler([string]$ExplicitPath) {
+    function Try-IsccFromDir([string]$Dir) {
+        if ([string]::IsNullOrWhiteSpace($Dir)) { return $null }
+        $trimmed = $Dir.Trim().Trim('"')
+        if (-not $trimmed) { return $null }
+        $exe = Join-Path $trimmed 'ISCC.exe'
+        if (Test-Path -LiteralPath $exe -PathType Leaf) {
+            return (Resolve-Path -LiteralPath $exe).Path
+        }
+        return $null
+    }
+
+    if (-not [string]::IsNullOrWhiteSpace($ExplicitPath)) {
+        $candidate = if (Test-Path -LiteralPath $ExplicitPath -PathType Container) {
+            Join-Path $ExplicitPath 'ISCC.exe'
+        } else {
+            $ExplicitPath
+        }
+        if (Test-Path -LiteralPath $candidate -PathType Leaf) {
+            return (Resolve-Path -LiteralPath $candidate).Path
+        }
+        throw "Specified -IsccPath does not exist: $ExplicitPath"
+    }
+
+    $candidates = [Collections.Generic.List[string]]::new()
+    $candidates.Add('C:\Program Files (x86)\Inno Setup 6\ISCC.exe')
+    $candidates.Add('C:\Program Files\Inno Setup 6\ISCC.exe')
+    if (${env:ProgramFiles(x86)}) { $candidates.Add((Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe')) }
+    if ($env:ProgramFiles) { $candidates.Add((Join-Path $env:ProgramFiles 'Inno Setup 6\ISCC.exe')) }
+    if ($env:LOCALAPPDATA) { $candidates.Add((Join-Path $env:LOCALAPPDATA 'Programs\Inno Setup 6\ISCC.exe')) }
+    if ($env:USERPROFILE) { $candidates.Add((Join-Path $env:USERPROFILE 'scoop\apps\innosetup\current\ISCC.exe')) }
+    if ($env:ProgramData) { $candidates.Add((Join-Path $env:ProgramData 'chocolatey\lib\InnoSetup\tools\ISCC.exe')) }
+
+    foreach ($p in ($candidates | Select-Object -Unique)) {
+        if (Test-Path -LiteralPath $p -PathType Leaf) {
+            return (Resolve-Path -LiteralPath $p).Path
+        }
+    }
+
+    $cmd = Get-Command ISCC.exe -ErrorAction SilentlyContinue
+    if ($cmd -and $cmd.Source -and (Test-Path -LiteralPath $cmd.Source -PathType Leaf)) {
+        return $cmd.Source
+    }
+
+    $uninstallRoots = @(
+        'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall',
+        'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall',
+        'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall'
+    )
+    foreach ($root in $uninstallRoots) {
+        if (-not (Test-Path -LiteralPath $root)) { continue }
+        $keysToCheck = [Collections.Generic.List[string]]::new()
+        $direct = Join-Path $root 'Inno Setup 6_is1'
+        if (Test-Path -LiteralPath $direct) { $keysToCheck.Add($direct) }
+        Get-ChildItem -LiteralPath $root -ErrorAction SilentlyContinue | ForEach-Object {
+            if ($_.PSChildName -ne 'Inno Setup 6_is1') { $keysToCheck.Add($_.PSPath) }
+        }
+        foreach ($keyPath in $keysToCheck) {
+            $props = Get-ItemProperty -LiteralPath $keyPath -ErrorAction SilentlyContinue
+            if (-not $props) { continue }
+            $isDirect = ($keyPath -eq $direct)
+            $dnProp = $props.PSObject.Properties['DisplayName']
+            $displayName = if ($dnProp) { $dnProp.Value } else { $null }
+            if (-not $isDirect -and ($displayName -notlike 'Inno Setup 6*')) { continue }
+            foreach ($propName in @('InstallLocation', 'Inno Setup: App Path')) {
+                $locProp = $props.PSObject.Properties[$propName]
+                if ($locProp) {
+                    $found = Try-IsccFromDir ([string]$locProp.Value)
+                    if ($found) { return $found }
+                }
+            }
+            $iconProp = $props.PSObject.Properties['DisplayIcon']
+            if ($iconProp -and -not [string]::IsNullOrWhiteSpace([string]$iconProp.Value)) {
+                $iconPath = (([string]$iconProp.Value).Trim() -replace ',\s*\d+$', '').Trim('"')
+                if ($iconPath) {
+                    $found = Try-IsccFromDir (Split-Path -Path $iconPath -Parent)
+                    if ($found) { return $found }
+                }
+            }
+        }
+    }
+
+    foreach ($classKey in @(
+        'HKCU:\Software\Classes\InnoSetupScriptFile\shell\compile\command',
+        'HKLM:\Software\Classes\InnoSetupScriptFile\shell\compile\command',
+        'HKCU:\Software\Classes\InnoSetupScriptFile\shell\open\command',
+        'HKLM:\Software\Classes\InnoSetupScriptFile\shell\open\command'
+    )) {
+        if (-not (Test-Path -LiteralPath $classKey)) { continue }
+        $classProps = Get-ItemProperty -LiteralPath $classKey -ErrorAction SilentlyContinue
+        $defProp = if ($classProps) { $classProps.PSObject.Properties['(default)'] } else { $null }
+        $cmdLine = if ($defProp) { [string]$defProp.Value } else { '' }
+        if ([string]::IsNullOrWhiteSpace($cmdLine)) { continue }
+        $exePath = $null
+        if ($cmdLine -match '^\s*"([^"]+)"') {
+            $exePath = $Matches[1]
+        } elseif ($cmdLine -match '^\s*(\S+\.exe)\b') {
+            $exePath = $Matches[1]
+        }
+        if ($exePath) {
+            $found = Try-IsccFromDir (Split-Path -Path $exePath -Parent)
+            if ($found) { return $found }
+        }
+    }
+
+    return $null
+}
+
 $arch = if ([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture -eq [System.Runtime.InteropServices.Architecture]::Arm64) { 'win-arm64' } else { 'win-x64' }
 Write-Host "Repo: $repoRoot"
 Write-Host "Host arch: $arch"
 Write-Host "Output: $runRoot"
+
+$iscc = $null
+if ($RunInstallerValidation) {
+    $iscc = Resolve-InnoSetupCompiler -ExplicitPath $IsccPath
+    if (-not $iscc) {
+        throw 'Inno Setup 6 (ISCC.exe) not found in standard paths, PATH, or Windows Registry. Pass -IsccPath "C:\path\to\ISCC.exe" to specify its location.'
+    }
+    Write-Host "Inno Setup: $iscc"
+}
 
 Push-Location $repoRoot
 try {
@@ -91,13 +209,6 @@ try {
     }
 
     if ($RunInstallerValidation) {
-        $iscc = @('C:\Program Files (x86)\Inno Setup 6\ISCC.exe', 'C:\Program Files\Inno Setup 6\ISCC.exe') | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
-        if (-not $iscc) {
-            $cmd = Get-Command ISCC.exe -ErrorAction SilentlyContinue
-            if ($cmd) { $iscc = $cmd.Source }
-        }
-        if (-not $iscc) { throw 'Inno Setup 6 (ISCC.exe) not found. Install Inno Setup 6 to run -RunInstallerValidation.' }
-
         $instWork = Join-Path $runRoot 'installer'
         New-Item -ItemType Directory -Force -Path $instWork | Out-Null
         $bootstrapper = Join-Path $instWork 'MicrosoftEdgeWebview2Setup.exe'
