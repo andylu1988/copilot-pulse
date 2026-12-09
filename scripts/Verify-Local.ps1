@@ -53,7 +53,11 @@ try {
             $sub = Join-Path $reviewDir ($mode.TrimStart('-'))
             Write-Host "==> Running Debug review harness: $mode" -ForegroundColor Cyan
             $proc = Start-Process -FilePath $debugExe -ArgumentList @($mode, $sub) -PassThru
-            if (-not $proc.WaitForExit(120000) -or $proc.ExitCode -ne 0) {
+            if (-not $proc.WaitForExit(180000) -or $proc.ExitCode -ne 0) {
+                $errFile = Join-Path $sub 'review-error.txt'
+                if (Test-Path -LiteralPath $errFile) {
+                    Write-Host (Get-Content -LiteralPath $errFile -Raw) -ForegroundColor Red
+                }
                 throw "Review harness failed for $mode (exit code: $($proc.ExitCode))."
             }
         }

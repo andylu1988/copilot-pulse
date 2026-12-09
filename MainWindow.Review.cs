@@ -24,7 +24,7 @@ public partial class MainWindow
         menu.IsOpen = true;
         await Task.Delay(250);
         CaptureControl(menu, Path.Combine(directory, "menu-normal.png"));
-        var refresh = menu.Items.OfType<MenuItem>().First(i => (string)i.Header == "自动刷新间隔");
+        var refresh = menu.Items.OfType<MenuItem>().First(i => i.Items.Count > 0);
         refresh.IsSubmenuOpen = true;
         await Task.Delay(250);
         CaptureControl(menu, Path.Combine(directory, "menu-highlight.png"));
