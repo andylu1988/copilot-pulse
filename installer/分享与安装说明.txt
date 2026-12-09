@@ -1,8 +1,8 @@
-﻿Copilot Pulse 1.15.1 · Windows 安装版（x64 / ARM64 原生性能优化版）
+﻿Copilot Pulse 1.16.0 · Windows 安装版（x64 / ARM64 原生性能优化版）
 
 安装：
-- Intel / AMD 电脑双击 CopilotPulse-Setup-1.15.1-x64.exe。
-- Surface / 骁龙 Snapdragon X 等 Windows on ARM 电脑双击 CopilotPulse-Setup-1.15.1-arm64.exe（ARM64 原生性能优化版）。
+- Intel / AMD 电脑双击 CopilotPulse-Setup-1.16.0-x64.exe。
+- Surface / 骁龙 Snapdragon X 等 Windows on ARM 电脑双击 CopilotPulse-Setup-1.16.0-arm64.exe（ARM64 原生性能优化版）。
 支持 Windows 10（1809 或更新）/ 11。默认按当前用户安装，不需要管理员权限。
 自带 .NET 运行环境；若电脑缺少 WebView2，安装程序会使用微软官方引导程序联网安装。
 桌面快捷方式可在安装过程中选择，开始菜单中也能打开组件。

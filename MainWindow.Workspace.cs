@@ -25,7 +25,7 @@ public partial class MainWindow
     [DllImport("user32.dll", EntryPoint = "GetWindowLongW")] private static extern int ReadWindowStyle(IntPtr window, int index);
     [DllImport("user32.dll", EntryPoint = "SetWindowLongW")] private static extern int WriteWindowStyle(IntPtr window, int index, int value);
     [StructLayout(LayoutKind.Sequential)] private struct DesktopRect { public int Left, Top, Right, Bottom; }
-    private const string WhatsNewVersion = "1.15.0";
+    private const string WhatsNewVersion = "1.16.0";
     private void UpdateDesktopTimer()
     {
         if (closing || App.Demo || App.Smoke) { desktopTimer.Stop(); return; }
@@ -47,10 +47,10 @@ public partial class MainWindow
     }
     private void ShowWhatsNew()
     {
-        var window = new Window { Title = UiText.T("这次改了什么 · v1.15.0", "What's new · v1.15.0"), Width = 540, SizeToContent = SizeToContent.Height, Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner, Icon = BrandIcon.Window };
+        var window = new Window { Title = UiText.T("这次改了什么 · v1.16.0", "What's new · v1.16.0"), Width = 540, SizeToContent = SizeToContent.Height, Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner, Icon = BrandIcon.Window };
         var body = new StackPanel { Margin = new Thickness(24) }; _ = new UtilitySkin(window, body);
-        body.Children.Add(new TextBlock { Text = UiText.T("v1.15.0 更新要点", "What's new in v1.15.0"), FontSize = 22, Margin = new Thickness(0, 0, 0, 14) });
-        body.Children.Add(new TextBlock { Text = UiText.T("• 原生 Windows ARM64 / x64 双架构与在线自动切换\n• 电源感知自适应帧率、冻结渲染缓存与后台低内存采集\n• 一键贴边收纳与中央恢复、桌面显示预设与可见增长脉冲\n• 数据新鲜度外框、开机启动与分类设置页", "• Native Windows ARM64 / x64 packages and automatic arch upgrade\n• Power-aware FPS pacing, frozen render caches and idle WebView2 memory target\n• Immediate edge tuck & center recovery, desktop presets and visible growth pulse\n• Data freshness frame, launch at sign-in and organized settings"), TextWrapping = TextWrapping.Wrap, LineHeight = 25 });
+        body.Children.Add(new TextBlock { Text = UiText.T("v1.16.0 更新要点", "What's new in v1.16.0"), FontSize = 22, Margin = new Thickness(0, 0, 0, 14) });
+        body.Children.Add(new TextBlock { Text = UiText.T("• 更稳的数据同步与存储：原子写入防损坏、结构化 DOM+文本双通道解析、WebView2 指数退避恢复与错误日志脱敏\n• 更轻更快：增量目录迁移、历史/采样按时间窗加载与二进制索引、按需低开销定时器与零分配动画缓存\n• 架构与多语言升级：独立窗口迁移至 XAML + MVVM、多语言迁移至标准 .resx 资源并新增 35 项 xUnit 单测\n• 发布与安全加固：更新包 Authenticode 签名策略校验、自动化 x64 / ARM64 双架构 GitHub Release 流水线", "• Stronger reliability & storage: atomic writes, DOM + text resilient consumption parser, WebView2 backoff recovery and redacted error logs\n• Faster & lighter: incremental migration, time-windowed history/sampling reads, on-demand timers and cached rendering\n• Architecture & localization: XAML + MVVM sub-windows, standard .resx localization and 35 xUnit unit tests\n• Security & release automation: Authenticode update verification policy and automated x64 / ARM64 GitHub Release pipeline"), TextWrapping = TextWrapping.Wrap, LineHeight = 25 });
         body.Children.Add(InsightUi.Button(UiText.T("打开桌面与收纳设置", "Open desktop & tuck settings"), () => { window.Close(); OpenWorkspace(); }));
         body.Children.Add(InsightUi.Button(UiText.T("知道了", "Got it"), () => window.Close()));
         window.Closed += (_, _) => { preferences.LastSeenVersion = WhatsNewVersion; SavePreferences(); };

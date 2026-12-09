@@ -14,7 +14,7 @@ public sealed class SettingsAndUpdateTests : IDisposable
 {
     private readonly TestWorkspace ws = new();
     private static readonly string ValidDigest = "sha256:" + new string('a', 64);
-    private const string SampleReleaseUrl = "https://github.com/andylu_microsoft/copilot-pulse/releases/download/v1.16.0/CopilotPulse-Setup-1.16.0-x64.exe";
+    private static string SampleReleaseUrlFor(string version) => $"https://github.com/andylu_microsoft/copilot-pulse/releases/download/v{version}/CopilotPulse-Setup-{version}-x64.exe";
 
     public void Dispose() => ws.Dispose();
 
@@ -164,19 +164,21 @@ public sealed class SettingsAndUpdateTests : IDisposable
         Assert.Equal("1.11.2", UpdatePolicy.NormalizeVersion(new Version(1, 11, 2, 0)).ToString());
         Assert.False(UpdatePolicy.InstalledVersionMatches(ws.SubPath("CopilotPulse.exe"), declaredVersion));
 
-        Assert.Equal(new Version(1, 16, 0), UpdatePolicy.Parse(SingleReleaseJson("1.16.0", SampleReleaseUrl, ValidDigest), "andylu_microsoft/copilot-pulse", UpdatePolicy.Current, Architecture.X64, Architecture.X64)?.Version);
-        Assert.Null(UpdatePolicy.Parse(SingleReleaseJson("1.15.0", SampleReleaseUrl, ValidDigest), "andylu_microsoft/copilot-pulse", new Version(1, 15, 0)));
-        Assert.Null(UpdatePolicy.Parse(SingleReleaseJson("1.15.0", SampleReleaseUrl, ValidDigest), "andylu_microsoft/copilot-pulse", new Version(2, 0, 0)));
-        Assert.Null(UpdatePolicy.Parse(SingleReleaseJson("1.16.0", SampleReleaseUrl, ValidDigest, true), "andylu_microsoft/copilot-pulse", UpdatePolicy.Current));
+        var nextVersion = new Version(UpdatePolicy.Current.Major, UpdatePolicy.Current.Minor + 1, 0);
+        string nextStr = nextVersion.ToString();
+        Assert.Equal(nextVersion, UpdatePolicy.Parse(SingleReleaseJson(nextStr, SampleReleaseUrlFor(nextStr), ValidDigest), "andylu_microsoft/copilot-pulse", UpdatePolicy.Current, Architecture.X64, Architecture.X64)?.Version);
+        Assert.Null(UpdatePolicy.Parse(SingleReleaseJson("1.15.0", SampleReleaseUrlFor("1.15.0"), ValidDigest), "andylu_microsoft/copilot-pulse", new Version(1, 15, 0)));
+        Assert.Null(UpdatePolicy.Parse(SingleReleaseJson("1.15.0", SampleReleaseUrlFor("1.15.0"), ValidDigest), "andylu_microsoft/copilot-pulse", new Version(2, 0, 0)));
+        Assert.Null(UpdatePolicy.Parse(SingleReleaseJson(nextStr, SampleReleaseUrlFor(nextStr), ValidDigest, true), "andylu_microsoft/copilot-pulse", UpdatePolicy.Current));
 
-        Assert.Throws<InvalidDataException>(() => UpdatePolicy.Parse(SingleReleaseJson("1.16.0", "https://evil.test/setup.exe", ValidDigest), "andylu_microsoft/copilot-pulse", UpdatePolicy.Current, Architecture.X64, Architecture.X64));
-        Assert.Throws<InvalidDataException>(() => UpdatePolicy.Parse(SingleReleaseJson("1.16.0", SampleReleaseUrl, ""), "andylu_microsoft/copilot-pulse", UpdatePolicy.Current, Architecture.X64, Architecture.X64));
+        Assert.Throws<InvalidDataException>(() => UpdatePolicy.Parse(SingleReleaseJson(nextStr, "https://evil.test/setup.exe", ValidDigest), "andylu_microsoft/copilot-pulse", UpdatePolicy.Current, Architecture.X64, Architecture.X64));
+        Assert.Throws<InvalidDataException>(() => UpdatePolicy.Parse(SingleReleaseJson(nextStr, SampleReleaseUrlFor(nextStr), ""), "andylu_microsoft/copilot-pulse", UpdatePolicy.Current, Architecture.X64, Architecture.X64));
 
-        Assert.Equal("CopilotPulse-Setup-1.16.0-arm64.exe", UpdatePolicy.Parse(DualReleaseJson("1.16.0", true, true), "andylu1988/copilot-pulse", UpdatePolicy.Current, Architecture.Arm64, Architecture.Arm64)?.AssetName);
-        Assert.Equal("CopilotPulse-Setup-1.16.0-arm64.exe", UpdatePolicy.Parse(DualReleaseJson("1.16.0", true, true), "andylu1988/copilot-pulse", UpdatePolicy.Current, Architecture.Arm64, Architecture.X64)?.AssetName);
-        Assert.Equal("CopilotPulse-Setup-1.16.0-x64.exe", UpdatePolicy.Parse(DualReleaseJson("1.16.0", true, false), "andylu1988/copilot-pulse", UpdatePolicy.Current, Architecture.Arm64, Architecture.X64)?.AssetName);
-        Assert.Equal("CopilotPulse-Setup-1.16.0-x64.exe", UpdatePolicy.Parse(DualReleaseJson("1.16.0", true, true), "andylu1988/copilot-pulse", UpdatePolicy.Current, Architecture.X64, Architecture.X64)?.AssetName);
-        Assert.Throws<InvalidDataException>(() => UpdatePolicy.Parse(DualReleaseJson("1.16.0", true, false), "andylu1988/copilot-pulse", UpdatePolicy.Current, Architecture.Arm64, Architecture.Arm64));
+        Assert.Equal($"CopilotPulse-Setup-{nextStr}-arm64.exe", UpdatePolicy.Parse(DualReleaseJson(nextStr, true, true), "andylu1988/copilot-pulse", UpdatePolicy.Current, Architecture.Arm64, Architecture.Arm64)?.AssetName);
+        Assert.Equal($"CopilotPulse-Setup-{nextStr}-arm64.exe", UpdatePolicy.Parse(DualReleaseJson(nextStr, true, true), "andylu1988/copilot-pulse", UpdatePolicy.Current, Architecture.Arm64, Architecture.X64)?.AssetName);
+        Assert.Equal($"CopilotPulse-Setup-{nextStr}-x64.exe", UpdatePolicy.Parse(DualReleaseJson(nextStr, true, false), "andylu1988/copilot-pulse", UpdatePolicy.Current, Architecture.Arm64, Architecture.X64)?.AssetName);
+        Assert.Equal($"CopilotPulse-Setup-{nextStr}-x64.exe", UpdatePolicy.Parse(DualReleaseJson(nextStr, true, true), "andylu1988/copilot-pulse", UpdatePolicy.Current, Architecture.X64, Architecture.X64)?.AssetName);
+        Assert.Throws<InvalidDataException>(() => UpdatePolicy.Parse(DualReleaseJson(nextStr, true, false), "andylu1988/copilot-pulse", UpdatePolicy.Current, Architecture.Arm64, Architecture.Arm64));
     }
 
     [Fact]
@@ -204,7 +206,9 @@ public sealed class SettingsAndUpdateTests : IDisposable
         await Assert.ThrowsAsync<InvalidDataException>(() => UpdatePolicy.VerifyAsync(hashFile, new string('0', 64)));
 
         var autoNow = new DateTimeOffset(2026, 10, 11, 12, 0, 0, TimeSpan.FromHours(8));
-        var candidate = UpdatePolicy.Parse(SingleReleaseJson("1.16.0", SampleReleaseUrl, ValidDigest), "andylu_microsoft/copilot-pulse", UpdatePolicy.Current, Architecture.X64, Architecture.X64)!;
+        var nextVersion = new Version(UpdatePolicy.Current.Major, UpdatePolicy.Current.Minor + 1, 0);
+        var afterNextVersion = new Version(nextVersion.Major, nextVersion.Minor + 1, 0);
+        var candidate = UpdatePolicy.Parse(SingleReleaseJson(nextVersion.ToString(), SampleReleaseUrlFor(nextVersion.ToString()), ValidDigest), "andylu_microsoft/copilot-pulse", UpdatePolicy.Current, Architecture.X64, Architecture.X64)!;
         var autoState = new AutoUpdateState();
         Assert.True(AutoUpdatePolicy.CheckDue(autoState, autoNow));
         autoState.LastAttemptUtc = autoNow;
@@ -226,7 +230,7 @@ public sealed class SettingsAndUpdateTests : IDisposable
         Assert.False(AutoUpdatePolicy.InstallDue(resumed, candidate, autoNow.AddDays(3), true));
         var acknowledged = JsonSerializer.Deserialize<AutoUpdateState>(JsonSerializer.Serialize(resumed))!;
         Assert.True(acknowledged.Acknowledged);
-        AutoUpdatePolicy.Observe(acknowledged, candidate with { Version = new Version(1, 17, 0) }, candidate.Repository, autoNow.AddDays(3));
+        AutoUpdatePolicy.Observe(acknowledged, candidate with { Version = afterNextVersion }, candidate.Repository, autoNow.AddDays(3));
         Assert.False(acknowledged.Acknowledged);
         Assert.Equal(autoNow.AddDays(3).ToUniversalTime(), acknowledged.FirstSeenUtc);
         Assert.False(AutoUpdatePolicy.InstallDue(acknowledged, candidate, autoNow.AddDays(6), true));
