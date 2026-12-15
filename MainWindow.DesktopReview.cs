@@ -204,6 +204,11 @@ public partial class MainWindow
 
         try
         {
+            desktopStatusSequence++;
+            DesktopStatusToast.BeginAnimation(OpacityProperty, null);
+            DesktopStatusToast.Opacity = 0;
+            DesktopStatusToast.Visibility = Visibility.Collapsed;
+
             preferences.SkinId = "matrix";
             SkinEdited();
 
@@ -222,6 +227,29 @@ public partial class MainWindow
                     new Account { Name = "Example Sandbox 3", Kind = "GitHub.com account", Login = "demo-idle-3", Cost = 0m, Limit = null, LimitLabel = "Standard", Percent = 0 }
                 }
             };
+            int lastIdx = Math.Max(1, originalDemoHistory.Count - 1);
+            var fiveHistory = originalDemoHistory.Select((f, idx) =>
+            {
+                decimal frac = idx / (decimal)lastIdx;
+                decimal a = decimal.Round(86.60m * frac, 2);
+                decimal b = decimal.Round(37.23m * frac, 2);
+                return new HistoryFrame
+                {
+                    Time = f.Time,
+                    Period = f.Period,
+                    Cadence = f.Cadence,
+                    Total = a + b,
+                    Accounts = new()
+                    {
+                        new HistoryAccount { Name = "Example Enterprise Alpha", Login = "demo-emu-a", Cost = a },
+                        new HistoryAccount { Name = "Example Enterprise Beta", Login = "demo-org-b", Cost = b },
+                        new HistoryAccount { Name = "Example Sandbox 1", Login = "demo-idle-1", Cost = 0m },
+                        new HistoryAccount { Name = "Example Sandbox 2", Login = "demo-idle-2", Cost = 0m },
+                        new HistoryAccount { Name = "Example Sandbox 3", Login = "demo-idle-3", Cost = 0m }
+                    }
+                };
+            }).ToList();
+            demoHistory = fiveHistory;
             preferences.WarningEnabled = false;
             preferences.CollapseZeroAccounts = true;
             zeroAccountsExpanded = false;
@@ -234,12 +262,14 @@ public partial class MainWindow
                 SetDisplayMode("full");
                 lastAccountCardsSignature = null;
                 RenderData(syntheticFive);
+                await RefreshMiniHistoryAsync();
                 UpdateLayout();
                 await Task.Delay(120);
                 check(UsageProgress.Visibility == Visibility.Collapsed, "v1.17.1 hides missing-quota notice when warnings are off (" + lang + ")");
                 check(AccountCards.Children.OfType<Button>().Any(), "v1.17.1 collapses zero-usage enterprise cards (" + lang + ")");
-                Capture(Path.Combine(directory, $"v117-full-collapse-zero-{lang}.png"));
+                CaptureControl((FrameworkElement)FullView.Content, Path.Combine(directory, $"v117-full-collapse-zero-{lang}.png"));
             }
+            demoHistory = originalDemoHistory;
 
             // 2. Budget pacing bar on compact mode.
             preferences.WarningEnabled = true;
