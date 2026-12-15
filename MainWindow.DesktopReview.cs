@@ -157,5 +157,283 @@ public partial class MainWindow
         check(!tucked && !preferences.EdgeTuck && !preferences.HideForFullscreen && IsVisible, "Center recovery disables automatic hiding and reveals the panel");
         preferences.EdgeTuck = false; Left = 350;
         check(Math.Abs(dockedLeft - dockedRight) > 100, "Left and right docking are distinct native positions");
+        await CaptureV117ShowcaseAsync(directory, check);
+    }
+
+    private async Task CaptureV117ShowcaseAsync(string directory, Action<bool, string> check)
+    {
+        var originalData = data!;
+        var originalDemoHistory = demoHistory!;
+        string originalLanguage = preferences.Language;
+        string? originalSkin = preferences.SkinId;
+        bool originalWarningEnabled = preferences.WarningEnabled;
+        string originalWarningMode = preferences.WarningMode;
+        decimal originalWarningAmount = preferences.WarningAmount;
+        bool originalCollapseZero = preferences.CollapseZeroAccounts;
+        bool originalMiniDual = preferences.MiniDualMetrics;
+        string originalMiniSecondary = preferences.MiniSecondaryMetric;
+        bool originalMiniRecord = preferences.MiniShowRecordDelta;
+        string originalMiniRange = preferences.MiniHistoryRange;
+        string originalBaseline = preferences.MeasurementBaselineUtc;
+        bool originalColdSleep = preferences.WebViewColdSleep;
+        bool originalExportSummary = preferences.ExportStatusSummary;
+        bool originalSpikeEnabled = preferences.SpikeAlertEnabled;
+        int originalSpikeWindow = preferences.SpikeWindowMinutes;
+        decimal originalSpikeAmount = preferences.SpikeAmount;
+        bool originalWebhookEnabled = preferences.WebhookEnabled;
+        string originalWebhookUrl = preferences.WebhookUrl;
+        bool originalZeroExpanded = zeroAccountsExpanded;
+        string originalMode = DisplayModes.Normalize(preferences.DisplayMode, preferences.Compact);
+
+        Consumption FreshDemoConsumption() => new()
+        {
+            Ok = true,
+            Total = originalData.Total,
+            FetchedAt = DateTimeOffset.Now,
+            Accounts = originalData.Accounts.Select(a => new Account
+            {
+                Name = a.Name,
+                Login = a.Login,
+                Kind = a.Kind,
+                Cost = a.Cost,
+                Limit = a.Limit,
+                LimitLabel = a.LimitLabel,
+                Percent = a.Percent
+            }).ToList()
+        };
+
+        try
+        {
+            preferences.SkinId = "matrix";
+            SkinEdited();
+
+            // 1. Zero-usage collapse + clean UI when warnings are off on Standard-limit accounts.
+            var syntheticFive = new Consumption
+            {
+                Ok = true,
+                Total = 123.83m,
+                FetchedAt = DateTimeOffset.Now,
+                Accounts = new()
+                {
+                    new Account { Name = "Example Enterprise Alpha", Kind = "EMU account", Login = "demo-emu-a", Cost = 86.60m, Limit = null, LimitLabel = "Standard", Percent = 0.87 },
+                    new Account { Name = "Example Enterprise Beta", Kind = "GitHub.com account", Login = "demo-org-b", Cost = 37.23m, Limit = null, LimitLabel = "Standard", Percent = 0.37 },
+                    new Account { Name = "Example Sandbox 1", Kind = "EMU account", Login = "demo-idle-1", Cost = 0m, Limit = null, LimitLabel = "Standard", Percent = 0 },
+                    new Account { Name = "Example Sandbox 2", Kind = "EMU account", Login = "demo-idle-2", Cost = 0m, Limit = null, LimitLabel = "Standard", Percent = 0 },
+                    new Account { Name = "Example Sandbox 3", Kind = "GitHub.com account", Login = "demo-idle-3", Cost = 0m, Limit = null, LimitLabel = "Standard", Percent = 0 }
+                }
+            };
+            preferences.WarningEnabled = false;
+            preferences.CollapseZeroAccounts = true;
+            zeroAccountsExpanded = false;
+            foreach (string lang in new[] { "zh-CN", "en" })
+            {
+                preferences.Language = lang;
+                UiText.Language = lang;
+                data = syntheticFive;
+                ApplySettings();
+                SetDisplayMode("full");
+                lastAccountCardsSignature = null;
+                RenderData(syntheticFive);
+                UpdateLayout();
+                await Task.Delay(120);
+                check(UsageProgress.Visibility == Visibility.Collapsed, "v1.17.1 hides missing-quota notice when warnings are off (" + lang + ")");
+                check(AccountCards.Children.OfType<Button>().Any(), "v1.17.1 collapses zero-usage enterprise cards (" + lang + ")");
+                Capture(Path.Combine(directory, $"v117-full-collapse-zero-{lang}.png"));
+            }
+
+            // 2. Budget pacing bar on compact mode.
+            preferences.WarningEnabled = true;
+            preferences.WarningMode = "amount";
+            preferences.WarningAmount = 2000m;
+            foreach (string lang in new[] { "zh-CN", "en" })
+            {
+                data = FreshDemoConsumption();
+                preferences.Language = lang;
+                UiText.Language = lang;
+                ApplySettings();
+                SetDisplayMode("compact");
+                UpdateLayout();
+                await Task.Delay(100);
+                RefreshPacingBar();
+                UpdateLayout();
+                await Task.Delay(80);
+                check(PacingBar.Visibility == Visibility.Visible && PacingFill.Width > 0, "v1.17.1 budget pacing bar renders (" + lang + ")");
+                Capture(Path.Combine(directory, $"v117-compact-pacing-{lang}.png"));
+            }
+
+            // 3. Forecast window with pacing & remaining daily allowance.
+            foreach (string lang in new[] { "zh-CN", "en" })
+            {
+                data = FreshDemoConsumption();
+                preferences.Language = lang;
+                UiText.Language = lang;
+                OpenInsights(1);
+                await insightsWindow!.ReloadAsync();
+                await Task.Delay(150);
+                CaptureControl(insightsWindow, Path.Combine(directory, $"v117-forecast-pacing-{lang}.png"));
+                insightsWindow.Close();
+            }
+
+            // 4. Mini 1-hour burn rate ($/h) + mini context menu with quick task actions.
+            var burnNow = DateTimeOffset.Now;
+            var burnCutoff = burnNow.AddMinutes(-50);
+            var burnMonthStart = HistoryRanges.Start("month", burnNow);
+            var burnT1 = burnNow.AddMinutes(-45);
+            if (burnT1 < burnMonthStart) burnT1 = burnMonthStart;
+            var burnT2 = burnNow.AddSeconds(-5);
+            if (burnT2 <= burnT1) burnT2 = burnT1.AddMinutes(5);
+            var burnHistory = originalDemoHistory.Where(f => f.Time < burnCutoff).ToList();
+            burnHistory.Add(new HistoryFrame
+            {
+                Time = burnT1,
+                Period = HistoryRanges.Period(burnT1),
+                Cadence = 60,
+                Total = 1229.76m,
+                Accounts = new()
+                {
+                    new HistoryAccount { Name = "Example Enterprise", Login = "demo-emu", Cost = 1195.20m },
+                    new HistoryAccount { Name = "Example Organization", Login = "demo-user", Cost = 34.56m }
+                }
+            });
+            burnHistory.Add(new HistoryFrame
+            {
+                Time = burnT2,
+                Period = HistoryRanges.Period(burnT2),
+                Cadence = 60,
+                Total = 1234.56m,
+                Accounts = new()
+                {
+                    new HistoryAccount { Name = "Example Enterprise", Login = "demo-emu", Cost = 1200m },
+                    new HistoryAccount { Name = "Example Organization", Login = "demo-user", Cost = 34.56m }
+                }
+            });
+            demoHistory = burnHistory;
+            data = FreshDemoConsumption();
+            preferences.WarningEnabled = false;
+            preferences.MiniDualMetrics = true;
+            preferences.MiniShowRecordDelta = false;
+            preferences.MiniHistoryRange = "";
+            preferences.MiniSecondaryMetric = "rate";
+            foreach (string lang in new[] { "zh-CN", "en" })
+            {
+                preferences.Language = lang;
+                UiText.Language = lang;
+                preferences.MeasurementBaselineUtc = "";
+                ApplySettings();
+                SetDisplayMode("mini");
+                await RefreshMiniHistoryAsync();
+                UpdateLayout();
+                await Task.Delay(120);
+                check(MiniUsageProgress.Text.Contains("/h"), "v1.17.1 mini 1h burn rate renders (" + lang + ")");
+                Capture(Path.Combine(directory, $"v117-mini-rate-{lang}.png"));
+
+                preferences.MeasurementBaselineUtc = burnHistory[^2].Time.ToString("O");
+                var quickMenu = BuildMiniMetricMenu(false);
+                quickMenu.PlacementTarget = MiniHost;
+                quickMenu.IsOpen = true;
+                await Task.Delay(150);
+                CaptureControl(quickMenu, Path.Combine(directory, $"v117-mini-menu-{lang}.png"));
+                quickMenu.IsOpen = false;
+                preferences.MeasurementBaselineUtc = "";
+            }
+
+            // 5. Settings pages for new v1.17.1 controls.
+            preferences.WebViewColdSleep = true;
+            preferences.ExportStatusSummary = true;
+            preferences.CollapseZeroAccounts = true;
+            preferences.SpikeAlertEnabled = true;
+            preferences.SpikeWindowMinutes = 15;
+            preferences.SpikeAmount = 50m;
+            preferences.WebhookEnabled = true;
+            preferences.WebhookUrl = "https://hooks.example.com/copilot-pulse";
+            foreach (string lang in new[] { "zh-CN", "en" })
+            {
+                preferences.Language = lang;
+                UiText.Language = lang;
+                OpenPreferences();
+                settingsWindow!.SelectPageForReview("general");
+                settingsWindow.ScrollPageToEndForReview();
+                await Task.Delay(120);
+                CaptureControl(settingsWindow, Path.Combine(directory, $"v117-settings-general-{lang}.png"));
+
+                settingsWindow.SelectPageForReview("appearance");
+                settingsWindow.ScrollPageToEndForReview();
+                await Task.Delay(120);
+                CaptureControl(settingsWindow, Path.Combine(directory, $"v117-settings-appearance-{lang}.png"));
+
+                settingsWindow.SelectPageForReview("notifications");
+                settingsWindow.ScrollPageToEndForReview();
+                await Task.Delay(120);
+                CaptureControl(settingsWindow, Path.Combine(directory, $"v117-settings-notifications-{lang}.png"));
+                settingsWindow.Close();
+            }
+
+            // 6. Tasks window with Task Template Aggregation expanded.
+            foreach (string lang in new[] { "zh-CN", "en" })
+            {
+                preferences.Language = lang;
+                UiText.Language = lang;
+                bool zh = lang == "zh-CN";
+                var aggRepo = new TaskRepository(null);
+                foreach (var item in new[]
+                {
+                    (20, 32, zh ? "修复登录 Bug" : "Fix login bug"),
+                    (40, 56, zh ? "代码审查" : "Code review"),
+                    (58, 70, zh ? "修复登录 Bug" : "Fix login bug"),
+                    (72, 84, zh ? "代码审查" : "Code review"),
+                    (86, 98, zh ? "准备客户方案" : "Prepare customer proposal")
+                })
+                {
+                    var t = aggRepo.Start(item.Item3, originalDemoHistory[item.Item1].Time, originalDemoHistory[item.Item1].Cadence);
+                    aggRepo.End(t.Id, originalDemoHistory[item.Item2].Time);
+                }
+                var aggWindow = new TasksWindow(
+                    aggRepo,
+                    () => Task.FromResult<(System.Collections.Generic.IReadOnlyList<HistoryFrame>, System.Collections.Generic.IReadOnlyList<SamplingEvent>)>((originalDemoHistory, Array.Empty<SamplingEvent>())),
+                    SamplingHealthText,
+                    () => { },
+                    () => { },
+                    (_, _) => { }) { Owner = this };
+                aggWindow.Show();
+                await aggWindow.ReloadAsync();
+                aggWindow.ExpandTemplateStatsForReview();
+                await Task.Delay(150);
+                CaptureControl(aggWindow, Path.Combine(directory, $"v117-tasks-aggregation-{lang}.png"));
+                aggWindow.Close();
+            }
+        }
+        finally
+        {
+            settingsWindow?.Close();
+            insightsWindow?.Close();
+            data = originalData;
+            demoHistory = originalDemoHistory;
+            preferences.Language = originalLanguage;
+            preferences.SkinId = originalSkin;
+            preferences.WarningEnabled = originalWarningEnabled;
+            preferences.WarningMode = originalWarningMode;
+            preferences.WarningAmount = originalWarningAmount;
+            preferences.CollapseZeroAccounts = originalCollapseZero;
+            preferences.MiniDualMetrics = originalMiniDual;
+            preferences.MiniSecondaryMetric = originalMiniSecondary;
+            preferences.MiniShowRecordDelta = originalMiniRecord;
+            preferences.MiniHistoryRange = originalMiniRange;
+            preferences.MeasurementBaselineUtc = originalBaseline;
+            preferences.WebViewColdSleep = originalColdSleep;
+            preferences.ExportStatusSummary = originalExportSummary;
+            preferences.SpikeAlertEnabled = originalSpikeEnabled;
+            preferences.SpikeWindowMinutes = originalSpikeWindow;
+            preferences.SpikeAmount = originalSpikeAmount;
+            preferences.WebhookEnabled = originalWebhookEnabled;
+            preferences.WebhookUrl = originalWebhookUrl;
+            zeroAccountsExpanded = originalZeroExpanded;
+            UiText.Language = originalLanguage;
+            SkinEdited();
+            SetDisplayMode(originalMode);
+            lastAccountCardsSignature = null;
+            RenderData(originalData);
+            ApplySettings();
+            await RefreshMiniHistoryAsync();
+        }
     }
 }
