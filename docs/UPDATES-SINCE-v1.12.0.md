@@ -1,6 +1,6 @@
 # v1.12.0 之后的全部版本变更 / All updates after v1.12.0
 
-核对日期：2026-11-16。v1.12.0 之后已发布 **v1.13.0、v1.13.1、v1.14.0、v1.15.0**。以下按公开发布版本列出（1.14.1 / 1.14.2 为本机迭代验证，已完整并入 v1.15.0 正式版）。时间为 Asia/Shanghai。
+核对日期：2026-12-15。v1.12.0 之后已发布 **v1.13.0、v1.13.1、v1.14.0、v1.15.0、v1.15.1、v1.16.0、v1.17.1**。以下按公开发布版本列出（1.14.1 / 1.14.2 为本机迭代验证，已完整并入 v1.15.0 正式版）。时间为 Asia/Shanghai。
 
 ## v1.13.0 · 已发布 / Published · 2026-10-21 22:06
 
@@ -53,7 +53,34 @@
 4. 可见增长脉冲与安全预览：延长正向增长徽章停留时间，新增不写入数据、不改金额的“预览用量增长脉冲”。
 5. 桌面显示预设、新鲜度外框与开机自启：内置日常看板、专注计量、安静桌面、屏幕分享四种预设；可选采样新鲜度状态边框；新增当前用户登录 Windows 时启动开关；整理分类设置与三点分组菜单。
 
-[完整介绍及最新截图](RELEASE-v1.15.0.md) · [GitHub release](https://github.com/andylu1988/copilot-pulse/releases/tag/v1.15.0)
+[当时完整说明](RELEASE-v1.15.0.md) · [GitHub release](https://github.com/andylu1988/copilot-pulse/releases/tag/v1.15.0)
+
+## v1.15.1 · 已发布 / Published · 2026-11-29
+
+- 修复 Windows ARM64 上 WebView2 稳定性与缓存数据不刷新的问题，保留嵌入式 WebView2 与软件渲染。
+- 串行化浏览器导航、刷新与页面停靠（成功刷新后停靠至空白页并启用低内存目标）；修复已有缓存时登录入口被跳过。
+- 延迟矩阵资源初始化并压缩冗余 UI 工作与托盘更新。
+
+[当时完整说明](RELEASE-v1.15.1.md) · [GitHub release](https://github.com/andylu1988/copilot-pulse/releases/tag/v1.15.1)
+
+## v1.16.0 · 已发布 / Published · 2026-12-09
+
+- 偏好设置、状态与缓存改用临时文件原子写入；启动迁移按目录增量去重；WebView2 崩溃指数退避重建与脱敏错误日志。
+- `extract-consumption.js` 新增结构化 DOM/ARIA 解析回退通道，应对页面文本变动与隐藏 DOM 干扰。
+- 按时间窗查询历史与采样日志、按需启停定时器；版本统一至 `Directory.Build.props`。
+- `About` / `Diagnostics` / `Updates` 迁移至 XAML + MVVM 架构与 `.resx` 多语言资源；新增 35 项 xUnit 测试、18 项 Node.js 解析测试、Authenticode 策略校验及 GitHub Actions 双架构 CI / Release 自动化流水线。
+
+[当时完整说明](RELEASE-v1.16.0.md) · [GitHub release](https://github.com/andylu1988/copilot-pulse/releases/tag/v1.16.0)
+
+## v1.17.1 · 已发布 / Published · 2026-12-09
+
+1. 界面精简与零用量折叠：未开启警告时不再显示“页面未提供具体配额”干扰提示；完整面板默认按消费金额降序排列，并将零用量（`$0.00`）企业账户收纳在可展开按钮下（保留隐私模式脱敏）。
+2. 预算时间节奏条与 1 小时消耗速率：启用金额阈值时在主面板与“用量预估”显示本月已过时间百分比标线、消耗进度条、消耗快慢标签及剩余日均可用额；迷你副指标新增近 1 小时实时消耗速率 `$/h`，右键菜单新增任务启停与阶段标记快捷操作。
+3. 短时突增告警与任务模板汇总：通知设置支持 10/15/30/60 分钟突增阈值提醒；计量记录底部新增“按任务名称汇总统计”，归并同类任务的次数、累计时长、累计增量、均值及速率 `$/h`。
+4. 外部集成：常规设置支持原子导出只读脱敏 `status-summary.json`；通知设置支持 `https://` 或本机 `http://localhost` Webhook JSON POST（含保存与一键发送测试）。
+5. 省电与性能优化：响应 Windows 锁屏与睡眠事件暂停动画（`0 FPS`）及后台轮询，唤醒后快速恢复刷新；主卡片数据未变跳过重绘并启用 GPU `BitmapCache`；可选后台空闲 ~15 秒释放 WebView2 进程（保留登录态）。
+
+[完整介绍与最新截图](RELEASE-v1.17.1.md) · [GitHub release](https://github.com/andylu1988/copilot-pulse/releases/tag/v1.17.1)
 
 ## English version history
 
@@ -63,4 +90,10 @@
 
 **v1.14.0 (published)** adds delayed task settlement, independent mini dual metrics, templates/measure again, clickable daily heatmap, manual amount privacy, edge tuck/fullscreen hiding, What's new, usage-growth pulse, monthly archive cards, desktop lock/click-through and task timeline markers. It also integrates task/desktop controls into Settings and adds the main heatmap shortcut. [v1.14.0 release notes](RELEASE-v1.14.0.md).
 
-**v1.15.0 (published)** adds native Windows `arm64` alongside `x64` self-contained installers with `TieredPGO`, automatic x64-to-ARM64 in-app update migration on Windows on ARM, power-aware FPS throttling (`0 FPS` when minimized/unfocused, adaptive battery & Energy Saver caps), frozen render caches, idle WebView2 low-memory target, immediate left/right edge tuck with 24 DIP multi-monitor clipping and center recovery, visible growth pulse with unrecorded preview, four desktop display presets, data freshness border states, and launch at Windows sign-in. Download [v1.15.0](RELEASE-v1.15.0.md) or update from the app.
+**v1.15.0 (published)** adds native Windows `arm64` alongside `x64` self-contained installers with `TieredPGO`, automatic x64-to-ARM64 in-app update migration on Windows on ARM, power-aware FPS throttling (`0 FPS` when minimized/unfocused, adaptive battery & Energy Saver caps), frozen render caches, idle WebView2 low-memory target, immediate left/right edge tuck with 24 DIP multi-monitor clipping and center recovery, visible growth pulse with unrecorded preview, four desktop display presets, data freshness border states, and launch at Windows sign-in. [v1.15.0 release notes](RELEASE-v1.15.0.md).
+
+**v1.15.1 (published)** fixes ARM64 WebView2 crashes and stale cached-data refreshes by serializing browser navigation, parking idle views at `about:blank` with a low-memory target, always allowing login when cached data exists, and tightening Matrix resource initialization. [v1.15.1 release notes](RELEASE-v1.15.1.md).
+
+**v1.16.0 (published)** delivers reliability, performance, and engineering modernization: atomic temp-file writes and incremental migration, structured DOM/ARIA consumption parser fallback, exponential-backoff WebView2 recovery, sanitized error logs, time-windowed history/sampling reads, on-demand timers, unified versioning in `Directory.Build.props`, XAML + MVVM sub-windows with `.resx` localization, 35 xUnit + 18 Node parser tests, Authenticode policy checks, and automated dual-architecture Windows CI/Release workflows. [v1.16.0 release notes](RELEASE-v1.16.0.md).
+
+**v1.17.1 (published)** adds clean UX when warnings are disabled, automatic collapsing of zero-usage (`$0.00`) enterprise cards, a budget pacing bar with elapsed UTC month marker and remaining daily allowance, a 1-hour mini burn rate (`$/h`) and quick task actions, 10/15/30/60-minute spike alerts, sanitized `status-summary.json` export, `https://`/`http://localhost` webhooks with test delivery, task template aggregation stats, Windows lock/sleep power throttling, unchanged-card skip caching, and optional background WebView2 idle cold-sleep. [v1.17.1 release notes](RELEASE-v1.17.1.md).

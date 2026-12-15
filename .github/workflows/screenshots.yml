@@ -1,0 +1,64 @@
+name: Capture Screenshots
+
+on:
+  push:
+    branches: ['docs/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Check CJK fonts on runner
+        shell: pwsh
+        run: |
+          $fonts = Get-ChildItem C:\Windows\Fonts\*msyh*, C:\Windows\Fonts\*simsun* -ErrorAction SilentlyContinue
+          if ($fonts) {
+            $fonts | ForEach-Object { Write-Host "Font found: $($_.FullName) ($($_.Length) bytes)" }
+          } else {
+            Write-Host "No msyh/simsun fonts found in C:\Windows\Fonts; checking registry/all fonts..."
+            Get-ChildItem C:\Windows\Fonts\*yahei*, C:\Windows\Fonts\*hei*, C:\Windows\Fonts\*ming*, C:\Windows\Fonts\*cjk* -ErrorAction SilentlyContinue | ForEach-Object { Write-Host $_.FullName }
+          }
+
+      - name: Build Windows x64 (Debug / Review Harness)
+        run: dotnet build CopilotPulse.csproj -c Debug -r win-x64 --self-contained false
+
+      - name: Run review screenshot harnesses
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = Join-Path $env:GITHUB_WORKSPACE 'bin\Debug\net8.0-windows\win-x64\CopilotPulse.exe'
+          if (-not (Test-Path -LiteralPath $exe)) { throw "Missing executable: $exe" }
+          $outRoot = Join-Path $env:RUNNER_TEMP 'review-screenshots'
+          New-Item -ItemType Directory -Force -Path $outRoot | Out-Null
+
+          foreach ($mode in @('workspace', 'tasks')) {
+            $dir = Join-Path $outRoot $mode
+            New-Item -ItemType Directory -Force -Path $dir | Out-Null
+            Write-Host "==> Running --review-software --review-$mode -> $dir"
+            $proc = Start-Process -FilePath $exe -ArgumentList @('--review-software', "--review-$mode", $dir) -PassThru
+            if (-not $proc.WaitForExit(180000) -or $proc.ExitCode -ne 0) {
+              $errFile = Join-Path $dir 'review-error.txt'
+              if (Test-Path -LiteralPath $errFile) {
+                Write-Host (Get-Content -LiteralPath $errFile -Raw)
+              }
+              throw "Review harness --review-$mode failed (exit code: $($proc.ExitCode))."
+            }
+          }
+
+      - name: Upload review screenshots artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: review-screenshots
+          path: ${{ runner.temp }}/review-screenshots/**/*.png
+          retention-days: 7
+          if-no-files-found: error

@@ -2,59 +2,64 @@
 
 **把 Copilot 用量放在桌面上，让每一次增长都看得见。 / Copilot usage at a glance on your desktop.**
 
-Windows 桌面小组件，读取 Microsoft 内部 Copilot Consumption 页面，显示 Overall 月度累计、历史趋势和任务期间的观测增量。支持紧凑 / 完整 / 迷你模式、22 套皮肤、中英文界面、阈值提醒与本机持久化记录。
+Windows 桌面小组件，读取 Microsoft 内部 Copilot Consumption 页面，显示 Overall 月度累计、历史趋势、预算节奏、任务计量观测增量与短时突增预警。支持完整 / 紧凑 / 迷你模式、22 套皮肤、中英文界面、Webhook / 状态摘要导出与本机持久化记录。
 
-**当前正式版：v1.15.1 · 2026-11-29 · Windows x64 / ARM64**
+**当前正式版：v1.17.1 · 2026-12-09 · Windows x64 / ARM64**
 
-[正式版下载](https://github.com/andylu1988/copilot-pulse/releases/latest) · [最新版介绍](docs/RELEASE-v1.15.1.md) · [1.12.0 之后全部更新](docs/UPDATES-SINCE-v1.12.0.md) · [中文指南](docs/USER-GUIDE.zh-CN.md) · [English guide](docs/USER-GUIDE.en.md) · [English](#v1150-highlights-native-windows-arm64-power-efficiency-and-desktop-tuck)
+[正式版下载](https://github.com/andylu1988/copilot-pulse/releases/latest) · [v1.17.1 发布介绍](docs/RELEASE-v1.17.1.md) · [1.12.0 之后全部更新](docs/UPDATES-SINCE-v1.12.0.md) · [中文指南](docs/USER-GUIDE.zh-CN.md) · [English guide](docs/USER-GUIDE.en.md) · [English](#v1171-highlights-budget-pacing-spike-alerts--power-optimizations)
 
-`v1.15.1` 修复 ARM64 上 WebView2 崩溃和已有缓存时登录入口被跳过的问题，并降低矩阵皮肤及后台浏览器的空闲内存占用。`v1.15.0` 的原生双架构、桌面收纳和能效功能保持不变。
+> 下方均为当前 v1.17.1 实际 WPF 控件渲染的 Matrix 皮肤截图，使用隔离的虚构账户、金额、任务和日期。静态截图是动画的一帧；正式菜单没有只读演示入口。 / Screenshots use the actual v1.17.1 WPF app, Matrix skin and isolated fictional data.
 
-> 下方均为当前实际应用渲染的 Matrix 皮肤截图，使用隔离的虚构账户、金额、任务和日期。静态截图是动画的一帧；正式菜单没有只读演示入口。 / Screenshots use the actual app, Matrix skin and isolated fictional data.
+---
 
+## v1.17.1 新特性：预算节奏、短时突增告警与省电性能升级
 
-## v1.15.0 新特性：原生 ARM64、能效优化与桌面收纳
+**v1.17.1 已发布。** 在 [v1.16.0](docs/RELEASE-v1.16.0.md) 完成原子写入、结构化 DOM+文本双通道解析、XAML/MVVM 现代化重构与自动化双架构 CI/Release 的基础上，v1.17.1 进一步带来界面信息降噪、预算节奏把控、任务模板聚合、Webhook 与深度省电。详见 [v1.17.1 完整发布说明](docs/RELEASE-v1.17.1.md)。
 
-**v1.15.0 已发布。** 同时提供 Windows `x64` 与原生 `ARM64` 安装包，客户端“在线更新”会自动按系统架构下载、SHA256 校验、静默安装并重启（Windows on ARM 上的旧版 x64 仿真客户端会自动升级切换至原生 ARM64 版）。详见 [v1.15.0 完整发布说明](docs/RELEASE-v1.15.0.md)。
+- **界面精简与零用量企业折叠**：未开启警告且源站未提供具体数值配额（如 `Standard` 方案）时，自动隐藏无意义配额提示；完整面板按消费降序排列，并将零用量（`$0.00`）企业账户折叠到可展开按钮下（可在「设置 → 外观」开关，隐藏金额模式下同步脱敏为 `••••`）。
+- **预算时间节奏条与 1 小时消耗速率（`$/h`）**：开启金额阈值（USD）后，主面板与「用量预估」同步展示本月时间进度白线 vs 金额消耗进度条、消耗快慢标签及剩余日均可用额；迷你副指标新增近 1 小时实时消耗速率 `$/h`，右键菜单新增任务快捷启停与添加阶段标记。
+- **任务模板汇总统计与短时突增告警**：计量记录新增「按任务名称汇总统计」，汇总同名任务的次数、总耗时、累计增量、均值及 `$/h`；「设置 → 通知」支持 `10 / 15 / 30 / 60` 分钟突增阈值告警。
+- **状态摘要导出与 Webhook 通知**：「设置 → 常规」支持导出只读脱敏 `status-summary.json`（供终端提示符与外部脚本读取）；「设置 → 通知」支持经过校验的 `https://` 或本机 `http://localhost` JSON POST Webhook 与一键测试。
+- **锁屏省电、渲染缓存与 WebView2 冷休眠**：响应 Windows 锁屏与睡眠自动降至 `0 FPS` 并暂停轮询；主卡片数据未变跳过重绘并启用 `BitmapCache`；「设置 → 常规」可选后台空闲 ~15 秒释放 WebView2 进程释放内存并保留登录会话。
 
-- **原生 ARM64 与电源感知能效**：启用 .NET 8 `TieredPGO`、冻结渲染对象缓存与自适应矩阵像素缓冲；最小化或子窗口失焦自动停表（`0 FPS`），电池供电与节电模式自动平滑限帧；后台采样完成后隐藏 WebView2 自动切换低内存目标。
-- **一键贴边收纳与中央恢复**：菜单直接执行「靠左并收纳 / 靠右并收纳」，保留 **24 DIP** 可命中裁剪边条（鼠标移入或点击展开），支持拖动期间防误收、**32 DIP** DPI 感知吸附与一键「移回中央，停止自动隐藏」。
-- **可见增长脉冲、桌面预设、新鲜度外框与开机自启**：延长用量增长提示停留时间并提供不计入用量的安全预览；新增「日常看板 / 专注计量 / 安静桌面 / 屏幕分享」预设、采样状态新鲜度外框与「登录 Windows 时启动 Copilot Pulse」开关。
+![完整面板：隐藏无配额杂音并折叠零用量账户](docs/screenshots/v1.17.1/v117-full-collapse-zero-zh-CN.png)
 
-![外观设置与桌面显示预设](docs/screenshots/v1.15.0/appearance-settings-matrix.png)
+![紧凑面板：预算时间节奏条与剩余日均](docs/screenshots/v1.17.1/v117-compact-pacing-zh-CN.png)
 
-![在线更新：x64 / ARM64 自动匹配](docs/screenshots/v1.15.0/update-arm64-runtime-matrix.png)
+![迷你双指标：近 1 小时实时消耗速率 $/h](docs/screenshots/v1.17.1/v117-mini-rate-zh-CN.png)
 
-## 任务观察与核心功能导览
+![设置 → 常规：WebView2 空闲冷休眠与状态摘要导出](docs/screenshots/v1.17.1/v117-settings-general-zh-CN.png)
 
-以下功能自 v1.14.0 起提供并在 v1.15.0 中持续增强；截图使用矩阵皮肤与隔离的虚构数据。
+---
 
-![紧凑主面板：矩阵皮肤与虚构数据](docs/screenshots/v1.14.0/release-compact-zh-CN.png)
+## 核心功能与操作导览
 
-### 一次任务，从开始到延迟结算
+以下特性在 v1.14.0–v1.17.1 持续演进；截图均由当前 v1.17.1 实际控件结合 Matrix 皮肤与隔离虚构数据生成。
+
+### 一次任务，从开始到延迟结算与模板汇总
 
 1. 点击 **开始任务计量**，填写任务名；可选择常用模板，或在计量记录中选择 **再测一次** 沿用备注。
-2. 等待首个成功采样建立零基线后再工作。计量期间可以添加“开始跑测试”“切换模型”等时间线标记。
+2. 等待首个成功采样建立零基线后再工作。计量期间可以在主面板或迷你右键菜单添加“开始跑测试”“切换模型”等时间线标记。
 3. 点击 **结束并保存计量** 后，默认等待 3 次新的成功采样，最长 10 分钟，以观察源页面延迟更新。可以立即结束、跳过等待；超时结果标为未确认。
-4. 在 **计量记录** 回看任务名、起止时间、增量、采样次数、失败与重试，复制摘要或导出 CSV / JSON / PNG。
+4. 在 **计量记录** 回看任务名、起止时间、增量、采样次数、失败与重试，展开 **按任务名称汇总统计 ▾** 查看同类任务累计次数、耗时与 `$/h`，或复制摘要 / 导出 CSV、JSON、PNG。
 
-适合测试观察单次 Bug 修复、代码审查、生成图片或方案准备期间的花费。增量包含源页面延迟及同期并行用量，不能当作精确单任务账单；时间线标记也不能自动识别模型花费。
+适合观察单次 Bug 修复、代码审查、生成图片或方案准备期间的花费。增量包含源页面延迟及同期并行用量，不能当作精确单任务账单；时间线标记也不能自动识别模型花费。
 
-![常用任务模板与清晰的勾选文字](docs/screenshots/v1.14.0/task-name-templates.png)
+![常用任务模板与清晰的勾选文字](docs/screenshots/v1.17.1/task-name-templates.png)
 
-![计量记录、再次计量与阶段标记](docs/screenshots/v1.14.0/tasks-markers-matrix.png)
+![计量记录：按任务名称汇总统计表](docs/screenshots/v1.17.1/v117-tasks-aggregation-zh-CN.png)
 
 ### 迷你双指标，主副数字独立选
 
-主界面 **迷你 ▾** 或迷你面板右键菜单可选择主指标，开启双指标并选择副指标。可显示本月总用量、今天、滚动 24 小时、7 天、本月或已保存月份的观测增量；有正在计量的任务时才可选任务增量。
+主界面 **迷你 ▾** 或迷你面板右键菜单可选择主指标，开启双指标并选择副指标，并可在菜单底部快捷启停任务计量或添加阶段标记。可显示本月总用量、今天、滚动 24 小时、7 天、本月或已保存月份的观测增量；副指标还支持 **消耗速率（`$/h`）**，有正在计量的任务时可选任务增量。
 
-**不需要开启任务计量，也能同时显示“本月累计＋今天 / 七天增量”。** 任务结束后不再显示不可用的任务数字；尚无足够采样时显示等待状态。退出迷你恢复此前的紧凑或完整布局，选择保存在本机。
+**不需要开启任务计量，也能同时显示“本月累计＋今天 / 七天增量 / 1 小时速率”。** 任务结束后不再显示不可用的任务数字；尚无足够采样时显示等待状态。退出迷你恢复此前的紧凑或完整布局，选择保存在本机。
 
-![迷你双指标：本月累计 $1,234.56，七天观测增量 +$399.05](docs/screenshots/v1.14.0/mini-month-seven-days.png)
+![迷你双指标：本月累计 $1,234.56，七天观测增量 +$399.05](docs/screenshots/v1.17.1/mini-month-seven-days.png)
 
-![迷你双指标：任务增量与本月累计](docs/screenshots/v1.14.0/mini-dual-task.png)
+![迷你双指标：任务增量与本月累计](docs/screenshots/v1.17.1/mini-dual-task.png)
 
-![迷你主副指标菜单](docs/screenshots/v1.14.0/mini-metrics-menu-zh.png)
+![迷你右键菜单：主副指标与快捷任务操作](docs/screenshots/v1.17.1/v117-mini-menu-zh-CN.png)
 
 ### 月记录 / 热力图：每天花了多少
 
@@ -62,122 +67,94 @@ Windows 桌面小组件，读取 Microsoft 内部 Copilot Consumption 页面，�
 
 月度归档从已有采样整理月末累计、覆盖情况、活跃日期和保存的任务，可复制月度卡片图片。月度累计来自源页面；每日金额是已有采样之间的观测变化，缺失区间不会补造，因此每日金额之和不保证等于月度累计。
 
-![每日热力图：点击日期查看金额与采样次数](docs/screenshots/v1.14.0/heatmap-archives-matrix.png)
+![每日热力图：点击日期查看金额与采样次数](docs/screenshots/v1.17.1/heatmap-archives-matrix.png)
 
-### 用量预估与提醒
+### 用量预估、预算节奏、提醒与 Webhook
 
-预估突出 **预计月末累计量 → 是否预计达到目标 → 进度条 → 统计依据**。仅按 Overall 本月累计及 UTC 配额月已过时长计算：本月累计 ÷ 已过时长 × 当月总时长。优先使用设置的金额提醒阈值；它是个人目标，不会修改服务额度。没有可用金额目标或完整数值额度时，不推断是否耗尽；过旧、上月和未来读数暂停预估。
+预估突出 **预计月末累计量 → 是否预计达到目标 → 进度条 → 时间节奏与统计依据**。仅按 Overall 本月累计及 UTC 配额月已过时长计算：本月累计 ÷ 已过时长 × 当月总时长。优先使用设置的金额提醒阈值；它是个人目标，不会修改服务额度。没有可用金额目标或完整数值额度时，不推断是否耗尽；过旧、上月和未来读数暂停预估。
 
-![精简的 Overall 月末预估](docs/screenshots/v1.14.0/release-forecast-zh-CN.png)
+![用量预估：同步展示时间节奏与剩余日均可用额](docs/screenshots/v1.17.1/v117-forecast-pacing-zh-CN.png)
 
-金额阈值进度始终可见。示例 $1,234.56 / $2,000 = 61.73%；阈值为 $1,000 时为 123.46%，超出 $234.56。应用内警告在通知静音时仍显示。支持提醒冷却、免打扰、完全静默、重置前提醒、采样中断与恢复通知；Windows 通知送达受系统设置影响。
+金额阈值进度与时间节奏标线始终可见。示例 $1,234.56 / $2,000 = 61.73%；阈值为 $1,000 时为 123.46%，超出 $234.56。应用内警告在通知静音时仍显示。**设置 → 通知** 支持 10/15/30/60 分钟 **短时突增告警**、提醒冷却、免打扰、完全静默、重置前提醒、采样中断与恢复通知，以及经过 URL 校验的 `https://` / 本机 `http://localhost` Webhook JSON POST；Windows 通知送达受系统设置影响。
 
-![超过金额阈值时的醒目警告](docs/screenshots/v1.14.0/release-warning-zh-CN.png)
+![超过金额阈值时的醒目警告](docs/screenshots/v1.17.1/release-warning-zh-CN.png)
 
-### 隐私、动画和桌面收纳
+![设置 → 通知：短时突增告警与 Webhook 外部通知](docs/screenshots/v1.17.1/v117-settings-notifications-zh-CN.png)
+
+### 隐私、动画与桌面收纳
 
 | 功能 | 操作与行为 |
 | --- | --- |
-| 隐藏金额 | 手动开启共享屏幕保护，主副金额同步隐藏，保留进度和状态；含金额的详情入口会要求先关闭保护。不会自动检测屏幕共享。 |
-| 用量脉冲 | 读数增长时短暂强调数字与边框；可关闭，持续动画按已设置帧率运行。 |
-| 桌面收纳 | 贴边吸附、贴边 3 秒后收起、鼠标移入展开、全屏应用时自动隐藏，均可选。 |
-| 桌面锁定 / 穿透 | 固定位置避免误拖；鼠标穿透可通过托盘或 Ctrl+Alt+P 恢复。 |
+| 隐藏金额 | 手动开启共享屏幕保护，主副金额、`status-summary.json` 数值与任务汇总同步脱敏；含金额的详情入口要求先关闭保护。不会自动检测屏幕共享。 |
+| 折叠零用量卡片 | 在「设置 → 外观」控制，完整模式下将 `$0.00` 企业卡片折叠为单行展开按钮（默认开启）。 |
+| 用量脉冲与新鲜度 | 读数增长时短暂强调数字与边框；可选按同步新鲜度切换边框色（正常/同步/延迟/异常/暂停）。 |
+| 桌面收纳与预设 | 内置日常看板、专注计量、安静桌面、屏幕分享预设；支持一键靠左/靠右收纳（24 DIP 边条）、32 DIP 吸附、全屏隐藏与一键回中恢复。 |
+| 桌面锁定 / 穿透 | 固定位置避免误拖；鼠标穿透可通过托盘或 `Ctrl+Alt+P` 恢复。 |
 | 更新说明卡 | “这次改了什么”展示主要变化并直达相关设置。 |
 
-![隐藏金额后的迷你面板](docs/screenshots/v1.14.0/mini-privacy.png)
+![隐藏金额后的迷你面板](docs/screenshots/v1.17.1/mini-privacy.png)
 
-### 设置、皮肤与图表
+### 设置、皮肤、图表与诊断
 
-**⋯ → 设置 → 任务与桌面** 集中管理新增选项；主界面换肤仍直达设置的皮肤页。支持中英文、采样频率、数字字体、动画帧率与强度、自定义背景。关闭与完成操作固定显示；关于、在线更新、命名、记录窗口同步当前皮肤。矩阵动画和玻璃背景复用绘制结果；历史与计量曲线保持实色背景方便读图。
+**⋯ → 设置** 包含九大分类页：**常规 / 皮肤 / 外观 / 警告 / 通知 / 快捷键 / 任务计量与时间 / 桌面与收纳 / 更新与链接**；主界面「换肤」直达设置的皮肤页。支持中英文、开机自启、WebView2 冷休眠、`status-summary.json` 导出、15–600 秒采样频率、数字字体、动画帧率与强度、自定义背景、22 套内置皮肤，以及双架构在线更新（[自动更新说明](docs/automatic-updates.md)）。历史与计量曲线保持实色背景方便读图。
 
-![设置内的任务与桌面选项](docs/screenshots/v1.14.0/workspace-options-matrix.png)
+![设置 → 桌面与收纳页](docs/screenshots/v1.17.1/desktop-presets-matrix.png)
 
-![设置中的皮肤库](docs/screenshots/v1.14.0/release-skins-zh-CN.png)
+![设置中的皮肤库](docs/screenshots/v1.17.1/release-skins-zh-CN.png)
 
 历史趋势支持今天、24 小时、7 天、本月和指定月份，以及悬停读值、固定提示、滚轮缩放、框选、重置和变化标记。今天从 Windows 本机午夜开始；配额月按每月 1 日 UTC 00:00 重置，并换算系统时区显示。缺失起点不会假定为零，刷新保留缩放。
 
-![历史趋势与精确采样提示](docs/screenshots/v1.14.0/release-hover-zh-CN.png)
+![历史趋势与精确采样提示](docs/screenshots/v1.17.1/release-hover-zh-CN.png)
 
-可选全局快捷键 Ctrl+Alt+T / M / R / H 用于任务、迷你、刷新和最近任务；托盘支持暂停采样、恢复和悬停查看用量。**⋯ → 连接诊断** 独立检查会话、时区、采样、存储及快捷键，并导出诊断报告。
+可选全局快捷键 `Ctrl+Alt+T / M / R / H` 用于任务、迷你、刷新和最近任务；托盘支持暂停采样、恢复、快速打点/结束任务及悬停查看用量。**⋯ → 连接诊断** 独立检查系统时区、处理器架构与能效档案、浏览器会话、数据源、采样与存储状态，并支持导出匿名诊断报告。
 
+![连接诊断：运行架构与能效档案](docs/screenshots/v1.17.1/diagnostics-arm64-runtime-matrix.png)
+
+---
 
 ## 安装、登录与数据 / Installation, sign-in and data
 
-1. 当前正式版为 [v1.15.1](https://github.com/andylu1988/copilot-pulse/releases/tag/v1.15.1)，支持 Windows 10 1809+ / Windows 11（提供 `x64` 与原生 `ARM64` 安装包），需 WebView2。
+1. 当前正式版为 [v1.17.1](https://github.com/andylu1988/copilot-pulse/releases/tag/v1.17.1)，支持 Windows 10 1809+ / Windows 11（提供 `x64` 与原生 `ARM64` 自包含安装包），需 WebView2。
 2. 启动后点击 **连接 Microsoft 账户**，使用自己的、有源站权限的公司账户完成官方登录，等待首个成功同步。
 3. WebView2 尝试 Windows 公司账户 SSO，不保证复用浏览器会话或 PRT。安装包不含作者账号、会话或密钥。
-4. 正式版支持每小时检查、按系统架构（`x64` / `ARM64`）匹配下载校验、48 小时提醒期及静默安装重启客户端；Windows 无需重启。v1.15.0 正式版已启用双架构在线更新。
+4. 正式版支持每小时检查、按系统架构（`x64` / `ARM64`）匹配下载、SHA-256 校验、48 小时提醒期及静默安装重启客户端；Windows 无需重启（Windows on ARM 上的旧版 x64 仿真安装会自动升级切换至原生 ARM64 版）。
 
 ![首次连接步骤](docs/screenshots/onboarding.png)
 
 上图中间栏是操作说明，不是登录页截图。每位用户使用自己的登录会话；安装器尚未做发布者代码签名。
 
-本机数据目录为 `%USERPROFILE%\Documents\Codex\CopilotPulse-data`：`history/yyyy-MM.jsonl` 为历史、`sampling/yyyy-MM.jsonl` 为采样事件、`tasks.json` 为任务、`preferences.json` 为设置、`reminders.json` 为提醒状态。升级和卸载保留数据，备份前正常退出应用。历史从采样开始积累，未运行期间的数据无法回补。
+本机数据目录为 `%USERPROFILE%\Documents\Codex\CopilotPulse-data`：`history/yyyy-MM.jsonl` 为历史、`sampling/yyyy-MM.jsonl` 为采样事件、`tasks.json` 为任务、`preferences.json` 为设置、`reminders.json` 为提醒状态、`status-summary.json` 为可选导出的脱敏状态摘要、`logs/` 为脱敏诊断错误日志。升级和卸载保留数据，备份前正常退出应用。历史从采样开始积累，未运行期间的数据无法回补。
 
-这是个人开发的非官方辅助工具，金额为源页面 INTERNAL USD，请以源站为准。本地文件未额外加密；匿名任务导出仍含时间、金额和任务 ID，分享前应检查。诊断报告排除账户、金额、凭据、Cookie 和网页正文。
+这是个人开发的非官方辅助工具，金额为源页面 INTERNAL USD，请以源站为准。本地文件未额外加密；匿名任务导出仍含时间、金额和任务 ID，分享前应检查。诊断报告、状态摘要及 Webhook 负载均排除账户、登录名、凭据、Cookie 和网页正文。
 
-Install the stable `x64` or native `ARM64` release, connect your own authorized corporate account, and wait for synchronization. WebView2 attempts Windows-account SSO; browser-session/PRT reuse is not guaranteed. No author credentials are included. Stable clients support hourly architecture-aware update checks and download / SHA256 checksum / install / app restart; unopened notices trigger unattended installation after 48 hours. v1.15.0 supports dual-architecture in-app updates. Local unencrypted history, task and sampling files survive upgrades/uninstall; missing data cannot be backfilled. Anonymous task exports still contain timestamps, amounts and IDs. This is an unofficial observation tool; source readings remain authoritative.
+Install the stable `x64` or native `ARM64` release ([v1.17.1](https://github.com/andylu1988/copilot-pulse/releases/tag/v1.17.1)), connect your own authorized corporate account, and wait for synchronization. WebView2 attempts Windows-account SSO; browser-session/PRT reuse is not guaranteed. No author credentials are included. Stable clients support hourly architecture-aware update checks (`x64` / `arm64`, migrating emulated ARM64 installs to native `arm64`), SHA-256 checksum verification, and silent install + app restart; unopened notices trigger unattended installation after 48 hours. Local unencrypted history, task, sampling, preference, and optional `status-summary.json` files survive upgrades and uninstalls; missing gaps cannot be backfilled. This is an unofficial observation tool; source readings remain authoritative.
 
+---
 
-## v1.15.0 highlights: native Windows ARM64, power efficiency and desktop tuck
+## v1.17.1 highlights: budget pacing, spike alerts & power optimizations
 
-**v1.15.0 is available.** Native Windows `x64` and `ARM64` self-contained installers are published on GitHub, and in-app **Online updates** automatically select, SHA256-verify, install and restart the matching architecture package (migrating emulated x64 installs on Windows on ARM to native ARM64). See the [full v1.15.0 release notes](docs/RELEASE-v1.15.0.md).
+**v1.17.1 is available.** Native Windows `x64` and `ARM64` self-contained installers are published on GitHub with automated dual-architecture Releases and SHA-256 manifests. Following [v1.16.0](docs/RELEASE-v1.16.0.md)'s reliability, DOM/ARIA parser, XAML/MVVM, and CI modernization, **v1.17.1** adds practical daily refinements, real-time pacing, and deeper power efficiency ([full v1.17.1 release notes](docs/RELEASE-v1.17.1.md)).
 
-- **Native ARM64 & power-aware rendering**: `TieredPGO` builds, frozen render caches, `0 FPS` idle/minimized throttling, smooth battery / Energy Saver frame caps, and low-memory idle WebView2 targets.
-- **Immediate edge tuck & presets**: One-click left/right tuck with a clipped, hit-testable **24 DIP** strip, drag protection, **32 DIP** DPI-aware snap, center recovery, visible growth-pulse preview, four desktop display presets, data-freshness border colors, and launch at Windows sign-in.
+- **Clean UI & zero-usage folding**: Hides missing-quota messages (`Standard` accounts) when warnings are off; sorts active accounts descending and collapses `$0.00` enterprise cards behind an expandable toggle (**Settings → Appearance**).
+- **Budget pacing bar & 1h burn rate (`$/h`)**: Visualizes UTC month-elapsed marker vs spend ratio and remaining daily allowance; mini dual metrics gain a live **1-hour burn rate (`$/h`)** option plus mini context-menu quick task toggles and markers.
+- **Task template aggregation & short-term spike alerts**: Collapsible summary table in **Measurement history** grouped by task name (runs, duration, total, average, `$/h`); configurable `10/15/30/60`-minute spend spike alerts in **Settings → Notifications**.
+- **Sanitized integrations & lock/sleep power savings**: Optional atomic `status-summary.json` export (**Settings → General**), validated `https://` / local `http://localhost` JSON POST webhooks with test delivery, Windows lock/suspend throttling (`0 FPS` + paused polling), unchanged card skip caching (`BitmapCache`), and optional background WebView2 idle cold-sleep (~15s).
 
-## Core task observations and desktop controls
+![Full widget: clean summary with zero-usage enterprise cards collapsed](docs/screenshots/v1.17.1/v117-full-collapse-zero-en.png)
 
-Screenshots below use the Matrix skin with isolated fictional data.
+![Compact panel: budget pacing bar and remaining daily allowance](docs/screenshots/v1.17.1/v117-compact-pacing-en.png)
 
-![Compact Matrix panel with fictional data](docs/screenshots/v1.14.0/release-compact-en.png)
+![Settings → Notifications: spike alerts and webhook setup](docs/screenshots/v1.17.1/v117-settings-notifications-en.png)
 
-### Named tasks and delayed settlement
+### Core capabilities at a glance
 
-Start a measurement, enter a note or choose a saved template, and wait for the first successful sample before working. Add timeline markers such as “Run tests” or “Switch model”. End & save now waits for 3 new successful samples, up to 10 minutes, to observe delayed source changes. Finish immediately to skip waiting; a timeout remains unconfirmed. Measurement history supports Measure again, renaming, summaries, sampling-health details and CSV / JSON / PNG exports.
+- **Task measurements & template aggregation**: Delayed settlement (up to 3 samples / 10 min), timeline markers, CSV/JSON/PNG exports, and per-template rollup stats. ![Measurement history aggregation](docs/screenshots/v1.17.1/v117-tasks-aggregation-en.png)
+- **Independent mini dual metrics**: Combine Monthly total, Today, 24h, 7d, monthly, historical, live **1h burn rate (`$/h`)**, or active task deltas, with privacy masking and edge-tuck controls. ![Mini 1h burn rate](docs/screenshots/v1.17.1/v117-mini-rate-en.png) ![Mini quick menu](docs/screenshots/v1.17.1/v117-mini-menu-en.png)
+- **Forecast, pacing, heatmap & archives**: Overall UTC month-end forecast with amount threshold risk, budget pacing comparison, clickable local daily heatmap, and monthly card image copy. ![Overall forecast with pacing](docs/screenshots/v1.17.1/v117-forecast-pacing-en.png)
+- **22 skins, interactive history & diagnostics**: Custom image backgrounds, power-aware FPS pacing (`TieredPGO`), hover/pin/zoom/box-select charts, global shortcuts, and privacy-filtered connection diagnostics. ![Interactive history](docs/screenshots/v1.17.1/release-hover-en.png)
 
-Use it to observe a bug fix, review, image-generation session or proposal task. Source latency and concurrent activity affect the delta. Markers are time notes and do not identify model costs; observations are not exact task bills.
+## Build & Verify
 
-![Measurement history](docs/screenshots/v1.14.0/release-tasks-en.png)
-
-### Independent primary and secondary mini metrics
-
-Use **Mini ▾** or the mini panel context menu to choose the main metric, enable dual metrics and choose the secondary metric. Monthly total, Today, rolling 24 hours / 7 days, current month and saved-month changes are available. Task delta is available only while a task is active.
-
-**Monthly total plus Today or 7-day delta works without starting a task.** Unavailable task metrics fall back safely; insufficient samples show a waiting state. Choices persist, and expanding mini restores the previous compact/full mode.
-
-![Monthly total plus 7-day observed change; Chinese UI](docs/screenshots/v1.14.0/mini-month-seven-days.png)
-
-![English mini metric menu](docs/screenshots/v1.14.0/mini-metrics-menu-en.png)
-
-### Daily heatmap and monthly archive cards
-
-The main **Monthly records / Heatmap** action opens the corresponding tab inside Usage forecast. Choose a month; each cell shows daily observed change. Click a date for its exact amount and sample count. Missing samples are distinct from zero; today and the selection are highlighted. Monthly cards summarize available month-end usage, coverage, busiest day and saved tasks and can be copied as an image. Daily observed changes may not sum to the source monthly total because gaps are not fabricated.
-
-![Clickable daily heatmap; Chinese UI](docs/screenshots/v1.14.0/heatmap-archives-matrix.png)
-
-### Overall forecast and alerts
-
-The compact forecast prioritizes projected month-end total, target risk, progress and concise statistics. It uses Overall month-to-date usage ÷ elapsed UTC quota-month time × total month time. A configured amount alert target takes priority and does not change the service quota. Without an amount target or complete numeric source caps, depletion cannot be assessed. Stale, prior-month and future readings pause forecasting.
-
-![Overall month-end forecast](docs/screenshots/v1.14.0/release-forecast-en.png)
-
-Amount threshold progress remains visible even with muted notifications. Fictional usage of $1,234.56 is 61.73% of $2,000; against $1,000 it is 123.46%, exceeding the target by $234.56. Cooldowns, quiet hours, silent mode, reset and sampling interruption/recovery alerts are configurable. Windows controls notification delivery.
-
-![Threshold warning](docs/screenshots/v1.14.0/release-warning-en.png)
-
-### Privacy, animation and desktop placement
-
-Manually hide amounts before sharing a screen: both mini values are masked while progress and status remain. Amount-detail views require protection to be disabled. Screen sharing is not detected automatically. Optional growth pulses briefly emphasize increased readings. Edge snapping, tuck after 3 seconds, hover to reveal, fullscreen hiding, desktop position lock and click-through reduce obstruction; tray controls or Ctrl+Alt+P restore interaction. A What's new card summarizes changes and links to settings.
-
-Manage these controls under **Settings → Tasks & desktop**. The Skin shortcut opens the integrated skin gallery. Language, sampling interval, digit fonts and animation settings remain configurable; About, Updates and utility windows follow the skin. Chart backgrounds remain opaque for legibility.
-
-![Integrated skin settings](docs/screenshots/v1.14.0/release-skins-en.png)
-
-History supports local Today, rolling ranges and UTC quota months, hover, pinning, zoom, range selection and change markers. Refresh retains zoom. Quota months reset at 00:00 UTC on day 1, also displayed in the system timezone. Missing baselines are never assumed to be zero. Optional Ctrl+Alt+T / M / R / H shortcuts, tray sampling controls and independent **⋯ → Connection diagnostics** remain available.
-
-![Interactive history](docs/screenshots/v1.14.0/release-hover-en.png)
-
-## Build
-
-Windows + .NET 8 SDK: `dotnet publish CopilotPulse.csproj -c Release -r win-x64 --self-contained true` (or `-r win-arm64`). See the repository packaging scripts for the installer. Do not distribute local profiles, account sessions, personal history or credentials.
+- **Node parser tests**: `node --test tests/parser.test.cjs` (**18/18**)
+- **xUnit unit tests**: `dotnet test tests/CopilotPulse.Tests/CopilotPulse.Tests.csproj -c Release` (**42/42**)
+- **Windows publish**: `dotnet publish CopilotPulse.csproj -c Release -r win-x64 --self-contained true` (or `-r win-arm64`), or run `powershell -ExecutionPolicy Bypass -File .\scripts\Verify-Local.ps1` on Windows to verify tests, multi-arch builds, GUI captures, Review Harnesses, WebView2 SSO, and Inno Setup packaging. Do not distribute local profiles, account sessions, personal history, or credentials.

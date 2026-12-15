@@ -201,6 +201,13 @@ public partial class TasksWindow : Window
     }
 #if ENABLE_REVIEW_HARNESS
     internal void SelectForReview(int index) { TaskList.SelectedIndex = index; ShowSelected(); DetailsExpander.IsExpanded = true; }
+    internal void ExpandTemplateStatsForReview()
+    {
+        TemplateStatsExpander.IsExpanded = true;
+        UpdateLayout();
+        if (TaskContent.Parent is ScrollViewer scroll) scroll.ScrollToEnd();
+        UpdateLayout();
+    }
 #endif
 }
 

@@ -104,5 +104,11 @@ internal sealed partial class SettingsWindow
             throw new InvalidOperationException("Settings close/footer are not fixed within window bounds");
         if (pageHost.Content is ScrollViewer top) top.ScrollToTop();
     }
+    internal void ScrollPageToEndForReview()
+    {
+        UpdateLayout();
+        if (pageHost.Content is ScrollViewer scroll) scroll.ScrollToEnd();
+        UpdateLayout();
+    }
 #endif
 }

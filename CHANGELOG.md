@@ -1,5 +1,19 @@
 # 变更记录 / Changelog
 
+## v1.17.1 · 2026-12-09
+
+聚焦日常实用性与功耗优化：未开启警告时隐藏无配额干扰文案、完整面板默认折叠零用量（`$0.00`）企业账户并按消费降序展示、金额阈值下新增预算时间节奏条与剩余日均可用额、迷你模式新增 1 小时消耗速率（`$/h`）与快捷任务启停/打点菜单；设置新增 10/15/30/60 分钟短时突增告警、脱敏 `status-summary.json` 导出及 `https://`/`http://localhost` Webhook 通知（含测试按钮）；计量记录新增按任务名称汇总统计表；新增锁屏/睡眠自动停动画与暂停采样、主卡片无变化跳过重绘及 `BitmapCache`、以及可选的后台 WebView2 空闲冷休眠。[完整介绍与截图](docs/RELEASE-v1.17.1.md)。
+
+Focuses on day-to-day polish, insights, and power savings: hides missing-quota clutter when warnings are off, collapses zero-usage (`$0.00`) enterprise cards while sorting active spend first, adds a budget time-pacing bar with remaining daily allowance, adds a 1-hour burn rate (`$/h`) secondary mini metric and mini quick task actions, adds 10/15/30/60-minute short-term spend spike alerts, sanitized `status-summary.json` export, `https://`/`http://localhost` JSON POST webhooks with test delivery, task aggregation by template name, lock/sleep throttling, unchanged-card skip caching, and optional background WebView2 cold-sleep. [Full release notes & screenshots](docs/RELEASE-v1.17.1.md).
+
+
+## v1.16.0 · 2026-12-09
+
+围绕数据可靠性、性能功耗、XAML/MVVM 架构、测试与自动化发布全面重构：偏好/状态原子写入与增量目录迁移、`extract-consumption.js` 结构化 DOM/ARIA 解析回退、WebView2 指数退避恢复与脱敏错误日志；时间窗历史/采样查询、按需定时器与冻结缓存；版本统一至 `Directory.Build.props`；独立窗口 XAML + MVVM 化与标准 `.resx` 多语言资源；新增 35 项 xUnit 单元测试（及 18 项 Node 解析测试）、Authenticode 策略校验与 GitHub Actions Windows CI / 双架构自动化 Release。[发布说明](docs/RELEASE-v1.16.0.md)。
+
+Comprehensive reliability, performance, architecture, and release-automation upgrade: atomic writes and incremental migration, structured DOM/ARIA fallback parser in `extract-consumption.js`, exponential-backoff WebView2 recovery, redacted error logs, time-windowed history/sampling reads, on-demand timers, unified versioning in `Directory.Build.props`, XAML + MVVM sub-windows with `.resx` localization, 35 xUnit + 18 Node parser tests, Authenticode policy verification, and automated Windows CI / dual-architecture Releases. [Release notes](docs/RELEASE-v1.16.0.md).
+
+
 ## v1.15.1 · 2026-11-29
 
 修复 Windows ARM64 上 WebView2 频繁异常与缓存数据长期不刷新的问题：ARM64 默认保留嵌入式 WebView2，改用稳定的软件渲染、受控浏览器进程和空闲页挂起策略；登录入口不再因已有缓存被跳过，数据页恢复后可重新同步。同步优化矩阵皮肤资源加载、渲染缓存和托盘更新，降低空闲内存与重复界面工作。[发布说明 / Release notes](docs/RELEASE-v1.15.1.md)。
