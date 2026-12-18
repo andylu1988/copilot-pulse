@@ -6,9 +6,28 @@ Windows 桌面小组件，读取 Microsoft 内部 Copilot Consumption 页面，�
 
 **当前正式版：v1.20.3 · 2026-12-19 · Windows x64 / ARM64（提供 `.zip` 便携包与 `.exe` 安装包）**
 
-[正式版下载](https://github.com/andylu1988/copilot-pulse/releases/latest) · [v1.20.3 发布说明](docs/RELEASE-v1.20.3.md) · [v1.20.2 发布说明](docs/RELEASE-v1.20.2.md) · [v1.20.1 发布说明](docs/RELEASE-v1.20.1.md) · [v1.20.0 发布说明](docs/RELEASE-v1.20.0.md) · [v1.19.2 发布说明](docs/RELEASE-v1.19.2.md) · [v1.19.1 发布说明](docs/RELEASE-v1.19.1.md) · [v1.19.0 完整特性](docs/RELEASE-v1.19.0.md) · [1.12.0 之后全部更新](docs/UPDATES-SINCE-v1.12.0.md) · [中文指南](docs/USER-GUIDE.zh-CN.md) · [English guide](docs/USER-GUIDE.en.md) · [English](#v1190-highlights-dynamic-island-taskbar-progress--monthly-ai-digest)
+[正式版下载](https://github.com/andylu1988/copilot-pulse/releases/latest) · [v1.20.3 发布说明](docs/RELEASE-v1.20.3.md) · [v1.20.2 发布说明](docs/RELEASE-v1.20.2.md) · [v1.20.1 发布说明](docs/RELEASE-v1.20.1.md) · [v1.20.0 发布说明](docs/RELEASE-v1.20.0.md) · [v1.19.2 发布说明](docs/RELEASE-v1.19.2.md) · [v1.19.1 发布说明](docs/RELEASE-v1.19.1.md) · [v1.19.0 完整特性](docs/RELEASE-v1.19.0.md) · [1.12.0 之后全部更新](docs/UPDATES-SINCE-v1.12.0.md) · [中文指南](docs/USER-GUIDE.zh-CN.md) · [English guide](docs/USER-GUIDE.en.md) · [English](#v120-highlights-clockwise-island-halo-ring-3-tier-drawer--geek-toolkit)
 
 > 下方截图均由当前版本实际 WPF 控件结合 Matrix 皮肤与隔离虚构数据渲染。静态截图是动画的一帧；正式菜单没有只读演示入口。 / Screenshots use the actual WPF app, Matrix skin and isolated fictional data.
+
+---
+
+## v1.20 新特性：12 点顺时针灵动岛光圈、三段式悬浮仪表盘、极客战报徽章与终端集成
+
+**v1.20.3 已发布。** 在 [v1.19.0](docs/RELEASE-v1.19.0.md) 的基础上全面打磨灵动岛交互与极客生态，详见 [v1.20.3](docs/RELEASE-v1.20.3.md) / [v1.20.0](docs/RELEASE-v1.20.0.md) 发布说明：
+
+- **12 点顺时针皮肤同色光圈 + 三段式悬停仪表盘**：灵动岛外圈新增原生矢量光圈，从正上方 12 点方向顺时针推进并 100% 跟随当前皮肤色调，同步本月预算进度（未设自定义阈值时默认按 `$1,000` 参考，已设阈值严格优先）；悬停展开三段式仪表盘（本月用量与节奏条、零额外 I/O 可点击迷你增长曲线、`86×86` 模型占比环形图），并支持「已置顶 / 未置顶」一键切换与 Win32 最上层置顶加固。
+- **独立位置记忆与首页纯一键切换**：主面板、迷你模式、灵动岛三套窗口坐标完全独立持久化（支持多屏负坐标）；首页顶部精简为纯一键直达 **`灵动岛 | 迷你 | 换肤`**，进入对应模式后所见即所得定制指标与槽位；后台抓到新增长时灵动岛右侧滑出 `+$X.XX` 脉搏脉冲药丸。
+- **AI 战报极客成就徽章 & 7 天模型趋势**：自动解锁 `🦉 深夜炼丹师`、`🔥 连击狂魔`、`🧪 模型博学家`、`🧘 预算控场王`、`⚡ 单日高能` 并支持切换 `精品手冲 / 瑞幸拿铁 / 疯狂星期四 / 火锅 / 客制化键盘` 趣味换算；「模型分布」新增近 7 天主力份额变化条。
+- **极客工具箱 & 设置去歧义**：新增一键复制 **PowerShell / Oh My Posh / Starship** 终端状态栏代码、**昼夜自动换肤**、**下班每日消耗微报**；设置页拆分为清晰的 **`预算与阈值`** 与 **`通知与提醒`**（中英文同步），并修复玻璃按钮圆角重影。
+
+![灵动岛 12 点顺时针皮肤光圈](docs/screenshots/v1.20.3/v120-island-halo-zh-CN.png)
+
+![灵动岛三段式悬停仪表盘与置顶按钮](docs/screenshots/v1.20.3/v120-island-drawer-zh-CN.png)
+
+![本月 AI 战报极客成就徽章与趣味换算](docs/screenshots/v1.20.3/v120-ai-digest-badges-zh-CN.png)
+
+![设置：预算与阈值（支持默认 $1,000 参考与独立警告开关）](docs/screenshots/v1.20.3/v120-settings-budget-zh-CN.png)
 
 ---
 
@@ -168,6 +187,23 @@ Install the stable `x64` or native `ARM64` release ([v1.19.1](https://github.com
 
 ---
 
+## v1.20 highlights: Clockwise Island Halo Ring, 3-Tier Drawer & Geek Toolkit
+
+**v1.20.3 is available.** Builds on [v1.19.0](docs/RELEASE-v1.19.0.md) with a polished Dynamic Island experience and developer integrations ([v1.20.3](docs/RELEASE-v1.20.3.md) / [v1.20.0](docs/RELEASE-v1.20.0.md)):
+
+- **Clockwise 12-o'clock Skin Halo Ring & 3-Tier Hover Drawer**: Vector halo ring sweeps clockwise from 12 o'clock using the active skin's exact palette (`Accent / Secondary / Edge`), synced to monthly budget progress (defaults to `$1,000` reference when no custom amount threshold is set, strictly honoring custom thresholds). Hovering expands a 3-tier mini dashboard (MTD + pacing bar, zero-I/O clickable sparkline, `86×86` model donut) with an unmistakable `Pinned / Unpinned` toggle and Win32 `HWND_TOPMOST` reinforcement.
+- **Per-Mode Position Memory & 1-Click Header**: Main, Mini, and Dynamic Island save independent coordinates (including negative multi-monitor coordinates); main header offers direct 1-click **`灵动岛 | 迷你 | 换肤`** buttons; new usage triggers a subtle `+$X.XX` pulse pill on the Island.
+- **AI Digest Badges & 7-Day Model Shift**: Unlocks achievement pills (`Night Alchemist`, `Streak`, `Model Polyglot`, `Budget Zen`, `Power Day`), switchable fun equivalents, and a 7-day model share-shift strip in **Insights → Models**.
+- **Geek Toolkit & Clearer Settings**: One-click **PowerShell / Oh My Posh / Starship** prompt snippets, day/night auto-skin switching, optional daily wrap-up recap notifications, unambiguous **Budget & limits** vs **Notifications** pages, and rounded `GlassButtonStyle` fixes.
+
+![Dynamic Island clockwise halo ring (EN)](docs/screenshots/v1.20.3/v120-island-halo-en.png)
+
+![Dynamic Island 3-tier hover drawer with Pinned toggle (EN)](docs/screenshots/v1.20.3/v120-island-drawer-en.png)
+
+![Monthly AI Digest with geek achievement badges (EN)](docs/screenshots/v1.20.3/v120-ai-digest-badges-en.png)
+
+![Settings: Budget & limits (EN)](docs/screenshots/v1.20.3/v120-settings-budget-en.png)
+
 ## v1.19.0 highlights: Dynamic Island, taskbar progress & Monthly AI Digest
 
 **v1.19.0 is available.** Introduces the top-edge **Dynamic Island** mode, default-on **Windows taskbar budget progress**, **Monthly AI Digest + 24h Coding Rhythm**, mistake-proof mini submenus, **Matrix** as the default skin, and reliability/performance fixes ([full v1.19.0 release notes](docs/RELEASE-v1.19.0.md)).
@@ -222,5 +258,5 @@ Install the stable `x64` or native `ARM64` release ([v1.19.1](https://github.com
 ## Build & Verify
 
 - **Node parser tests**: `node --test tests/parser.test.cjs` (**22/22**)
-- **xUnit unit tests**: `dotnet test tests/CopilotPulse.Tests/CopilotPulse.Tests.csproj -c Release` (**50/50**)
+- **xUnit unit tests**: `dotnet test tests/CopilotPulse.Tests/CopilotPulse.Tests.csproj -c Release` (**54/54**)
 - **Windows publish**: `dotnet publish CopilotPulse.csproj -c Release -r win-x64 --self-contained true` (or `-r win-arm64`), or run `powershell -ExecutionPolicy Bypass -File .\scripts\Verify-Local.ps1` on Windows to verify tests, multi-arch builds, GUI captures, Review Harnesses, WebView2 SSO, and Inno Setup packaging. Do not distribute local profiles, account sessions, personal history, or credentials.
