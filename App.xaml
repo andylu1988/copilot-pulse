@@ -32,7 +32,6 @@
           <Border CornerRadius="9" BorderThickness="{TemplateBinding BorderThickness}" BorderBrush="{TemplateBinding BorderBrush}" ClipToBounds="True">
             <Grid>
               <local:GlassBackdrop/>
-              <Border Background="{TemplateBinding Background}" Opacity="0.16" CornerRadius="8"/>
               <Border x:Name="GlassTint" CornerRadius="8"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#18FFFFFF"/><GradientStop Color="#03FFFFFF" Offset="0.45"/><GradientStop Color="#18081014" Offset="1"/></LinearGradientBrush></Border.Background></Border>
               <Border Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/></Border>
             </Grid>

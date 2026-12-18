@@ -24,6 +24,9 @@ public partial class MainWindow
     [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr window, out DesktopRect rect);
     [DllImport("user32.dll", EntryPoint = "GetWindowLongW")] private static extern int ReadWindowStyle(IntPtr window, int index);
     [DllImport("user32.dll", EntryPoint = "SetWindowLongW")] private static extern int WriteWindowStyle(IntPtr window, int index, int value);
+    [DllImport("user32.dll", SetLastError = true)] private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
+    private static readonly IntPtr HWND_TOPMOST = new(-1);
+    private const uint SWP_NOSIZE = 0x0001, SWP_NOMOVE = 0x0002, SWP_NOACTIVATE = 0x0010;
     [StructLayout(LayoutKind.Sequential)] private struct DesktopRect { public int Left, Top, Right, Bottom; }
     private const string WhatsNewVersion = "1.19.1";
     private void UpdateDesktopTimer()
@@ -127,6 +130,29 @@ public partial class MainWindow
         untuckedLeft = Left;
         SavePreferences();
     }
+    internal static bool HasSavedPosition(double x, double y) => double.IsFinite(x) && double.IsFinite(y) && !(x == -1 && y == -1);
+
+    private void SaveCurrentModePosition(string? modeOverride = null)
+    {
+        if (App.Demo || App.Smoke || !IsLoaded) return;
+        string mode = string.IsNullOrEmpty(modeOverride) ? DisplayModes.Normalize(preferences.DisplayMode, preferences.Compact) : modeOverride;
+        if (mode == "island") { preferences.IslandLeft = Left; preferences.IslandTop = Top; }
+        else if (mode == "mini") { preferences.MiniLeft = Left; preferences.MiniTop = Top; }
+        else { preferences.Left = Left; preferences.Top = Top; }
+    }
+
+    internal void ReinforceTopmost()
+    {
+        if (closing || !IsLoaded || !IsVisible || !Topmost || fullscreenHidden) return;
+        try
+        {
+            var handle = new WindowInteropHelper(this).Handle;
+            if (handle != IntPtr.Zero)
+                SetWindowPos(handle, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        }
+        catch (InvalidOperationException) { }
+    }
+
     private void DesktopLocationChanged()
     {
         if (!IsLoaded || automaticMove) return;
@@ -142,7 +168,7 @@ public partial class MainWindow
         }
         untuckedLeft = Left;
         desktopIdle = DateTimeOffset.UtcNow;
-        if (!App.Demo && !App.Smoke) { preferences.Left = Left; preferences.Top = Top; }
+        if (!App.Demo && !App.Smoke) SaveCurrentModePosition();
     }
     private void CenterDesktop()
     {
@@ -232,7 +258,8 @@ public partial class MainWindow
             full = (style & 0x40000000) == 0 && rect.Left <= screen.Left && rect.Top <= screen.Top && rect.Right >= screen.Right && rect.Bottom >= screen.Bottom && foreground != DesktopShell() && !IsDesktopWindow(foreground);
         }
         if (full && IsVisible && !OwnedWindows.Cast<Window>().Any(w => w.IsVisible)) { fullscreenHidden = true; Hide(); }
-        else if (!full && fullscreenHidden) { fullscreenHidden = false; Show(); UpdateDesktopTimer(); }
+        else if (!full && fullscreenHidden) { fullscreenHidden = false; Show(); ReinforceTopmost(); UpdateDesktopTimer(); }
+        if (Topmost && !fullscreenHidden && preferences.DisplayMode is "island" or "mini") ReinforceTopmost();
         if (preferences.DisplayMode == "island" || !preferences.EdgeTuck || preferences.DesktopLocked || clickThrough || !IsVisible || IsMouseOver || OwnedWindows.Cast<Window>().Any(w => w.IsVisible) || DateTimeOffset.UtcNow - desktopIdle < TimeSpan.FromSeconds(3)) return;
         if (!tucked)
         {

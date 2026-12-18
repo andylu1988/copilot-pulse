@@ -510,7 +510,7 @@ internal sealed class InsightsWindow : Window
                     : UiText.T($"已用 {100-f.RemainingPercent.Value:0.##}% · 剩余 ${f.Remaining:N2} · 额度按页面数值上限合计", $"Used {100-f.RemainingPercent.Value:0.##}% · Remaining ${f.Remaining:N2} · Quota sums explicit source limits"), 11));
             }
             var effectivePrefs = settings ?? (Owner as MainWindow)?.ForecastPreferences ?? new Preferences();
-            var pacing = QuotaForecasting.Pacing(value, effectivePrefs, now);
+            var pacing = QuotaForecasting.PacingWithDefault(value, effectivePrefs, now);
             if (pacing != null)
             {
                 panel.Children.Add(InsightUi.Text(UiText.T(

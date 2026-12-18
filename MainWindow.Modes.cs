@@ -27,6 +27,7 @@ public partial class MainWindow
     {
         string mode=DisplayModes.Normalize(preferences.DisplayMode,preferences.Compact);
         if(appliedMode==mode)return;
+        if (IsLoaded && !string.IsNullOrEmpty(appliedMode)) SaveCurrentModePosition(appliedMode);
         appliedMode=mode;preferences.DisplayMode=mode;
         if (mode is not ("mini" or "island")) preferences.Compact = mode == "compact";
         Width = mode == "mini" ? 244 : mode == "island" ? 380 : 408;
@@ -40,9 +41,41 @@ public partial class MainWindow
         RefreshDisplayEffects();
         UpdateTaskbarProgress();
         UpdateMainTimerInterval();
-        if (mode == "island") { RefreshIslandView(); if (IsLoaded) Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle, new Action(() => PositionIslandAtTop())); }
-        else if (IsLoaded) Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle, new Action(KeepOnCurrentScreen));
+        if (IsLoaded) Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle, new Action(() => { RestoreModePosition(mode); ReinforceTopmost(); }));
     }
+    private void RestoreModePosition(string mode)
+    {
+        if (closing || !IsLoaded) return;
+        if (mode == "island")
+        {
+            RefreshIslandView();
+            PositionIslandAtTop();
+            return;
+        }
+        if (mode == "mini")
+        {
+            if (HasSavedPosition(preferences.MiniLeft, preferences.MiniTop))
+            {
+                automaticMove = true;
+                Left = preferences.MiniLeft;
+                Top = preferences.MiniTop;
+                automaticMove = false;
+            }
+            KeepOnCurrentScreen();
+            SaveCurrentModePosition("mini");
+            return;
+        }
+        if (HasSavedPosition(preferences.Left, preferences.Top))
+        {
+            automaticMove = true;
+            Left = preferences.Left;
+            Top = preferences.Top;
+            automaticMove = false;
+        }
+        KeepOnCurrentScreen();
+        SaveCurrentModePosition(mode);
+    }
+
     private void KeepOnCurrentScreen()
     {
         if(closing || !IsLoaded || !IsVisible)return;

@@ -32,7 +32,7 @@
           <Button Content="灵动岛" FontSize="11" Click="EnterIsland" ToolTip="切换至桌面灵动岛（顶边胶囊）" Padding="6,7"/>
           <Button Content="迷你" FontSize="11" Click="EnterMiniDirect" ToolTip="切换至迷你数字模式" Padding="6,7"/>
           <Button Content="换肤" FontSize="11" Click="OpenSkins" ToolTip="选择皮肤和自定义背景" Padding="6,7"/>
-          <Button x:Name="PinButton" ToolTip="切换置顶" AutomationProperties.Name="切换置顶" Click="TogglePin"><Path Width="14" Height="14" Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.5" Data="M7,2 L17,2 M9,2 L9,9 L5,13 L19,13 L15,9 L15,2 M12,13 L12,22"/></Button>
+          <Button x:Name="PinButton" ToolTip="切换置顶" AutomationProperties.Name="切换置顶" Click="TogglePin"><Path x:Name="PinIconPath" Width="14" Height="14" Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.5" Data="M8,2 L16,2 M10,2 L10,9 L6,13 L18,13 L14,9 L14,2 M12,13 L12,22 M7,21 L17,21"/></Button>
           <Button ToolTip="设置" AutomationProperties.Name="设置" Click="ShowSettings"><Path Width="14" Height="14" Stretch="Uniform" Fill="{DynamicResource SkinMuted}" Data="M4,10 A2,2 0 1 0 4,14 A2,2 0 1 0 4,10 M12,10 A2,2 0 1 0 12,14 A2,2 0 1 0 12,10 M20,10 A2,2 0 1 0 20,14 A2,2 0 1 0 20,10"/></Button>
           <Button ToolTip="收起到系统托盘" AutomationProperties.Name="收起到系统托盘" Click="HideToTray"><Path Width="13" Height="14" Stroke="{DynamicResource SkinMuted}" StrokeThickness="1.5" Data="M1,7 L12,7"/></Button>
         </StackPanel>
@@ -115,7 +115,13 @@
     </Border>
   </Grid>
   <Grid x:Name="IslandHost" Margin="6,4,6,8" Visibility="Collapsed" MouseEnter="IslandEnter" MouseLeave="IslandLeave" MouseRightButtonUp="IslandContextMenu">
-    <Border x:Name="IslandPill" HorizontalAlignment="Center" VerticalAlignment="Top" Height="32" CornerRadius="16" Background="{DynamicResource SkinChart}" BorderBrush="{DynamicResource SkinEdge}" BorderThickness="1" Padding="14,0" Cursor="Hand" MouseLeftButtonDown="IslandMouseDown">
+    <Grid x:Name="IslandPillWrap" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,4,0,0">
+      <local:IslandHaloRing x:Name="IslandGlowHalo" Margin="-3" IsHitTestVisible="False" Opacity="0.95">
+        <local:IslandHaloRing.Effect>
+          <DropShadowEffect x:Name="IslandGlowShadow" BlurRadius="12" ShadowDepth="0" Opacity="0.7" Color="#78EFB0"/>
+        </local:IslandHaloRing.Effect>
+      </local:IslandHaloRing>
+      <Border x:Name="IslandPill" Height="32" CornerRadius="16" Background="{DynamicResource SkinChart}" BorderBrush="{DynamicResource SkinEdge}" BorderThickness="1" Padding="14,0" Cursor="Hand" MouseLeftButtonDown="IslandMouseDown">
       <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
         <Ellipse x:Name="IslandDot" Width="6" Height="6" Fill="#66D9B8" Margin="0,0,8,0"/>
         <TextBlock x:Name="IslandAmount" Text="$0.00" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource SkinText}" VerticalAlignment="Center"/>
@@ -127,8 +133,9 @@
           <TextBlock x:Name="IslandPulseText" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource SkinAccent}" VerticalAlignment="Center"/>
         </Border>
       </StackPanel>
-    </Border>
-    <Border x:Name="IslandDrawer" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,38,0,0" Width="364" CornerRadius="16" Background="{DynamicResource SkinChart}" BorderBrush="{DynamicResource SkinEdge}" BorderThickness="1" Padding="14,12" Visibility="Collapsed">
+      </Border>
+    </Grid>
+    <Border x:Name="IslandDrawer" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,42,0,0" Width="364" CornerRadius="16" Background="{DynamicResource SkinChart}" BorderBrush="{DynamicResource SkinEdge}" BorderThickness="1" Padding="14,12" Visibility="Collapsed">
       <StackPanel x:Name="IslandDrawerBody"/>
     </Border>
   </Grid>

@@ -141,4 +141,31 @@ public sealed class AiDigestTests
         Assert.Equal(20.0, AiDigestService.ComputeEquivalentCount(70m, "luckin"));
         Assert.Equal(10.0, AiDigestService.ComputeEquivalentCount(70m, "kfc"));
     }
+
+    [Fact]
+    public void PacingWithDefault_UsesThousandDollarFallbackWhenUnconfigured()
+    {
+        var now = new DateTimeOffset(2026, 12, 18, 12, 0, 0, TimeSpan.Zero);
+        var data = new Consumption { Ok = true, Total = 250m, FetchedAt = now };
+
+        var defaultPrefs = new Preferences { WarningEnabled = false };
+        var fallback = QuotaForecasting.PacingWithDefault(data, defaultPrefs, now);
+        Assert.NotNull(fallback);
+        Assert.True(fallback!.IsDefaultBudget);
+        Assert.Equal(1000m, fallback.Budget);
+        Assert.Equal(0.25m, fallback.UsedRatio);
+
+        var customPrefs = new Preferences { WarningEnabled = true, WarningMode = "amount", WarningAmount = 500m };
+        var custom = QuotaForecasting.PacingWithDefault(data, customPrefs, now);
+        Assert.NotNull(custom);
+        Assert.False(custom!.IsDefaultBudget);
+        Assert.Equal(500m, custom.Budget);
+        Assert.Equal(0.5m, custom.UsedRatio);
+
+        var savedNoAlertPrefs = new Preferences { WarningEnabled = false, WarningAmount = 950m };
+        var savedNoAlert = QuotaForecasting.PacingWithDefault(data, savedNoAlertPrefs, now);
+        Assert.NotNull(savedNoAlert);
+        Assert.False(savedNoAlert!.IsDefaultBudget);
+        Assert.Equal(950m, savedNoAlert.Budget);
+    }
 }

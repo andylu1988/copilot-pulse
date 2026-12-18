@@ -100,6 +100,9 @@ public sealed class Preferences
     public string IslandSlot3 { get; set; } = "model";
     public double IslandLeft { get; set; } = -1;
     public double IslandTop { get; set; } = -1;
+    public double MiniLeft { get; set; } = -1;
+    public double MiniTop { get; set; } = -1;
+    public bool IslandGlowRing { get; set; } = true;
     public bool AutoSkinByTime { get; set; }
     public string DaySkinId { get; set; } = "eink";
     public string NightSkinId { get; set; } = "matrix";

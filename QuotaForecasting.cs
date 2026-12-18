@@ -122,7 +122,7 @@ public static class QuotaForecasting
             ProjectedPercent = projectedPercent, DepletesBeforeReset = depletes, Depletion = depletedAt };
     }
 
-    public sealed record BudgetPacing(decimal UsedRatio, decimal ElapsedRatio, decimal Budget, decimal Total, decimal Remaining, decimal DailyAllowanceRemaining, string Status);
+    public sealed record BudgetPacing(decimal UsedRatio, decimal ElapsedRatio, decimal Budget, decimal Total, decimal Remaining, decimal DailyAllowanceRemaining, string Status, bool IsDefaultBudget = false);
 
     public static BudgetPacing? Pacing(Consumption? value, Preferences preferences, DateTimeOffset now)
     {
@@ -138,5 +138,23 @@ public static class QuotaForecasting
         decimal remainingDays = Math.Max(1m / 24m, (decimal)(monthEnd - now).TotalDays);
         string status = used >= 1m ? "exceeded" : used > elapsed + 0.05m ? "ahead" : used + 0.05m < elapsed ? "under" : "on-track";
         return new BudgetPacing(used, elapsed, preferences.WarningAmount, value.Total, remaining, remaining / remainingDays, status);
+    }
+
+    public static BudgetPacing? PacingWithDefault(Consumption? value, Preferences preferences, DateTimeOffset now, decimal defaultBudget = 1000m)
+    {
+        var explicitPacing = Pacing(value, preferences, now);
+        if (explicitPacing != null) return explicitPacing;
+        decimal effectiveBudget = preferences.WarningAmount > 0 ? preferences.WarningAmount : defaultBudget;
+        if (value?.Ok != true || effectiveBudget <= 0 || HistoryRanges.Period(value.FetchedAt) != HistoryRanges.Period(now))
+            return null;
+        bool isDefault = effectiveBudget == defaultBudget && (!preferences.WarningEnabled || preferences.WarningMode != "amount");
+        var monthStart = HistoryRanges.Start("month", now);
+        var monthEnd = monthStart.AddMonths(1);
+        decimal elapsed = Math.Clamp((decimal)((now - monthStart).TotalSeconds / (monthEnd - monthStart).TotalSeconds), 0m, 1m);
+        decimal used = value.Total / effectiveBudget;
+        decimal remaining = Math.Max(0m, effectiveBudget - value.Total);
+        decimal remainingDays = Math.Max(1m / 24m, (decimal)(monthEnd - now).TotalDays);
+        string status = used >= 1m ? "exceeded" : used > elapsed + 0.05m ? "ahead" : used + 0.05m < elapsed ? "under" : "on-track";
+        return new BudgetPacing(used, elapsed, effectiveBudget, value.Total, remaining, remaining / remainingDays, status, IsDefaultBudget: isDefault);
     }
 }

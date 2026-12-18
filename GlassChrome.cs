@@ -190,6 +190,6 @@ public sealed class GlassBackdrop : FrameworkElement
             lastViewbox = viewbox;
             lastBrush = brush;
         }
-        dc.DrawRectangle(lastBrush, null, new Rect(RenderSize));
+        dc.DrawRoundedRectangle(lastBrush, null, new Rect(RenderSize), 8, 8);
     }
 }

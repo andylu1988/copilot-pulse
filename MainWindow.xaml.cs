@@ -50,7 +50,7 @@ public partial class MainWindow : Window
         SettingsPolicy.Normalize(preferences);
         UiText.Language = preferences.Language;
         Topmost = preferences.Topmost;
-        PinButton.Foreground = Brush(Topmost ? "#83D6EC" : "#7186A6");
+        RefreshPinButtonVisual();
         if (App.StartSkin != null) preferences.SkinId = SkinTheme.Find(App.StartSkin).Id;
         if (preferences.SkinId == "matrix") DisplayArt.PrepareMatrix();
         MonthLabel.Text = DateTime.UtcNow.ToString("MMM yyyy", Us).ToUpperInvariant();
@@ -59,6 +59,7 @@ public partial class MainWindow : Window
         InitializeDisplayMode();
         UiText.Apply(this);
         Loaded += LoadedAsync;
+        Deactivated += (_, _) => { if (Topmost && !closing && preferences.DisplayMode is "island" or "mini") Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, new Action(ReinforceTopmost)); };
         IsVisibleChanged += (_, _) => { if (IsVisible && !closing) UpdateTimestamp(); UpdateMainTimerInterval(); };
         Closing += (_, _) =>
         {
@@ -224,13 +225,23 @@ public partial class MainWindow : Window
 
     private void PlaceOnScreen()
     {
-        bool saved = double.IsFinite(preferences.Left) && double.IsFinite(preferences.Top) && !(preferences.Left == -1 && preferences.Top == -1);
+        string mode = DisplayModes.Normalize(preferences.DisplayMode, preferences.Compact);
+        if (mode == "island")
+        {
+            PositionIslandAtTop(!HasSavedPosition(preferences.IslandLeft, preferences.IslandTop));
+            ReinforceTopmost();
+            return;
+        }
+        double targetX = mode == "mini" && HasSavedPosition(preferences.MiniLeft, preferences.MiniTop) ? preferences.MiniLeft : preferences.Left;
+        double targetY = mode == "mini" && HasSavedPosition(preferences.MiniLeft, preferences.MiniTop) ? preferences.MiniTop : preferences.Top;
+        bool saved = HasSavedPosition(targetX, targetY);
         var monitors = System.Windows.Forms.Screen.AllScreens;
         var dpi = VisualTreeHelper.GetDpi(this);
-        var monitor = saved ? monitors.FirstOrDefault(m => preferences.Left * dpi.DpiScaleX >= m.WorkingArea.Left - ActualWidth * dpi.DpiScaleX + 60 && preferences.Left * dpi.DpiScaleX < m.WorkingArea.Right - 50 && preferences.Top * dpi.DpiScaleY >= m.WorkingArea.Top && preferences.Top * dpi.DpiScaleY < m.WorkingArea.Bottom - 50) : null;
-        if (monitor != null) { Left = preferences.Left; Top = preferences.Top; }
-        else { var area = SystemParameters.WorkArea; Left = area.Right - ActualWidth - 24; Top = area.Top + 64; }
+        var monitor = saved ? monitors.FirstOrDefault(m => targetX * dpi.DpiScaleX >= m.WorkingArea.Left - ActualWidth * dpi.DpiScaleX + 60 && targetX * dpi.DpiScaleX < m.WorkingArea.Right - 50 && targetY * dpi.DpiScaleY >= m.WorkingArea.Top && targetY * dpi.DpiScaleY < m.WorkingArea.Bottom - 50) : null;
+        if (monitor != null) { automaticMove = true; Left = targetX; Top = targetY; automaticMove = false; }
+        else { var area = SystemParameters.WorkArea; automaticMove = true; Left = area.Right - ActualWidth - 24; Top = area.Top + 64; automaticMove = false; }
         KeepOnCurrentScreen();
+        ReinforceTopmost();
     }
 
     private static SolidColorBrush Brush(string color) => SkinTheme.Resolve(color);
@@ -635,6 +646,7 @@ public partial class MainWindow : Window
     {
         CheckSystemZone();
         ApplyScheduledSkinIfNeeded();
+        if (Topmost && preferences.DisplayMode is "island" or "mini") ReinforceTopmost();
         AdvanceTaskSettlement();
         _ = RefreshArchivesAsync();
         EvaluateReminders();
@@ -683,7 +695,20 @@ public partial class MainWindow : Window
         try { WindowDrag.TryMove(this, e); }
         finally { EndDesktopDrag(); }
     }
-    private void TogglePin(object sender, RoutedEventArgs e) { Topmost = !Topmost; preferences.Topmost = Topmost; PinButton.Foreground = Brush(Topmost ? "#83D6EC" : "#7186A6"); SavePreferences(); }
+    internal const string PinnedIconData = "M8,2 L16,2 M10,2 L10,9 L6,13 L18,13 L14,9 L14,2 M12,13 L12,22 M7,21 L17,21";
+    internal const string UnpinnedIconData = "M12,2 A10,10 0 1 0 12,22 A10,10 0 1 0 12,2 M8.5,8.5 L15.5,15.5 M15.5,8.5 L8.5,15.5";
+
+    private void RefreshPinButtonVisual()
+    {
+        if (!IsInitialized) return;
+        PinButton.Foreground = Brush(Topmost ? SkinTheme.Current.Accent : SkinTheme.Current.Faint);
+        PinIconPath.Data = Geometry.Parse(Topmost ? PinnedIconData : UnpinnedIconData);
+        PinButton.ToolTip = Topmost
+            ? UiText.T("已置顶 · 点击取消置顶", "Pinned on top · click to unpin")
+            : UiText.T("未置顶 · 点击置顶到最上层", "Not pinned · click to pin on top");
+    }
+
+    private void TogglePin(object sender, RoutedEventArgs e) { Topmost = !Topmost; preferences.Topmost = Topmost; RefreshPinButtonVisual(); SavePreferences(); }
     private void HideToTray(object sender, RoutedEventArgs e) { if (tray == null) Close(); else Hide(); }
     private void SavePreferences() { if (!App.Demo && !App.Smoke) Store.Write("preferences.json", preferences); }
 

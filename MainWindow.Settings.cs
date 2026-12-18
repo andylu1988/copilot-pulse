@@ -198,13 +198,10 @@ internal sealed partial class SettingsWindow : Window
         skinScheduleGrid.Children.Add(dayStack); skinScheduleGrid.Children.Add(nightStack);
         body.Children.Add(skinScheduleGrid);
         if (desktopOptions != null) body.Children.Add(desktopOptions(this, "appearance"));
-        Page("warnings", "警告", "Warnings", "配置用量阈值", "Configure usage thresholds");
-        Section("用量警告", "Usage warnings");
-        var warning = new CheckBox { Content = UiText.T("启用警告（界面提示 + 系统通知）", "Enable warnings (widget + system notification)"), IsChecked = preferences.WarningEnabled, Margin = new Thickness(0, 0, 0, 9) };
-        warning.SetResourceReference(Control.ForegroundProperty, "SkinText");
-        warning.Click += (_, _) => { preferences.WarningEnabled = warning.IsChecked == true; changed(); }; body.Children.Add(warning);
+        Page("warnings", "预算与阈值", "Budget & limits", "月度参考预算与超限警告", "Monthly budget target and threshold alerts");
+        Section("月度参考预算 / 阈值", "Monthly budget / threshold");
         Choices(new[] { UiText.T("各账户配额百分比 (%)", "Per-account quota percentage (%)"), UiText.T("本月合计金额 (USD)", "Monthly total amount (USD)") }, preferences.WarningMode == "amount" ? 1 : 0, i => { preferences.WarningMode = i == 1 ? "amount" : "percent"; changed(); Build(); });
-        Label(UiText.T("警告阈值", "Warning threshold"));
+        Label(UiText.T("当前阈值（USD / %）", "Target threshold (USD / %)"));
         var input = new Grid(); input.ColumnDefinitions.Add(new ColumnDefinition()); input.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         threshold = new TextBox { Text = (preferences.WarningMode == "amount" ? preferences.WarningAmount : preferences.WarningPercent).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture), Padding = new Thickness(8), Background = Brushes.White, Foreground = Brushes.Black };
         input.Children.Add(threshold);
@@ -212,7 +209,12 @@ internal sealed partial class SettingsWindow : Window
         Grid.SetColumn(apply, 1); input.Children.Add(apply); body.Children.Add(input); apply.Click += (_, _) => CommitThreshold();
         threshold.KeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Enter) { CommitThreshold(); e.Handled = true; } };
         error = Label("", 11); error.Foreground = Brushes.OrangeRed;
-        Label(UiText.T("百分比范围 1–100；金额范围 $0.01–$1,000,000,000。未提供具体限额的账户仅支持金额警告。提醒冷却跨重启保存，静音不隐藏界面警告。", "Percent: 1–100; amount: $0.01–$1,000,000,000. Accounts without a numeric quota support amount warnings only. Reminder cooldown persists after restart; muted notifications do not hide widget warnings."), 10);
+        Label(UiText.T("金额阈值用于主面板节奏条、任务栏进度条与灵动岛光圈进度；未修改时默认按 $1,000 参考。百分比范围 1–100，金额范围 $0.01–$1,000,000,000。", "Amount threshold drives the pacing bar, taskbar progress, and Island glow ring (defaults to $1,000). Percent: 1–100; amount: $0.01–$1,000,000,000."), 10);
+        Section("超限警告开关", "Threshold warning alerts");
+        var warning = new CheckBox { Content = UiText.T("达到阈值时弹出警告（主面板横幅 + 系统通知）", "Alert when threshold is reached (widget banner + notification)"), IsChecked = preferences.WarningEnabled, Margin = new Thickness(0, 0, 0, 7) };
+        warning.SetResourceReference(Control.ForegroundProperty, "SkinText");
+        warning.Click += (_, _) => { preferences.WarningEnabled = warning.IsChecked == true; changed(); }; body.Children.Add(warning);
+        Label(UiText.T("关闭后不再弹出警告横幅或系统通知，但已设定的金额阈值仍会继续用于进度条与灵动岛光圈。提醒冷却与免打扰请在「通知与提醒」页设置。", "When off, warning banners and notifications are muted while your amount threshold still drives progress bars and the Island ring. Configure cooldowns and quiet hours in Notifications."), 10);
         BuildReminderSettings();
         Page("measurement", "任务计量与时间", "Tasks & time", "任务结算、本机时区与自定义基准", "Task settlement, local timezone and baseline");
         if (desktopOptions != null) body.Children.Add(desktopOptions(this, "measurement"));
@@ -235,12 +237,13 @@ internal sealed partial class SettingsWindow : Window
         if (desktopOptions != null) { Page("desktop", "桌面与收纳", "Desktop & tuck", "贴边、收纳与窗口位置", "Screen edges, tuck and window position"); body.Children.Add(desktopOptions(this, "desktop")); }
         Page("updates", "更新与链接", "Updates & links", "版本更新与使用文档", "Version updates and documentation");
         Section("在线更新", "Online updates");
-        var updates = new Button { Content = UiText.T("检查新版本 / 下载更新…", "Check version / download update…"), Padding = new Thickness(10,8,10,8), HorizontalAlignment = HorizontalAlignment.Left };
+        var updates = new Button { Content = UiText.T("检查新版本 / 下载更新…", "Check version / download update…"), Padding = new Thickness(12, 8, 12, 8), Margin = new Thickness(0, 0, 0, 10), HorizontalAlignment = HorizontalAlignment.Left };
         updates.Click += (_, _) => { if (Owner is MainWindow main) main.OpenUpdates(); }; body.Children.Add(updates);
         Label(UiText.T("默认使用个人公开仓库，无需登录 GitHub。也可选择 EMU 私有仓库。更新保留历史、登录和设置。", "Updates use the public personal repository without GitHub sign-in. The private EMU mirror is optional. Updates retain history, sign-in and preferences."), 10);
         Section("网页链接", "Web links");
-        var links = new WrapPanel();
-        void Link(string label, string url) { var button = new Button { Content = label + " ↗", Margin = new Thickness(0, 0, 6, 6), Padding = new Thickness(9, 6, 9, 6) }; button.Click += (_, _) => Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); links.Children.Add(button); }
+        var links = new WrapPanel { Margin = new Thickness(0, 2, 0, 0) };
+        void Link(string label, string url) { var button = new Button { Content = label + " ↗", Margin = new Thickness(0, 0, 8, 8), Padding = new Thickness(12, 7, 12, 7) }; button.Click += (_, _) => Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); links.Children.Add(button); }
+
         Link(UiText.T("用量网页", "Usage page"), SourceMonitor.Target);
         Link(UiText.T("使用文档", "User guide"), "https://github.com/andylu1988/copilot-pulse#readme");
         Link(UiText.T("EMU 项目", "EMU project"), "https://github.com/andylu_microsoft/copilot-pulse"); body.Children.Add(links);

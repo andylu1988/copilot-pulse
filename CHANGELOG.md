@@ -1,5 +1,12 @@
 # 变更记录 / Changelog
 
+## v1.20.3 · 2026-12-19
+
+新增灵动岛 12 点方向顺时针皮肤同色光圈、默认 `$1,000` 参考阈值进度（已设自定义阈值时严格优先）、主/迷你/灵动岛三形态独立窗口位置记忆（含多屏负坐标）、Win32 `HWND_TOPMOST` 置顶加固与置顶/未置顶明确图标、灵动岛抽屉「迷你模式」快捷切换，并重构设置页「预算与阈值 / 通知与提醒」（中英文同步）及修复 `GlassButtonStyle` 圆角重影与按钮间距问题。[发布说明](docs/RELEASE-v1.20.3.md)。
+
+Adds the clockwise 12-o'clock skin-harmonized Dynamic Island halo ring, default `$1,000` reference threshold pacing (strictly honoring custom thresholds), true per-mode window position memory across Main/Mini/Island (including negative multi-monitor coordinates), Win32 `HWND_TOPMOST` reinforcement with unmistakable Pinned/Unpinned icons, a `Mini` quick switch in the Island drawer, redesigned `Budget & limits` vs `Notifications` Settings pages (ZH/EN), and fixes for the `GlassButtonStyle` rounded-corner bleed bug. [Release notes](docs/RELEASE-v1.20.3.md).
+
+
 ## v1.20.2 · 2026-12-18
 
 修复打开「设置 / 换肤」时因重复添加 `snippetStatus` 控件导致的崩溃问题并优化昼夜自动换肤下拉框可读性；同时将主面板首页顶部按钮精简为纯一键直达的 **`灵动岛 | 迷你 | 换肤`**（去掉首页下拉菜单，进入对应模式后所见即所得定制内容）。[发布说明](docs/RELEASE-v1.20.2.md)。

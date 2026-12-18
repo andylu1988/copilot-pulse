@@ -188,7 +188,7 @@ public partial class MainWindow
             TaskbarProgress.ProgressValue = 0;
             return;
         }
-        var pacing = QuotaForecasting.Pacing(data, preferences, DateTimeOffset.UtcNow);
+        var pacing = QuotaForecasting.PacingWithDefault(data, preferences, DateTimeOffset.UtcNow);
         double ratio;
         System.Windows.Shell.TaskbarItemProgressState state;
         if (pacing != null)
@@ -221,7 +221,7 @@ public partial class MainWindow
     private void RefreshPacingBar()
     {
         if (!IsInitialized) return;
-        var pacing = QuotaForecasting.Pacing(data, preferences, DateTimeOffset.UtcNow);
+        var pacing = QuotaForecasting.PacingWithDefault(data, preferences, DateTimeOffset.UtcNow);
         if (pacing == null)
         {
             PacingBar.Visibility = Visibility.Collapsed;
@@ -255,9 +255,10 @@ public partial class MainWindow
         }
         else
         {
+            string refLabel = pacing.IsDefaultBudget ? UiText.T($" · 默认参考 {Money(pacing.Budget)}", $" · Ref {Money(pacing.Budget)}") : "";
             PacingLabel.Text = UiText.T(
-                $"时间 {pacing.ElapsedRatio * 100:0.#}% · {paceTag} · 剩余日均 {Money(pacing.DailyAllowanceRemaining)}",
-                $"Time {pacing.ElapsedRatio * 100:0.#}% · {paceTag} · {Money(pacing.DailyAllowanceRemaining)}/day left");
+                $"时间 {pacing.ElapsedRatio * 100:0.#}% · {paceTag} · 剩余日均 {Money(pacing.DailyAllowanceRemaining)}{refLabel}",
+                $"Time {pacing.ElapsedRatio * 100:0.#}% · {paceTag} · {Money(pacing.DailyAllowanceRemaining)}/day left{refLabel}");
         }
         PacingBar.ToolTip = UiText.T(
             $"白线为本月已过时间比例（{pacing.ElapsedRatio * 100:0.#}%），进度条为当前金额占比（{pacing.UsedRatio * 100:0.#}%）。",

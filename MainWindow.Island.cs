@@ -15,6 +15,7 @@ public partial class MainWindow
     private readonly DispatcherTimer islandCloseTimer = new() { Interval = TimeSpan.FromMilliseconds(260) };
     private bool islandTimersWired;
     private int islandPulseSequence;
+    private bool islandGlowAnimating;
 
     private void EnsureIslandTimers()
     {
@@ -29,7 +30,7 @@ public partial class MainWindow
         if (!IsLoaded) return;
         try
         {
-            if (!forceCenter && preferences.IslandLeft >= 0 && preferences.IslandTop >= 0)
+            if (!forceCenter && HasSavedPosition(preferences.IslandLeft, preferences.IslandTop))
             {
                 automaticMove = true;
                 Left = preferences.IslandLeft;
@@ -47,7 +48,7 @@ public partial class MainWindow
             Top = area.Top / dpi.DpiScaleY + 6;
             automaticMove = false;
             untuckedLeft = Left;
-            if (!App.Demo && !App.Smoke) { preferences.IslandLeft = Left; preferences.IslandTop = Top; preferences.Left = Left; preferences.Top = Top; }
+            if (!App.Demo && !App.Smoke) { preferences.IslandLeft = Left; preferences.IslandTop = Top; }
         }
         catch (InvalidOperationException) { }
     }
@@ -139,7 +140,7 @@ public partial class MainWindow
                 return ("7d", FormatIslandDelta("7天 ", "7d ", mini7dDelta));
             case "budget":
                 if (data?.Ok != true) return ("budget", null);
-                var pacing = QuotaForecasting.Pacing(data, preferences, DateTimeOffset.UtcNow);
+                var pacing = QuotaForecasting.PacingWithDefault(data, preferences, DateTimeOffset.UtcNow);
                 if (pacing != null) return ("budget", UiText.T($"预算 {pacing.UsedRatio * 100:0}%", $"Budget {pacing.UsedRatio * 100:0}%"));
                 var maxPct = data.Accounts.Select(SettingsPolicy.QuotaPercent).Where(p => p.HasValue).Select(p => p!.Value).DefaultIfEmpty(0m).Max();
                 return maxPct > 0m ? ("budget", UiText.T($"配额 {maxPct:0.#}%", $"Quota {maxPct:0.#}%")) : ("budget", null);
@@ -195,6 +196,49 @@ public partial class MainWindow
 
         if (IslandDrawer.Visibility == Visibility.Visible)
             BuildIslandDrawerBody();
+        RefreshIslandGlowRing();
+    }
+
+    private void RefreshIslandGlowRing()
+    {
+        if (!IsInitialized) return;
+        if (!preferences.IslandGlowRing)
+        {
+            IslandGlowHalo.BeginAnimation(OpacityProperty, null);
+            islandGlowAnimating = false;
+            IslandGlowHalo.Visibility = Visibility.Collapsed;
+            return;
+        }
+        IslandGlowHalo.Visibility = Visibility.Visible;
+        var pacing = QuotaForecasting.PacingWithDefault(data, preferences, DateTimeOffset.UtcNow);
+        double ratio = pacing != null ? Math.Clamp((double)pacing.UsedRatio, 0.0, 1.0) : 0.0;
+
+        var primaryColor = ((SolidColorBrush)Brush(SkinTheme.Current.Accent)).Color;
+        var secondaryColor = ((SolidColorBrush)Brush(SkinTheme.Current.Secondary)).Color;
+        var edgeColor = ((SolidColorBrush)Brush(SkinTheme.Current.Edge)).Color;
+        IslandGlowHalo.SetState(ratio, primaryColor, secondaryColor, edgeColor);
+        IslandGlowShadow.Color = primaryColor;
+
+        if (!preferences.ReduceMotion && SkinTheme.Current.Id != "eink" && SystemParameters.ClientAreaAnimation)
+        {
+            if (!islandGlowAnimating)
+            {
+                islandGlowAnimating = true;
+                var pulse = new System.Windows.Media.Animation.DoubleAnimation(0.55, 1.0, TimeSpan.FromMilliseconds(2400))
+                {
+                    AutoReverse = true,
+                    RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever
+                };
+                System.Windows.Media.Animation.Timeline.SetDesiredFrameRate(pulse, preferences.AnimationFps);
+                IslandGlowHalo.BeginAnimation(OpacityProperty, pulse);
+            }
+        }
+        else
+        {
+            IslandGlowHalo.BeginAnimation(OpacityProperty, null);
+            islandGlowAnimating = false;
+            IslandGlowHalo.Opacity = 0.85;
+        }
     }
 
     private void BuildIslandDrawerBody()
@@ -226,6 +270,7 @@ public partial class MainWindow
             : recentBurnRatePerHour.HasValue
                 ? (preferences.HideAmounts ? "••••/h" : $"${recentBurnRatePerHour.Value:0.00}/h")
                 : (!string.IsNullOrWhiteSpace(MonthLabel.Text) ? MonthLabel.Text : null);
+        var rightHeader = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Top };
         if (!string.IsNullOrEmpty(badgeText))
         {
             var badge = new Border
@@ -233,19 +278,58 @@ public partial class MainWindow
                 CornerRadius = new CornerRadius(6),
                 BorderThickness = new Thickness(1),
                 Padding = new Thickness(7, 3, 7, 3),
-                VerticalAlignment = VerticalAlignment.Top
+                Margin = new Thickness(0, 0, 6, 0),
+                VerticalAlignment = VerticalAlignment.Center
             };
             badge.SetResourceReference(Border.BackgroundProperty, "SkinPanel");
             badge.SetResourceReference(Border.BorderBrushProperty, "SkinEdge");
             var badgeLabel = new TextBlock { Text = badgeText, FontSize = 9.5, FontWeight = FontWeights.SemiBold };
             badgeLabel.SetResourceReference(TextBlock.ForegroundProperty, "SkinAccent");
             badge.Child = badgeLabel;
-            Grid.SetColumn(badge, 1);
-            header.Children.Add(badge);
+            rightHeader.Children.Add(badge);
         }
+        var pinInner = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        pinInner.Children.Add(new System.Windows.Shapes.Path
+        {
+            Width = 11,
+            Height = 11,
+            Stretch = Stretch.Uniform,
+            StrokeThickness = 1.5,
+            Margin = new Thickness(0, 0, 4, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+            Stroke = Brush(Topmost ? SkinTheme.Current.Accent : SkinTheme.Current.Muted),
+            Data = Geometry.Parse(Topmost ? PinnedIconData : UnpinnedIconData)
+        });
+        var pinLabel = new TextBlock
+        {
+            Text = Topmost ? UiText.T("已置顶", "Pinned") : UiText.T("未置顶", "Unpinned"),
+            FontSize = 9.5,
+            FontWeight = FontWeights.SemiBold,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        if (Topmost) pinLabel.SetResourceReference(TextBlock.ForegroundProperty, "SkinAccent");
+        else pinLabel.SetResourceReference(TextBlock.ForegroundProperty, "SkinMuted");
+        pinInner.Children.Add(pinLabel);
+
+        var pinBtn = new Button
+        {
+            Height = 22,
+            Padding = new Thickness(7, 0, 7, 0),
+            Cursor = Cursors.Hand,
+            Style = (Style)FindResource("GlassButtonStyle"),
+            ToolTip = Topmost
+                ? UiText.T("当前已置顶 · 点击取消置顶", "Pinned on top · click to unpin")
+                : UiText.T("当前未置顶 · 点击置顶到最上层", "Not pinned · click to pin on top"),
+            Content = pinInner
+        };
+        if (Topmost) pinBtn.BorderBrush = Brush(SkinTheme.Current.Accent);
+        pinBtn.Click += (_, _) => { TogglePin(this, new RoutedEventArgs()); ReinforceTopmost(); BuildIslandDrawerBody(); };
+        rightHeader.Children.Add(pinBtn);
+        Grid.SetColumn(rightHeader, 1);
+        header.Children.Add(rightHeader);
         IslandDrawerBody.Children.Add(header);
 
-        var pacing = data?.Ok == true ? QuotaForecasting.Pacing(data, preferences, DateTimeOffset.UtcNow) : null;
+        var pacing = data?.Ok == true ? QuotaForecasting.PacingWithDefault(data, preferences, DateTimeOffset.UtcNow) : null;
         if (pacing != null)
         {
             var track = new Grid { Height = 4, Background = Brush("#253349"), ClipToBounds = true, Margin = new Thickness(0, 6, 0, 4) };
@@ -271,11 +355,12 @@ public partial class MainWindow
             track.Children.Add(markerGrid);
             IslandDrawerBody.Children.Add(track);
 
+            string budgetTitle = pacing.IsDefaultBudget ? UiText.T("参考阈值", "Ref") : UiText.T("阈值", "of");
             var pacingLabel = new TextBlock
             {
                 Text = UiText.T(
-                    $"已达 {pacing.UsedRatio * 100:0.#}% · 阈值 {Money(pacing.Budget)} · 剩余日均 {Money(pacing.DailyAllowanceRemaining)}",
-                    $"{pacing.UsedRatio * 100:0.#}% of {Money(pacing.Budget)} · {Money(pacing.DailyAllowanceRemaining)}/day left"),
+                    $"已达 {pacing.UsedRatio * 100:0.#}% · {budgetTitle} {Money(pacing.Budget)} · 剩余日均 {Money(pacing.DailyAllowanceRemaining)}",
+                    $"{pacing.UsedRatio * 100:0.#}% {budgetTitle} {Money(pacing.Budget)} · {Money(pacing.DailyAllowanceRemaining)}/day left"),
                 FontSize = 9.5,
                 TextTrimming = TextTrimming.CharacterEllipsis
             };
@@ -408,7 +493,7 @@ public partial class MainWindow
         }
         actions.Children.Add(QuickBtn(UiText.T("展开面板", "Expand"), () => SetDisplayMode(preferences.MiniReturnMode == "compact" ? "compact" : "full")));
         actions.Children.Add(QuickBtn(HasActiveMeasurement ? UiText.T("结束计量", "End task") : UiText.T("开始计量", "Start task"), () => ToggleRecordPoint(this, new RoutedEventArgs())));
-        actions.Children.Add(QuickBtn(UiText.T("AI 战报", "Digest"), () => { SetIslandDrawerOpen(false); OpenInsights(5); }));
+        actions.Children.Add(QuickBtn(UiText.T("迷你模式", "Mini"), () => SetDisplayMode("mini")));
         actions.Children.Add(QuickBtn(UiText.T("换肤", "Skins"), () => { SetIslandDrawerOpen(false); OpenSkins(this, new RoutedEventArgs()); }));
         IslandDrawerBody.Children.Add(actions);
     }
@@ -493,6 +578,23 @@ public partial class MainWindow
         });
         autoHover.IsCheckable = true;
         autoHover.IsChecked = preferences.IslandAutoExpandOnHover;
+
+        var glowRing = ActionItem(display.Items, "灵动岛光圈（同步阈值进度）", "Island glow ring (budget progress)", () =>
+        {
+            preferences.IslandGlowRing = !preferences.IslandGlowRing;
+            RefreshIslandGlowRing();
+            SavePreferences();
+        });
+        glowRing.IsCheckable = true;
+        glowRing.IsChecked = preferences.IslandGlowRing;
+
+        var pinTop = ActionItem(display.Items, "始终置顶（最上层）", "Always on top", () =>
+        {
+            TogglePin(this, new RoutedEventArgs());
+            ReinforceTopmost();
+        });
+        pinTop.IsCheckable = true;
+        pinTop.IsChecked = Topmost;
         menu.Items.Add(display);
 
         menu.Items.Add(new Separator());
@@ -556,5 +658,68 @@ public partial class MainWindow
         menu.Placement = PlacementMode.Bottom;
         menu.IsOpen = true;
         e.Handled = true;
+    }
+}
+
+internal sealed class IslandHaloRing : FrameworkElement
+{
+    private double progressRatio;
+    private Color accent = Color.FromRgb(120, 239, 176);
+    private Color secondary = Color.FromRgb(166, 213, 192);
+    private Color edge = Color.FromRgb(52, 88, 74);
+
+    public void SetState(double ratio, Color accentColor, Color secondaryColor, Color edgeColor)
+    {
+        progressRatio = Math.Clamp(ratio, 0.0, 1.0);
+        accent = accentColor;
+        secondary = secondaryColor;
+        edge = edgeColor;
+        InvalidateVisual();
+    }
+
+    protected override void OnRender(DrawingContext dc)
+    {
+        double w = ActualWidth, h = ActualHeight;
+        if (w < 8 || h < 8) return;
+        const double stroke = 2.2;
+        double pad = stroke / 2.0;
+        double x0 = pad, y0 = pad, x1 = w - pad, y1 = h - pad;
+        double rw = x1 - x0, rh = y1 - y0;
+        if (rw <= 0 || rh <= 0) return;
+
+        double r = Math.Min(rh / 2.0, rw / 2.0);
+        double cx = (x0 + x1) / 2.0;
+
+        // Closed stadium path starting at 12 o'clock (cx, y0) going clockwise
+        var geom = new StreamGeometry();
+        using (var ctx = geom.Open())
+        {
+            ctx.BeginFigure(new Point(cx, y0), isFilled: false, isClosed: true);
+            ctx.LineTo(new Point(x1 - r, y0), isStroked: true, isSmoothJoin: true);
+            ctx.ArcTo(new Point(x1 - r, y1), new Size(r, r), 0, isLargeArc: false, SweepDirection.Clockwise, isStroked: true, isSmoothJoin: true);
+            ctx.LineTo(new Point(x0 + r, y1), isStroked: true, isSmoothJoin: true);
+            ctx.ArcTo(new Point(x0 + r, y0), new Size(r, r), 0, isLargeArc: false, SweepDirection.Clockwise, isStroked: true, isSmoothJoin: true);
+            ctx.LineTo(new Point(cx, y0), isStroked: true, isSmoothJoin: true);
+        }
+        geom.Freeze();
+
+        var trackPen = new Pen(new SolidColorBrush(Color.FromArgb(72, edge.R, edge.G, edge.B)), stroke);
+        dc.DrawGeometry(null, trackPen, geom);
+
+        double straight = Math.Max(0, rw - 2.0 * r);
+        double perimeter = 2.0 * straight + 2.0 * Math.PI * r;
+        double filled = progressRatio * perimeter;
+        if (filled <= 0.5) return;
+
+        var grad = new LinearGradientBrush(accent, secondary, new Point(0.5, 0.0), new Point(0.5, 1.0));
+        var dashPen = new Pen(grad, stroke)
+        {
+            StartLineCap = PenLineCap.Round,
+            EndLineCap = PenLineCap.Round,
+            DashCap = PenLineCap.Round
+        };
+        if (progressRatio < 0.999)
+            dashPen.DashStyle = new DashStyle(new[] { filled / stroke, (perimeter + 20.0) / stroke }, 0);
+        dc.DrawGeometry(null, dashPen, geom);
     }
 }

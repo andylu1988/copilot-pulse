@@ -1,5 +1,5 @@
 #ifndef AppVersion
-  #define AppVersion "1.20.2"
+  #define AppVersion "1.20.3"
 #endif
 #ifndef AppArch
   #define AppArch "x64"

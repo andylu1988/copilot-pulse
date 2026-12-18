@@ -17,7 +17,7 @@ public partial class MainWindow
         SkinTheme.Configure(preferences);
         GlassChrome.SetSource(this, FullBackdrop);
         ApplyPhotoBackground();
-        PinButton.Foreground = Brush(Topmost ? SkinTheme.Current.Accent : SkinTheme.Current.Faint);
+        RefreshPinButtonVisual();
         skinSaveTimer.Tick += (_, _) => { skinSaveTimer.Stop(); SavePreferences(); };
         ApplyScheduledSkinIfNeeded();
     }
@@ -60,13 +60,14 @@ public partial class MainWindow
         SkinTheme.Configure(preferences);
         if (paletteChanged) SkinTheme.TrimUnusedMatrixImages();
         ApplyPhotoBackground();
-        PinButton.Foreground = Brush(Topmost ? SkinTheme.Current.Accent : SkinTheme.Current.Faint);
+        RefreshPinButtonVisual();
         StatusDot.Fill = Brush(paused ? "#C7A370" : status == "live" ? "#66D9B8" : status == "syncing" ? "#79B8F7" : "#C7A370");
         MiniHistory.Accent = SkinTheme.Current.Accent;
         MiniHistory.InvalidateVisual();
         if (paletteChanged && data != null) { lastAccountCardsSignature = null; RenderData(data); }
         ApplyDisplayMode();
         RefreshDisplayEffects();
+        if (preferences.DisplayMode == "island") RefreshIslandGlowRing();
         historyWindow?.ApplySkin(paletteChanged);
         recordingWindow?.ApplySkin(paletteChanged);
         insightsWindow?.ApplySkin(); diagnosticsWindow?.ApplySkin();

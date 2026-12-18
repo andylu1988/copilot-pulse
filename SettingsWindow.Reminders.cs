@@ -19,7 +19,7 @@ internal sealed partial class SettingsWindow
 #endif
     private void BuildReminderSettings()
     {
-        Page("notifications", "通知", "Notifications", "提醒频率与免打扰", "Reminder frequency and quiet hours");
+        Page("notifications", "通知与提醒", "Notifications", "免打扰、每日微报、突增告警与 Webhook", "Quiet hours, daily recap, spike alerts and webhook");
         Section("通知与免打扰", "Notifications and quiet hours");
         Label(UiText.T("阈值 / 采样中断重复提醒间隔", "Threshold / interruption reminder interval"));
         int[] repeats = { 0, 60, 240, 1440 };
