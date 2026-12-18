@@ -29,8 +29,9 @@
         </StackPanel>
         <StackPanel x:Name="HeaderActions" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
           <Button x:Name="NewVersionButton" Content="有新版本" FontSize="9" Padding="5,7" Foreground="{DynamicResource SkinAccent}" Background="{DynamicResource SkinHover}" Visibility="Collapsed" Click="NewVersionClick"/>
-          <Button Content="迷你 ▾" FontSize="11" Click="EnterMini" ToolTip="选择迷你模式显示指标" Padding="7,7"/>
-          <Button Content="换肤" FontSize="11" Click="OpenSkins" ToolTip="选择皮肤和自定义背景" Padding="7,7"/>
+          <Button Content="灵动岛" FontSize="11" Click="EnterIsland" ToolTip="切换至桌面灵动岛（顶边胶囊）" Padding="6,7"/>
+          <Button Content="迷你" FontSize="11" Click="EnterMiniDirect" ToolTip="切换至迷你数字模式" Padding="6,7"/>
+          <Button Content="换肤" FontSize="11" Click="OpenSkins" ToolTip="选择皮肤和自定义背景" Padding="6,7"/>
           <Button x:Name="PinButton" ToolTip="切换置顶" AutomationProperties.Name="切换置顶" Click="TogglePin"><Path Width="14" Height="14" Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.5" Data="M7,2 L17,2 M9,2 L9,9 L5,13 L19,13 L15,9 L15,2 M12,13 L12,22"/></Button>
           <Button ToolTip="设置" AutomationProperties.Name="设置" Click="ShowSettings"><Path Width="14" Height="14" Stretch="Uniform" Fill="{DynamicResource SkinMuted}" Data="M4,10 A2,2 0 1 0 4,14 A2,2 0 1 0 4,10 M12,10 A2,2 0 1 0 12,14 A2,2 0 1 0 12,10 M20,10 A2,2 0 1 0 20,14 A2,2 0 1 0 20,10"/></Button>
           <Button ToolTip="收起到系统托盘" AutomationProperties.Name="收起到系统托盘" Click="HideToTray"><Path Width="13" Height="14" Stroke="{DynamicResource SkinMuted}" StrokeThickness="1.5" Data="M1,7 L12,7"/></Button>

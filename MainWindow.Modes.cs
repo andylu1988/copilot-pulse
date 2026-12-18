@@ -70,6 +70,7 @@ public partial class MainWindow
         menu.PlacementTarget = sender as UIElement ?? MiniHost;
         menu.IsOpen = true;
     }
+    private void EnterMiniDirect(object sender,RoutedEventArgs e)=>SetDisplayMode("mini");
     private void EnterIsland(object sender,RoutedEventArgs e)=>SetDisplayMode("island");
     private void ExpandMini(object sender,RoutedEventArgs e)=>SetDisplayMode(preferences.MiniReturnMode=="compact" ? "compact" : "full");
     private MenuItem BuildDisplayModeMenu()

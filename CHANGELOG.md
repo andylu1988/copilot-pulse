@@ -1,5 +1,12 @@
 # 变更记录 / Changelog
 
+## v1.20.2 · 2026-12-18
+
+修复打开「设置 / 换肤」时因重复添加 `snippetStatus` 控件导致的崩溃问题并优化昼夜自动换肤下拉框可读性；同时将主面板首页顶部按钮精简为纯一键直达的 **`灵动岛 | 迷你 | 换肤`**（去掉首页下拉菜单，进入对应模式后所见即所得定制内容）。[发布说明](docs/RELEASE-v1.20.2.md)。
+
+Fixes the crash when opening Settings or Skins caused by duplicate `snippetStatus` child insertion and improves contrast on the Day/Night auto-skin dropdowns; streamlines the main panel header into direct 1-click **`灵动岛 | 迷你 | 换肤`** buttons without a home dropdown. [Release notes](docs/RELEASE-v1.20.2.md).
+
+
 ## v1.20.1 · 2026-12-18
 
 为灵动岛右键菜单补齐「检查更新 / 发现新版本」在线更新入口，并优化数字迷你模式到灵动岛的切换体验（悬停工具栏新增一键「灵动岛」按钮、迷你右键菜单置顶「切换至灵动岛」与「展开主面板」、精简 `指标 ▾` 冗余项）。[发布说明](docs/RELEASE-v1.20.1.md)。
