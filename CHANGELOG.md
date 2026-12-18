@@ -1,5 +1,12 @@
 # 变更记录 / Changelog
 
+## v1.20.1 · 2026-12-18
+
+为灵动岛右键菜单补齐「检查更新 / 发现新版本」在线更新入口，并优化数字迷你模式到灵动岛的切换体验（悬停工具栏新增一键「灵动岛」按钮、迷你右键菜单置顶「切换至灵动岛」与「展开主面板」、精简 `指标 ▾` 冗余项）。[发布说明](docs/RELEASE-v1.20.1.md)。
+
+Adds `Check for updates` / `Update available` to the Dynamic Island context menu and streamlines Mini-to-Island switching (adds a 1-click `灵动岛` button to the Mini hover bar, promotes `Switch to Dynamic Island` & `Expand main panel` to the top of the Mini right-click menu, and hides the redundant `Enter mini mode` item inside Mini mode). [Release notes](docs/RELEASE-v1.20.1.md).
+
+
 ## v1.20.0 · 2026-12-18
 
 全面打磨灵动岛与极客体验：新增灵动岛专属「脉搏脉冲」增长动效、位置记忆与快捷阶段打点、任务空闲防呆提醒、AI 战报极客成就徽章与可切换趣味换算、近 7 天模型偏好变化、终端状态栏（PowerShell / Oh My Posh / Starship）一键复制片段、昼夜自动换肤，以及每日下班消耗微报。[发布说明](docs/RELEASE-v1.20.0.md)。

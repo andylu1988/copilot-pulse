@@ -502,6 +502,9 @@ public partial class MainWindow
         ActionItem(menu.Items, "本月 AI 战报…", "Monthly AI Digest…", () => OpenInsights(5));
         ActionItem(menu.Items, "换肤与背景…", "Skins & background…", () => OpenSkins(this, new RoutedEventArgs()));
         ActionItem(menu.Items, "设置…", "Settings…", OpenPreferences);
+        string updateZh = availableUpdate != null ? $"发现新版本 v{availableUpdate.Version}…" : "检查更新…";
+        string updateEn = availableUpdate != null ? $"Update available v{availableUpdate.Version}…" : "Check for updates…";
+        ActionItem(menu.Items, updateZh, updateEn, OpenUpdates);
         menu.Items.Add(new Separator());
         ActionItem(menu.Items, "退出 Copilot Pulse", "Exit Copilot Pulse", Close);
         UiText.Apply(menu);

@@ -66,10 +66,11 @@ public partial class MainWindow
     }
     private void EnterMini(object sender,RoutedEventArgs e)
     {
-        var menu = BuildMiniMetricMenu(true);
+        var menu = BuildMiniMetricMenu(preferences.DisplayMode != "mini");
         menu.PlacementTarget = sender as UIElement ?? MiniHost;
         menu.IsOpen = true;
     }
+    private void EnterIsland(object sender,RoutedEventArgs e)=>SetDisplayMode("island");
     private void ExpandMini(object sender,RoutedEventArgs e)=>SetDisplayMode(preferences.MiniReturnMode=="compact" ? "compact" : "full");
     private MenuItem BuildDisplayModeMenu()
     {
@@ -108,7 +109,16 @@ public partial class MainWindow
     }
     private void MiniContextMenu(object sender,MouseButtonEventArgs e)
     {
-        var menu=BuildSettingsMenu();menu.PlacementTarget=MiniHost;menu.Placement=PlacementMode.MousePoint;menu.IsOpen=true;e.Handled=true;
+        var menu=BuildSettingsMenu();
+        var toIsland = new MenuItem { Header = UiText.T("切换至灵动岛（顶边胶囊）", "Switch to Dynamic Island") };
+        toIsland.Click += (_, _) => SetDisplayMode("island");
+        var expandMain = new MenuItem { Header = UiText.T("展开主面板", "Expand main panel") };
+        expandMain.Click += (_, _) => ExpandMini(this, new RoutedEventArgs());
+        menu.Items.Insert(0, new Separator());
+        menu.Items.Insert(0, expandMain);
+        menu.Items.Insert(0, toIsland);
+        UiText.Apply(menu);
+        menu.PlacementTarget=MiniHost;menu.Placement=PlacementMode.MousePoint;menu.IsOpen=true;e.Handled=true;
     }
     private void MiniEnter(object sender,MouseEventArgs e)
     {

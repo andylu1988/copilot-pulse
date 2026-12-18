@@ -106,6 +106,7 @@
     <Border x:Name="MiniTools" Background="{DynamicResource SkinPanel}" CornerRadius="5" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,9,23" Visibility="Collapsed" Opacity="0">
       <StackPanel Orientation="Horizontal">
         <Button Content="展开" FontSize="9" Padding="5,3" Click="ExpandMini" ToolTip="返回之前的显示模式"/>
+        <Button Content="灵动岛" FontSize="9" Padding="5,3" Click="EnterIsland" ToolTip="切换至桌面灵动岛（顶边胶囊）"/>
         <Button Content="指标 ▾" FontSize="9" Padding="5,3" Click="EnterMini" ToolTip="选择显示指标"/>
         <Button Content="换肤" FontSize="9" Padding="5,3" Click="OpenSkins" ToolTip="选择皮肤"/>
         <Button Content="⋯" FontSize="11" Padding="5,1" Click="ShowSettings" ToolTip="设置 / 历史 / 刷新"/>
