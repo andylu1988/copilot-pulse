@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.IO.Compression;
 using System.Net.Http;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
@@ -37,9 +38,17 @@ public static class UpdatePolicy
         if (root.GetProperty("draft").GetBoolean() || root.GetProperty("prerelease").GetBoolean()) return null;
         string tag = root.GetProperty("tag_name").GetString() ?? "";
         if (!Regex.IsMatch(tag, @"^v?\d+\.\d+\.\d+$") || !Version.TryParse(tag.TrimStart('v'), out var version) || version <= current) return null;
-        var candidates = new List<string> { $"CopilotPulse-Setup-{version}-{PlatformRuntime.InstallerArch(osArch)}.exe" };
+        string arch = PlatformRuntime.InstallerArch(osArch);
+        var candidates = new List<string>
+        {
+            $"CopilotPulse-{version}-{arch}.zip",
+            $"CopilotPulse-Setup-{version}-{arch}.exe"
+        };
         if (osArch == Architecture.Arm64 && procArch != Architecture.Arm64)
+        {
+            candidates.Add($"CopilotPulse-{version}-x64.zip");
             candidates.Add($"CopilotPulse-Setup-{version}-x64.exe");
+        }
         var assets = root.GetProperty("assets");
         foreach (string name in candidates)
         {
@@ -125,7 +134,7 @@ public static class UpdatePolicy
             string actual = Convert.ToHexString(await SHA256.HashDataAsync(stream));
             if (!string.Equals(actual, digest, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("Installer SHA256 verification failed. Download again.");
         }
-        if (verifyAuthenticode && OperatingSystem.IsWindows())
+        if (verifyAuthenticode && OperatingSystem.IsWindows() && !string.Equals(Path.GetExtension(path), ".zip", StringComparison.OrdinalIgnoreCase))
         {
             string? running = currentExecutablePath ?? Environment.ProcessPath;
             if (!string.IsNullOrWhiteSpace(running) && File.Exists(running))
@@ -134,6 +143,22 @@ public static class UpdatePolicy
                     AuthenticodePolicy.Inspect(running),
                     AuthenticodePolicy.Inspect(path));
             }
+        }
+    }
+
+    public static void ExtractZipSafely(string zipPath, string destinationDirectory)
+    {
+        string destRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(destinationDirectory)) + Path.DirectorySeparatorChar;
+        Directory.CreateDirectory(destRoot);
+        using var archive = ZipFile.OpenRead(zipPath);
+        foreach (var entry in archive.Entries)
+        {
+            if (string.IsNullOrEmpty(entry.Name)) continue;
+            string target = Path.GetFullPath(Path.Combine(destRoot, entry.FullName));
+            if (!target.StartsWith(destRoot, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException("Archive contains an invalid path.");
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            entry.ExtractToFile(target, overwrite: true);
         }
     }
 }

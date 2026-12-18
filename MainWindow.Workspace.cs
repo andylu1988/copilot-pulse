@@ -25,7 +25,7 @@ public partial class MainWindow
     [DllImport("user32.dll", EntryPoint = "GetWindowLongW")] private static extern int ReadWindowStyle(IntPtr window, int index);
     [DllImport("user32.dll", EntryPoint = "SetWindowLongW")] private static extern int WriteWindowStyle(IntPtr window, int index, int value);
     [StructLayout(LayoutKind.Sequential)] private struct DesktopRect { public int Left, Top, Right, Bottom; }
-    private const string WhatsNewVersion = "1.18.0";
+    private const string WhatsNewVersion = "1.18.1";
     private void UpdateDesktopTimer()
     {
         if (closing || App.Demo || App.Smoke) { desktopTimer.Stop(); return; }
@@ -47,10 +47,10 @@ public partial class MainWindow
     }
     private void ShowWhatsNew()
     {
-        var window = new Window { Title = UiText.T("这次改了什么 · v1.18.0", "What's new · v1.18.0"), Width = 540, SizeToContent = SizeToContent.Height, Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner, Icon = BrandIcon.Window };
+        var window = new Window { Title = UiText.T("这次改了什么 · v1.18.1", "What's new · v1.18.1"), Width = 540, SizeToContent = SizeToContent.Height, Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner, Icon = BrandIcon.Window };
         var body = new StackPanel { Margin = new Thickness(24) }; _ = new UtilitySkin(window, body);
-        body.Children.Add(new TextBlock { Text = UiText.T("v1.18.0 更新要点", "What's new in v1.18.0"), FontSize = 22, Margin = new Thickness(0, 0, 0, 14) });
-        body.Children.Add(new TextBlock { Text = UiText.T("• 新版数据源与 Proxima 支持：兼容改版后的消费页面与 Proxima 账户（Shared / Dedicated stamp），自动等待异步模型卡片加载\n• 主面板「模型构成」环图卡：紧凑/完整模式均可展示左环右表矢量环形图与占比明细，支持悬停高亮与一键跳转\n• 洞察「模型分布」与迷你主力模型：查看实时总额 vs 前日归因差额、历史快照日变化、PNG 导出，以及迷你副指标「主力模型」与 x86/x64/ARM64 安装包", "• Redesigned source & Proxima support: adapts to the updated consumption page and Proxima accounts (Shared / Dedicated stamp), waiting for async model spend cards\n• Main-panel Model Breakdown donut card: compact & full modes display a left-donut / right-legend glass card with hover highlight\n• Insights Models tab & Mini Top Model: compare live MTD vs prior-day attributed spend, track snapshot deltas, export PNG reports, and pick Top Model in mini mode (plus x86/x64/ARM64 installers)"), TextWrapping = TextWrapping.Wrap, LineHeight = 25 });
+        body.Children.Add(new TextBlock { Text = UiText.T("v1.18.1 更新要点", "What's new in v1.18.1"), FontSize = 22, Margin = new Thickness(0, 0, 0, 14) });
+        body.Children.Add(new TextBlock { Text = UiText.T("• 双轨 .zip + .exe 发布与 .zip 优先在线更新：GitHub Release 同时提供便携 .zip 包与安装包，客户端在线更新优先下载 .zip 并安全解压覆盖，避开未签名 .exe 下载拦截\n• 新版数据源与模型构成环图：兼容改版消费页面与 Proxima 账户，主面板及洞察窗口提供左环右表矢量环形图、快照日变化与迷你「主力模型」指标\n• 三架构支持：提供 Windows x64 / x86 / ARM64 自包含构建", "• Dual-track .zip + .exe releases & .zip-first auto-updates: GitHub Releases publish portable .zip archives alongside installers; in-app updates prefer .zip with safe in-place extraction\n• Redesigned source & Model Breakdown donut charts: adapts to updated consumption pages and Proxima accounts, with main-panel & Insights vector donuts and Mini Top Model metric\n• Multi-architecture builds: self-contained Windows x64, x86, and ARM64 packages"), TextWrapping = TextWrapping.Wrap, LineHeight = 25 });
         body.Children.Add(InsightUi.Button(UiText.T("打开桌面与收纳设置", "Open desktop & tuck settings"), () => { window.Close(); OpenWorkspace(); }));
         body.Children.Add(InsightUi.Button(UiText.T("知道了", "Got it"), () => window.Close()));
         window.Closed += (_, _) => { preferences.LastSeenVersion = WhatsNewVersion; SavePreferences(); };

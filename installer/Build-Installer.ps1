@@ -90,6 +90,12 @@ $forbidden = Get-ChildItem -LiteralPath $payload -Recurse -File | Where-Object {
 if ($forbidden) { throw 'User data found in payload; packaging stopped.' }
 Invoke-CodeSign (Join-Path $payload 'CopilotPulse.exe')
 Invoke-CodeSign (Join-Path $payload 'CopilotPulse.dll')
+$zipPackage = Join-Path $output ('CopilotPulse-' + $version + '-' + $arch + '.zip')
+if (Test-Path -LiteralPath $zipPackage) { Remove-Item -LiteralPath $zipPackage -Force }
+Compress-Archive -Path (Join-Path $payload '*') -DestinationPath $zipPackage -CompressionLevel Optimal
+Get-FileHash -LiteralPath $zipPackage -Algorithm SHA256 | ForEach-Object {
+    ($_.Hash.ToLowerInvariant() + '  ' + [IO.Path]::GetFileName($_.Path)) | Set-Content -LiteralPath ($zipPackage + '.sha256') -Encoding ascii
+}
 $compileArgs = @('/Qp', ('/DAppVersion=' + $version), ('/DAppArch=' + $arch), ('/DPayloadDir=' + $payload), ('/DOutputPath=' + $output), ('/DBootstrapper=' + $bootstrapper))
 if ($TestPackage) {
     $compileArgs += '/DPackageId=CopilotPulse.Installer.Validation'

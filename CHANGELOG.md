@@ -1,5 +1,12 @@
 # 变更记录 / Changelog
 
+## v1.18.1 · 2026-12-18
+
+新增双轨 `.zip` + `.exe` 发布与 `.zip` 优先在线自动更新：GitHub Release 同时发布 `CopilotPulse-{version}-{arch}.zip` 便携压缩包与 `.exe` 安装包；在线更新优先拉取 `.zip` 并通过 Zip-Slip 防护安全解压、校验版本与签名后覆盖程序目录（保留用户数据），找不到 `.zip` 时自动回退 `.exe`。[发布说明](docs/RELEASE-v1.18.1.md)。
+
+Adds dual-track `.zip` + `.exe` releases and `.zip`-first in-app auto-updates: GitHub Releases now publish portable `CopilotPulse-{version}-{arch}.zip` archives alongside `.exe` installers; in-app updates prefer `.zip` with zip-slip protection, version/Authenticode verification, and safe in-place replacement (preserving user data), falling back to `.exe` when needed. [Release notes](docs/RELEASE-v1.18.1.md).
+
+
 ## v1.18.0 · 2026-12-18
 
 适配新版 GitHub Copilot Consumption 数据源页面，新增模型分类 Cost 矢量环形图与 Proxima 账户支持：支持新版页面标题与异步加载等待、`Proxima account` 紫色徽章与 `Shared/Dedicated Proxima stamp`；主面板（紧凑/完整模式）新增左环右表「模型构成」玻璃卡片（悬停扇区高亮、点击直达详情、可配置开关）；用量预估窗口新增「模型分布」标签页（`168×168` 矢量环形图、实时 vs 前日归因差额、去重历史快照日变化、PNG 导出）；迷你模式新增「主力模型」副指标、`status-summary.json` 扩展模型字段，并新增 Windows `x86` 安装包构建与发布（`x64 / x86 / ARM64`）。[完整介绍与截图](docs/RELEASE-v1.18.0.md)。

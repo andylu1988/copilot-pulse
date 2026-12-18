@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
@@ -316,5 +317,59 @@ public sealed class SettingsAndUpdateTests : IDisposable
             Assert.True(UpdatePolicy.ShouldExcludeFromRuntimeCopy(file, isDirectory: false));
         Assert.False(UpdatePolicy.ShouldExcludeFromRuntimeCopy("CopilotPulse.dll", isDirectory: false));
         Assert.False(UpdatePolicy.ShouldExcludeFromRuntimeCopy("CopilotPulse.resources.dll", isDirectory: false));
+    }
+
+    [Fact]
+    public async Task ZipReleasePreferenceFallbackVerificationAndZipSlipProtection()
+    {
+        var nextVersion = new Version(UpdatePolicy.Current.Major, UpdatePolicy.Current.Minor + 1, 0);
+        string nextStr = nextVersion.ToString();
+        string repo = "andylu1988/copilot-pulse";
+
+        string mixedJson = JsonSerializer.Serialize(new
+        {
+            draft = false,
+            prerelease = false,
+            tag_name = "v" + nextStr,
+            assets = new[]
+            {
+                new { name = $"CopilotPulse-Setup-{nextStr}-x64.exe", browser_download_url = $"https://github.com/{repo}/releases/download/v{nextStr}/CopilotPulse-Setup-{nextStr}-x64.exe", digest = ValidDigest, size = 2048 },
+                new { name = $"CopilotPulse-{nextStr}-x64.zip", browser_download_url = $"https://github.com/{repo}/releases/download/v{nextStr}/CopilotPulse-{nextStr}-x64.zip", digest = ValidDigest, size = 2048 },
+                new { name = $"CopilotPulse-{nextStr}-x86.zip", browser_download_url = $"https://github.com/{repo}/releases/download/v{nextStr}/CopilotPulse-{nextStr}-x86.zip", digest = ValidDigest, size = 2048 },
+                new { name = $"CopilotPulse-Setup-{nextStr}-arm64.exe", browser_download_url = $"https://github.com/{repo}/releases/download/v{nextStr}/CopilotPulse-Setup-{nextStr}-arm64.exe", digest = ValidDigest, size = 2048 }
+            }
+        });
+
+        // Prefers .zip when both .zip and .exe exist
+        Assert.Equal($"CopilotPulse-{nextStr}-x64.zip", UpdatePolicy.Parse(mixedJson, repo, UpdatePolicy.Current, Architecture.X64, Architecture.X64)?.AssetName);
+        Assert.Equal($"CopilotPulse-{nextStr}-x86.zip", UpdatePolicy.Parse(mixedJson, repo, UpdatePolicy.Current, Architecture.X86, Architecture.X86)?.AssetName);
+        // Falls back to .exe when .zip for that architecture is absent
+        Assert.Equal($"CopilotPulse-Setup-{nextStr}-arm64.exe", UpdatePolicy.Parse(mixedJson, repo, UpdatePolicy.Current, Architecture.Arm64, Architecture.Arm64)?.AssetName);
+
+        // VerifyAsync accepts valid .zip SHA-256 and rejects mismatch
+        string validZip = ws.SubPath("valid-package.zip");
+        using (var archive = ZipFile.Open(validZip, ZipArchiveMode.Create))
+        {
+            var entry = archive.CreateEntry("sub/hello.txt");
+            using var writer = new StreamWriter(entry.Open());
+            writer.Write("ok");
+        }
+        string zipHash = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(validZip)));
+        await UpdatePolicy.VerifyAsync(validZip, zipHash, verifyAuthenticode: true);
+        await Assert.ThrowsAsync<InvalidDataException>(() => UpdatePolicy.VerifyAsync(validZip, new string('0', 64), verifyAuthenticode: true));
+
+        string extractOut = ws.SubPath("extracted-ok");
+        UpdatePolicy.ExtractZipSafely(validZip, extractOut);
+        Assert.Equal("ok", File.ReadAllText(Path.Combine(extractOut, "sub", "hello.txt")));
+
+        // Zip-slip path traversal must be rejected
+        string evilZip = ws.SubPath("evil-traversal.zip");
+        using (var archive = ZipFile.Open(evilZip, ZipArchiveMode.Create))
+        {
+            var entry = archive.CreateEntry("../escape.txt");
+            using var writer = new StreamWriter(entry.Open());
+            writer.Write("bad");
+        }
+        await Assert.ThrowsAsync<InvalidDataException>(() => Task.Run(() => UpdatePolicy.ExtractZipSafely(evilZip, ws.SubPath("extracted-evil"))));
     }
 }

@@ -114,6 +114,8 @@ jobs:
         with:
           name: installer-${{ matrix.runtime }}
           path: |
+            ${{ runner.temp }}/installer-out/CopilotPulse-*.zip
+            ${{ runner.temp }}/installer-out/CopilotPulse-*.zip.sha256
             ${{ runner.temp }}/installer-out/CopilotPulse-Setup-*.exe
             ${{ runner.temp }}/installer-out/CopilotPulse-Setup-*.exe.sha256
           retention-days: 30
@@ -155,10 +157,10 @@ jobs:
           fi
 
           if gh release view "$TAG_NAME" -R "$GH_REPO" >/dev/null 2>&1; then
-            gh release upload "$TAG_NAME" -R "$GH_REPO" release-assets/*.exe release-assets/*.sha256 release-assets/SHA256SUMS.txt --clobber
+            gh release upload "$TAG_NAME" -R "$GH_REPO" release-assets/*.zip release-assets/*.exe release-assets/*.sha256 release-assets/SHA256SUMS.txt --clobber
             if [ -f "$NOTES_SRC" ]; then
               gh release edit "$TAG_NAME" -R "$GH_REPO" --title "$TITLE" --notes-file /tmp/release-notes.md
             fi
           else
-            gh release create "$TAG_NAME" -R "$GH_REPO" release-assets/*.exe release-assets/*.sha256 release-assets/SHA256SUMS.txt --title "$TITLE" "${NOTES_ARGS[@]}"
+            gh release create "$TAG_NAME" -R "$GH_REPO" release-assets/*.zip release-assets/*.exe release-assets/*.sha256 release-assets/SHA256SUMS.txt --title "$TITLE" "${NOTES_ARGS[@]}"
           fi

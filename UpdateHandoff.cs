@@ -69,7 +69,10 @@ internal static class UpdateHandoff
             ticket = JsonSerializer.Deserialize<UpdateTicket>(File.ReadAllText(ticketPath)) ?? throw new IOException("Missing update ticket.");
             if (Path.GetFileName(ticket.Application) != "CopilotPulse.exe" || !File.Exists(ticket.Application) || !Path.IsPathFullyQualified(ticket.Application)) throw new IOException("Invalid application path.");
             string updateRoot = Path.GetFullPath(UpdatePolicy.UpdateStagingRoot) + Path.DirectorySeparatorChar;
-            if (!Path.GetFullPath(ticket.Installer).StartsWith(updateRoot, StringComparison.OrdinalIgnoreCase) || Path.GetExtension(ticket.Installer) != ".exe") throw new IOException("Invalid installer path.");
+            string ext = Path.GetExtension(ticket.Installer);
+            if (!Path.GetFullPath(ticket.Installer).StartsWith(updateRoot, StringComparison.OrdinalIgnoreCase) ||
+                (!string.Equals(ext, ".exe", StringComparison.OrdinalIgnoreCase) && !string.Equals(ext, ".zip", StringComparison.OrdinalIgnoreCase)))
+                throw new IOException("Invalid installer path.");
             await UpdatePolicy.VerifyAsync(ticket.Installer, ticket.Digest, verifyAuthenticode: true, currentExecutablePath: ticket.Application);
             using (var parent = Process.GetProcessById(ticket.ParentId))
             {
@@ -81,16 +84,24 @@ internal static class UpdateHandoff
             }
             // Recheck immediately before execution, after the old client has released its files and locks.
             await UpdatePolicy.VerifyAsync(ticket.Installer, ticket.Digest, verifyAuthenticode: true, currentExecutablePath: ticket.Application);
-            var start = new ProcessStartInfo(ticket.Installer) { UseShellExecute = false, CreateNoWindow = true };
-            foreach (string argument in new[] { "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CLOSEAPPLICATIONS", "/NORESTARTAPPLICATIONS", "/DIR=" + Path.GetDirectoryName(ticket.Application), "/LOG=" + ticketPath + ".setup.log" }) start.ArgumentList.Add(argument);
-            using var setup = Process.Start(start) ?? throw new IOException("Installer unavailable.");
-            // Never kill a running installer or launch a client while files are being replaced.
-            await setup.WaitForExitAsync();
-            if (setup.ExitCode != 0) throw new IOException("Installer exited with code " + setup.ExitCode);
-            if (!Version.TryParse(ticket.ExpectedVersion, out var expected) || !UpdatePolicy.InstalledVersionMatches(ticket.Application, expected))
-                throw new IOException("Installed version does not match the requested release.");
-            File.WriteAllText(ticketPath + ".installed-version", expected.ToString());
-            File.WriteAllText(ticketPath + ".result", "setup-exit=0");
+            if (!Version.TryParse(ticket.ExpectedVersion, out var expected)) throw new IOException("Invalid expected version.");
+            if (string.Equals(ext, ".zip", StringComparison.OrdinalIgnoreCase))
+            {
+                await ApplyZipAsync(ticket, ticketPath, expected);
+            }
+            else
+            {
+                var start = new ProcessStartInfo(ticket.Installer) { UseShellExecute = false, CreateNoWindow = true };
+                foreach (string argument in new[] { "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CLOSEAPPLICATIONS", "/NORESTARTAPPLICATIONS", "/DIR=" + Path.GetDirectoryName(ticket.Application), "/LOG=" + ticketPath + ".setup.log" }) start.ArgumentList.Add(argument);
+                using var setup = Process.Start(start) ?? throw new IOException("Installer unavailable.");
+                // Never kill a running installer or launch a client while files are being replaced.
+                await setup.WaitForExitAsync();
+                if (setup.ExitCode != 0) throw new IOException("Installer exited with code " + setup.ExitCode);
+                if (!UpdatePolicy.InstalledVersionMatches(ticket.Application, expected))
+                    throw new IOException("Installed version does not match the requested release.");
+                File.WriteAllText(ticketPath + ".installed-version", expected.ToString());
+                File.WriteAllText(ticketPath + ".result", "setup-exit=0");
+            }
             Restart(ticket.Application, ticket.RestartArguments);
             return 0;
         }
@@ -106,6 +117,72 @@ internal static class UpdateHandoff
             return 1;
         }
     }
+    private static async Task ApplyZipAsync(UpdateTicket ticket, string ticketPath, Version expected)
+    {
+        string extractDir = Path.Combine(Path.GetDirectoryName(ticketPath)!, "extracted");
+        if (Directory.Exists(extractDir)) Directory.Delete(extractDir, true);
+        UpdatePolicy.ExtractZipSafely(ticket.Installer, extractDir);
+
+        string sourceRoot = extractDir;
+        string extractedExe = Path.Combine(sourceRoot, "CopilotPulse.exe");
+        if (!File.Exists(extractedExe))
+        {
+            string[] subdirs = Directory.GetDirectories(extractDir);
+            if (subdirs.Length == 1 && File.Exists(Path.Combine(subdirs[0], "CopilotPulse.exe")))
+            {
+                sourceRoot = subdirs[0];
+                extractedExe = Path.Combine(sourceRoot, "CopilotPulse.exe");
+            }
+        }
+        if (!File.Exists(extractedExe)) throw new IOException("Extracted package missing CopilotPulse.exe.");
+
+        if (OperatingSystem.IsWindows())
+        {
+            AuthenticodePolicy.EnsureUpdateSignatureCompatible(
+                AuthenticodePolicy.Inspect(ticket.Application),
+                AuthenticodePolicy.Inspect(extractedExe));
+        }
+        if (!UpdatePolicy.InstalledVersionMatches(extractedExe, expected))
+            throw new IOException("Extracted package version does not match the requested release.");
+
+        string appDir = Path.GetDirectoryName(ticket.Application)!;
+        await Task.Run(() => CopyExtractedDirectory(sourceRoot, appDir));
+
+        if (!UpdatePolicy.InstalledVersionMatches(ticket.Application, expected))
+            throw new IOException("Installed version does not match the requested release.");
+        File.WriteAllText(ticketPath + ".installed-version", expected.ToString());
+        File.WriteAllText(ticketPath + ".result", "zip-apply=0");
+    }
+
+    private static void CopyExtractedDirectory(string source, string target)
+    {
+        Directory.CreateDirectory(target);
+        foreach (string file in Directory.GetFiles(source))
+        {
+            string name = Path.GetFileName(file);
+            if (UpdatePolicy.ShouldExcludeFromRuntimeCopy(name, false)) continue;
+            string dest = Path.Combine(target, name);
+            for (int attempt = 0; ; attempt++)
+            {
+                try
+                {
+                    File.Copy(file, dest, overwrite: true);
+                    break;
+                }
+                catch (Exception e) when ((e is IOException or UnauthorizedAccessException) && attempt < 5)
+                {
+                    System.Threading.Thread.Sleep(100);
+                }
+            }
+        }
+        foreach (string directory in Directory.GetDirectories(source))
+        {
+            string name = Path.GetFileName(directory);
+            if (UpdatePolicy.ShouldExcludeFromRuntimeCopy(name, true)) continue;
+            CopyExtractedDirectory(directory, Path.Combine(target, name));
+        }
+    }
+
     private static void Restart(string path, string[] arguments)
     {
         var start = new ProcessStartInfo(path) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(path)! };
