@@ -95,6 +95,8 @@ public sealed class Preferences
     public bool ShowInTaskbarWithProgress { get; set; } = true;
     public string TaskbarProgressMode { get; set; } = "";
     public bool IslandAutoExpandOnHover { get; set; } = true;
+    public int IslandHoverDelayMs { get; set; } = 2000;
+    public bool IslandClickToExpand { get; set; } = true;
     public string IslandPrimaryMetric { get; set; } = "total";
     public string IslandSlot2 { get; set; } = "today";
     public string IslandSlot3 { get; set; } = "model";

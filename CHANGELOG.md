@@ -1,5 +1,12 @@
 # 变更记录 / Changelog
 
+## v1.20.5 · 2026-12-19
+
+优化桌面灵动岛展开防误触交互：默认启用**悬停 2 秒自动展开**与**单击胶囊展开/收起抽屉**（`< 4px` 判定点击与拖拽无冲突，双击展开主面板），并在「设置 → 迷你与灵动岛」与灵动岛右键菜单提供「单击展开 / 悬停展开 / 延迟（0.5s–3s）」多选配置；同时在主页紧凑模型环、灵动岛抽屉模型环与洞察弹窗金额下方统一标示 **`T-1 · 89%`** 前日归因与覆盖率。[发布说明](docs/RELEASE-v1.20.5.md)。
+
+Refines Dynamic Island drawer triggering to prevent accidental hover popups: defaults to **2s hover auto-expand** plus **click-to-toggle drawer** (`< 4px` click threshold preserving smooth dragging, double-click expands main panel), with multi-option toggles and `0.5s–3s` delay selector in both **Settings → Mini & Island** and the Island context menu; also labels prior-day model donut attribution cleanly as **`T-1 · 89%`** across home, Island drawer, and Model Insights. [Release notes](docs/RELEASE-v1.20.5.md).
+
+
 ## v1.20.4 · 2026-12-19
 
 升级 60 FPS GPU 流光动效（灵动岛 12 点顺时针光圈彗星流光 + 端点头灯、完整/迷你模式阈值进度条流光，并移除迷你模式矩阵雨重复绿条），重绘宝石色圆角 `ModelDonutChart` 模型分布环，新增灵动岛 2 槽位「窄版」预设、菜单一键「动态效果」开关、设置页「迷你与灵动岛」实时预览页，并移除 `GlassBackdrop` `LayoutUpdated` 风暴与冗余设置页重建，大幅提升切换流畅度。[发布说明](docs/RELEASE-v1.20.4.md)。

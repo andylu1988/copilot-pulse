@@ -378,10 +378,28 @@ internal sealed partial class SettingsWindow : Window
         glowBox.Click += (_, _) => { preferences.IslandGlowRing = glowBox.IsChecked == true; RefreshPreviews(); changed(); };
         body.Children.Add(glowBox);
 
+        var clickBox = new CheckBox { Content = UiText.T("单击胶囊展开 / 收起抽屉（按住拖动移动位置）", "Click pill to toggle drawer (drag to move)"), IsChecked = preferences.IslandClickToExpand, Margin = new Thickness(0, 0, 0, 6) };
+        clickBox.SetResourceReference(Control.ForegroundProperty, "SkinText");
+        clickBox.Click += (_, _) => { preferences.IslandClickToExpand = clickBox.IsChecked == true; changed(); };
+        body.Children.Add(clickBox);
+
         var hoverBox = new CheckBox { Content = UiText.T("悬停自动展开三段式抽屉", "Auto-expand 3-tier drawer on hover"), IsChecked = preferences.IslandAutoExpandOnHover, Margin = new Thickness(0, 0, 0, 6) };
         hoverBox.SetResourceReference(Control.ForegroundProperty, "SkinText");
-        hoverBox.Click += (_, _) => { preferences.IslandAutoExpandOnHover = hoverBox.IsChecked == true; changed(); };
         body.Children.Add(hoverBox);
+
+        Label(UiText.T("悬停展开延迟", "Hover expand delay"), 11);
+        string[] delayLabels = Array.ConvertAll(SettingsPolicy.IslandHoverDelayOptions, ms =>
+        {
+            string sec = $"{ms / 1000.0:0.#}";
+            return ms == 2000 ? UiText.T($"停留 {sec} 秒（默认）", $"{sec}s delay (default)") : UiText.T($"停留 {sec} 秒", $"{sec}s delay");
+        });
+        var delayBox = Choices(delayLabels, Math.Max(0, Array.IndexOf(SettingsPolicy.IslandHoverDelayOptions, preferences.IslandHoverDelayMs)), i =>
+        {
+            preferences.IslandHoverDelayMs = SettingsPolicy.IslandHoverDelayOptions[i];
+            changed();
+        });
+        delayBox.IsEnabled = preferences.IslandAutoExpandOnHover;
+        hoverBox.Click += (_, _) => { preferences.IslandAutoExpandOnHover = hoverBox.IsChecked == true; delayBox.IsEnabled = preferences.IslandAutoExpandOnHover; changed(); };
 
         // --- Section 2: Mini Mode ---
         Section("迷你数字模式预览与内容", "Mini mode preview & metrics");

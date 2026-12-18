@@ -10,6 +10,7 @@ public static class SettingsPolicy
     public static readonly int[] RefreshOptions = { 15, 30, 60, 120, 300, 600 };
     public static readonly int[] FpsOptions = { 10, 15, 20, 30, 60 };
     public static readonly int[] SpikeWindowOptions = { 10, 15, 30, 60 };
+    public static readonly int[] IslandHoverDelayOptions = { 500, 1000, 1500, 2000, 3000 };
     public static readonly string[] NumberFonts = { "skin", "Segoe UI", "Bahnschrift", "Consolas", "Cascadia Mono", "Georgia", "Impact" };
     public static string ResolveFont(string fallback, Preferences p) => p.NumberFont == "skin" ? fallback : p.NumberFont;
     public static decimal? QuotaPercent(Account a) => a.Limit > 0 ? a.Cost / a.Limit.Value * 100 : null;
@@ -56,6 +57,7 @@ public static class SettingsPolicy
         if (p.IslandPrimaryMetric is not ("total" or "today" or "7d" or "task")) p.IslandPrimaryMetric = "total";
         if (p.IslandSlot2 is not ("none" or "model" or "today" or "7d" or "budget" or "rate" or "task")) p.IslandSlot2 = "today";
         if (p.IslandSlot3 is not ("none" or "auto" or "rate" or "today" or "budget" or "model" or "task")) p.IslandSlot3 = "model";
+        if (!IslandHoverDelayOptions.Contains(p.IslandHoverDelayMs)) p.IslandHoverDelayMs = 2000;
         p.DayStartHour = Math.Clamp(p.DayStartHour, 0, 23);
         p.NightStartHour = Math.Clamp(p.NightStartHour, 0, 23);
         p.DailyRecapHour = Math.Clamp(p.DailyRecapHour, 0, 23);

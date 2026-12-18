@@ -146,7 +146,7 @@
           <DropShadowEffect x:Name="IslandGlowShadow" BlurRadius="12" ShadowDepth="0" Opacity="0.7" Color="#78EFB0"/>
         </local:IslandHaloRing.Effect>
       </local:IslandHaloRing>
-      <Border x:Name="IslandPill" Height="32" CornerRadius="16" Background="{DynamicResource SkinChart}" BorderBrush="{DynamicResource SkinEdge}" BorderThickness="1" Padding="14,0" Cursor="Hand" MouseLeftButtonDown="IslandMouseDown">
+      <Border x:Name="IslandPill" Height="32" CornerRadius="16" Background="{DynamicResource SkinChart}" BorderBrush="{DynamicResource SkinEdge}" BorderThickness="1" Padding="14,0" Cursor="Hand" MouseLeftButtonDown="IslandMouseDown" MouseMove="IslandMouseMove" MouseLeftButtonUp="IslandMouseUp">
       <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
         <Ellipse x:Name="IslandDot" Width="6" Height="6" Fill="#66D9B8" Margin="0,0,8,0"/>
         <TextBlock x:Name="IslandAmount" Text="$0.00" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource SkinText}" VerticalAlignment="Center"/>

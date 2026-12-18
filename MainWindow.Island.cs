@@ -11,11 +11,13 @@ namespace CopilotPulse;
 
 public partial class MainWindow
 {
-    private readonly DispatcherTimer islandOpenTimer = new() { Interval = TimeSpan.FromMilliseconds(180) };
+    private readonly DispatcherTimer islandOpenTimer = new() { Interval = TimeSpan.FromMilliseconds(2000) };
     private readonly DispatcherTimer islandCloseTimer = new() { Interval = TimeSpan.FromMilliseconds(260) };
     private bool islandTimersWired;
     private int islandPulseSequence;
     private bool islandGlowAnimating;
+    private bool islandPointerDown, islandDragged;
+    private Point islandDownScreen;
 
     private void EnsureIslandTimers()
     {
@@ -589,13 +591,41 @@ public partial class MainWindow
         AddSlotMenu("第三项", "Slot 3", preferences.IslandSlot3, new[] { "auto", "rate", "today", "budget", "model", "task", "none" }, k => preferences.IslandSlot3 = k);
         display.Items.Add(new Separator());
 
-        var autoHover = ActionItem(display.Items, "悬停自动展开抽屉", "Auto-expand drawer on hover", () =>
+        var clickExpand = ActionItem(display.Items, "单击胶囊展开抽屉", "Click pill to expand drawer", () =>
         {
-            preferences.IslandAutoExpandOnHover = !preferences.IslandAutoExpandOnHover;
+            preferences.IslandClickToExpand = !preferences.IslandClickToExpand;
             SavePreferences();
         });
-        autoHover.IsCheckable = true;
-        autoHover.IsChecked = preferences.IslandAutoExpandOnHover;
+        clickExpand.IsCheckable = true;
+        clickExpand.IsChecked = preferences.IslandClickToExpand;
+
+        string hoverSummary = !preferences.IslandAutoExpandOnHover
+            ? UiText.T("关闭（仅单击）", "Off (click only)")
+            : UiText.T($"停留 {preferences.IslandHoverDelayMs / 1000.0:0.#} 秒", $"{preferences.IslandHoverDelayMs / 1000.0:0.#}s delay");
+        var hoverMenu = new MenuItem { Header = $"{UiText.T("悬停展开抽屉", "Hover to expand")}：{hoverSummary}" };
+        var hoverOff = ActionItem(hoverMenu.Items, "关闭（仅单击展开）", "Off (click only)", () =>
+        {
+            preferences.IslandAutoExpandOnHover = false;
+            SavePreferences();
+        });
+        hoverOff.IsCheckable = true;
+        hoverOff.IsChecked = !preferences.IslandAutoExpandOnHover;
+        hoverMenu.Items.Add(new Separator());
+        foreach (int ms in SettingsPolicy.IslandHoverDelayOptions)
+        {
+            string sec = $"{ms / 1000.0:0.#}";
+            string zh = ms == 2000 ? $"停留 {sec} 秒（默认）" : $"停留 {sec} 秒";
+            string en = ms == 2000 ? $"{sec}s delay (default)" : $"{sec}s delay";
+            var opt = ActionItem(hoverMenu.Items, zh, en, () =>
+            {
+                preferences.IslandAutoExpandOnHover = true;
+                preferences.IslandHoverDelayMs = ms;
+                SavePreferences();
+            });
+            opt.IsCheckable = true;
+            opt.IsChecked = preferences.IslandAutoExpandOnHover && preferences.IslandHoverDelayMs == ms;
+        }
+        display.Items.Add(hoverMenu);
 
         var glowRing = ActionItem(display.Items, "灵动岛光圈（同步阈值进度）", "Island glow ring (budget progress)", () =>
         {
@@ -647,13 +677,18 @@ public partial class MainWindow
         EnsureIslandTimers();
         islandCloseTimer.Stop();
         if (preferences.IslandAutoExpandOnHover && IslandDrawer.Visibility != Visibility.Visible)
+        {
+            islandOpenTimer.Interval = TimeSpan.FromMilliseconds(preferences.IslandHoverDelayMs);
+            islandOpenTimer.Stop();
             islandOpenTimer.Start();
+        }
     }
 
     private void IslandLeave(object sender, MouseEventArgs e)
     {
         EnsureIslandTimers();
         islandOpenTimer.Stop();
+        islandPointerDown = false;
         if (IslandDrawer.Visibility == Visibility.Visible)
             islandCloseTimer.Start();
     }
@@ -662,21 +697,48 @@ public partial class MainWindow
     {
         if (e.ClickCount == 2)
         {
+            islandPointerDown = false;
+            islandDragged = false;
+            islandOpenTimer.Stop();
             SetDisplayMode(preferences.MiniReturnMode == "compact" ? "compact" : "full");
             e.Handled = true;
             return;
         }
         if (e.LeftButton == MouseButtonState.Pressed)
         {
-            if (preferences.DesktopLocked)
-            {
-                SetIslandDrawerOpen(IslandDrawer.Visibility != Visibility.Visible);
-                e.Handled = true;
-                return;
-            }
-            BeginDesktopDrag();
-            try { e.Handled = true; DragMove(); }
-            finally { EndDesktopDrag(); if (!App.Demo && !App.Smoke) { preferences.IslandLeft = Left; preferences.IslandTop = Top; SavePreferences(); } }
+            islandPointerDown = true;
+            islandDragged = false;
+            islandDownScreen = PointToScreen(e.GetPosition(this));
+            e.Handled = true;
+        }
+    }
+
+    private void IslandMouseMove(object sender, MouseEventArgs e)
+    {
+        if (!islandPointerDown || e.LeftButton != MouseButtonState.Pressed || preferences.DesktopLocked) return;
+        Point cur = PointToScreen(e.GetPosition(this));
+        if (Math.Abs(cur.X - islandDownScreen.X) < 4 && Math.Abs(cur.Y - islandDownScreen.Y) < 4) return;
+        islandPointerDown = false;
+        islandDragged = true;
+        islandOpenTimer.Stop();
+        BeginDesktopDrag();
+        try { DragMove(); }
+        finally { EndDesktopDrag(); if (!App.Demo && !App.Smoke) { preferences.IslandLeft = Left; preferences.IslandTop = Top; SavePreferences(); } }
+    }
+
+    private void IslandMouseUp(object sender, MouseButtonEventArgs e)
+    {
+        bool clicked = islandPointerDown && !islandDragged;
+        islandPointerDown = false;
+        islandDragged = false;
+        if (!clicked) return;
+        if (preferences.IslandClickToExpand || preferences.DesktopLocked)
+        {
+            EnsureIslandTimers();
+            islandOpenTimer.Stop();
+            islandCloseTimer.Stop();
+            SetIslandDrawerOpen(IslandDrawer.Visibility != Visibility.Visible);
+            e.Handled = true;
         }
     }
 

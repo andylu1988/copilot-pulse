@@ -192,8 +192,10 @@ internal sealed class ModelDonutChart : FrameworkElement
         {
             topText = hideAmounts ? "••••" : summary.AttributedTotal.ToString("C2", Us);
             bottomText = summary.CoveragePercent.HasValue
-                ? (compact ? $"{summary.CoveragePercent.Value:0.0}%" : UiText.T($"覆盖 {summary.CoveragePercent.Value:0.0}%", $"{summary.CoveragePercent.Value:0.0}% cov."))
-                : UiText.T("前日归因", "Prior-day");
+                ? (summary.PriorDay
+                    ? (compact ? $"T-1 · {summary.CoveragePercent.Value:0}%" : $"T-1 · {summary.CoveragePercent.Value:0.#}%")
+                    : (compact ? $"{summary.CoveragePercent.Value:0.0}%" : UiText.T($"覆盖 {summary.CoveragePercent.Value:0.0}%", $"{summary.CoveragePercent.Value:0.0}% cov.")))
+                : (summary.PriorDay ? "T-1" : UiText.T("前日归因", "Prior-day"));
         }
         else
         {

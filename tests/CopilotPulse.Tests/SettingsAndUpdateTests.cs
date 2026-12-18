@@ -409,5 +409,13 @@ public sealed class SettingsAndUpdateTests : IDisposable
         Assert.Contains("Get-CopilotPulsePrompt", IntegrationService.TerminalSnippet("powershell", @"C:\data\status-summary.json"));
         Assert.Contains("powerline", IntegrationService.TerminalSnippet("ohmyposh", @"C:\data\status-summary.json"));
         Assert.Contains("[custom.copilot_pulse]", IntegrationService.TerminalSnippet("starship", @"C:\data\status-summary.json"));
+
+        var islandPrefs = new Preferences { IslandHoverDelayMs = 9999 };
+        SettingsPolicy.Normalize(islandPrefs);
+        Assert.Equal(2000, islandPrefs.IslandHoverDelayMs);
+        Assert.True(islandPrefs.IslandClickToExpand);
+        islandPrefs.IslandHoverDelayMs = 1000;
+        SettingsPolicy.Normalize(islandPrefs);
+        Assert.Equal(1000, islandPrefs.IslandHoverDelayMs);
     }
 }
