@@ -38,13 +38,13 @@ public static class ModelSpendAnalytics
     public static string ColorFor(string modelName, int fallbackIndex = 0)
     {
         string lower = (modelName ?? "").Trim().ToLowerInvariant();
-        if (lower.Contains("gemini")) return "#E06C75";
-        if (lower.Contains("mai")) return "#56C999";
-        if (lower.Contains("avocet")) return "#E5B567";
-        if (lower.Contains("sol")) return "#5BA8FF";
-        if (lower.Contains("claude")) return "#C68DF5";
-        if (lower.Contains("gpt") || lower.Contains("openai") || lower == "o1" || lower == "o3" || lower == "o4") return "#4FD1C5";
-        if (lower == "other") return "#8B9BB4";
+        if (lower.Contains("gemini")) return "#FF6B8A";
+        if (lower.Contains("mai")) return "#38E8B0";
+        if (lower.Contains("avocet")) return "#FFB84D";
+        if (lower.Contains("sol")) return "#4CC9FF";
+        if (lower.Contains("claude")) return "#B388FF";
+        if (lower.Contains("gpt") || lower.Contains("openai") || lower == "o1" || lower == "o3" || lower == "o4") return "#2EE6D6";
+        if (lower == "other") return "#7E93B0";
         int index = Math.Abs(fallbackIndex) % FallbackPalette.Length;
         return FallbackPalette[index];
     }

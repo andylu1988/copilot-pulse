@@ -149,10 +149,6 @@ jobs:
           NOTES_ARGS=(--generate-notes)
           if [ -f "$NOTES_SRC" ]; then
             sed "s|](screenshots/|](https://raw.githubusercontent.com/${GH_REPO}/${TAG_NAME}/docs/screenshots/|g" "$NOTES_SRC" > /tmp/release-notes.md
-            HEADING=$(sed -n '1s/^# \{1,\}//p' "$NOTES_SRC" | tr -d '\r')
-            if [ -n "$HEADING" ]; then
-              TITLE="$HEADING"
-            fi
             NOTES_ARGS=(--notes-file /tmp/release-notes.md)
           fi
 

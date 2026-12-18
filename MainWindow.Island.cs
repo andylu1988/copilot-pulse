@@ -205,6 +205,7 @@ public partial class MainWindow
         if (!preferences.IslandGlowRing)
         {
             IslandGlowHalo.BeginAnimation(OpacityProperty, null);
+            IslandGlowHalo.SetMotion(false, preferences.AnimationFps);
             islandGlowAnimating = false;
             IslandGlowHalo.Visibility = Visibility.Collapsed;
             return;
@@ -219,25 +220,40 @@ public partial class MainWindow
         IslandGlowHalo.SetState(ratio, primaryColor, secondaryColor, edgeColor);
         IslandGlowShadow.Color = primaryColor;
 
-        if (!preferences.ReduceMotion && SkinTheme.Current.Id != "eink" && SystemParameters.ClientAreaAnimation)
+        bool isVisibleIsland = IsVisible && preferences.DisplayMode == "island" && !PlatformRuntime.SessionLocked;
+        bool animateGlow = isVisibleIsland && !preferences.ReduceMotion && SkinTheme.Current.Id != "eink" && SystemParameters.ClientAreaAnimation;
+        int gpuFps = PlatformRuntime.CurrentPower().OnBattery ? 30 : 60;
+        IslandGlowHalo.SetMotion(animateGlow, gpuFps);
+        IslandGlowShadow.BlurRadius = 12;
+        if (animateGlow)
         {
             if (!islandGlowAnimating)
             {
                 islandGlowAnimating = true;
-                var pulse = new System.Windows.Media.Animation.DoubleAnimation(0.55, 1.0, TimeSpan.FromMilliseconds(2400))
+                var pulse = new System.Windows.Media.Animation.DoubleAnimation(0.68, 1.0, TimeSpan.FromMilliseconds(1800))
                 {
                     AutoReverse = true,
                     RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever
                 };
-                System.Windows.Media.Animation.Timeline.SetDesiredFrameRate(pulse, preferences.AnimationFps);
+                System.Windows.Media.Animation.Timeline.SetDesiredFrameRate(pulse, gpuFps);
                 IslandGlowHalo.BeginAnimation(OpacityProperty, pulse);
+
+                var shadowPulse = new System.Windows.Media.Animation.DoubleAnimation(0.30, 0.95, TimeSpan.FromMilliseconds(1800))
+                {
+                    AutoReverse = true,
+                    RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever
+                };
+                System.Windows.Media.Animation.Timeline.SetDesiredFrameRate(shadowPulse, gpuFps);
+                IslandGlowShadow.BeginAnimation(System.Windows.Media.Effects.DropShadowEffect.OpacityProperty, shadowPulse);
             }
         }
         else
         {
             IslandGlowHalo.BeginAnimation(OpacityProperty, null);
+            IslandGlowShadow.BeginAnimation(System.Windows.Media.Effects.DropShadowEffect.OpacityProperty, null);
             islandGlowAnimating = false;
             IslandGlowHalo.Opacity = 0.85;
+            IslandGlowShadow.Opacity = 0.65;
         }
     }
 
@@ -545,6 +561,8 @@ public partial class MainWindow
             item.IsChecked = preferences.IslandPrimaryMetric == p && preferences.IslandSlot2 == s2 && preferences.IslandSlot3 == s3;
         }
         AddPreset("极简（仅金额）", "Minimal (amount only)", "total", "none", "none");
+        AddPreset("窄版（金额 · 今日）", "Compact (amount · today)", "total", "today", "none");
+        AddPreset("窄版（金额 · 模型）", "Compact (amount · model)", "total", "model", "none");
         AddPreset("默认（金额 · 今日 · 模型）", "Default (amount · today · model)", "total", "today", "model");
         AddPreset("专注（金额 · 任务 · 速率）", "Focus (amount · task · rate)", "total", "task", "rate");
         display.Items.Add(new Separator());
@@ -587,6 +605,17 @@ public partial class MainWindow
         });
         glowRing.IsCheckable = true;
         glowRing.IsChecked = preferences.IslandGlowRing;
+
+        var motionToggle = ActionItem(display.Items, "动态效果（光圈流光 / 动画）", "Motion effects (glow / shimmer)", () =>
+        {
+            preferences.ReduceMotion = !preferences.ReduceMotion;
+            RefreshDisplayEffects();
+            RefreshPacingBar();
+            RefreshIslandGlowRing();
+            SavePreferences();
+        });
+        motionToggle.IsCheckable = true;
+        motionToggle.IsChecked = !preferences.ReduceMotion;
 
         var pinTop = ActionItem(display.Items, "始终置顶（最上层）", "Always on top", () =>
         {
@@ -667,14 +696,70 @@ internal sealed class IslandHaloRing : FrameworkElement
     private Color accent = Color.FromRgb(120, 239, 176);
     private Color secondary = Color.FromRgb(166, 213, 192);
     private Color edge = Color.FromRgb(52, 88, 74);
+    private readonly RotateTransform shimmerRotate = new(0, 0.5, 0.5);
+    private LinearGradientBrush? shimmerBrush;
+    private bool motionActive;
 
     public void SetState(double ratio, Color accentColor, Color secondaryColor, Color edgeColor)
     {
         progressRatio = Math.Clamp(ratio, 0.0, 1.0);
+        if (shimmerBrush == null || accent != accentColor || secondary != secondaryColor)
+        {
+            shimmerBrush = new LinearGradientBrush { StartPoint = new Point(0, 0.5), EndPoint = new Point(1, 0.5), RelativeTransform = shimmerRotate };
+            shimmerBrush.GradientStops.Add(new GradientStop(secondaryColor, 0.0));
+            shimmerBrush.GradientStops.Add(new GradientStop(accentColor, 0.36));
+            shimmerBrush.GradientStops.Add(new GradientStop(Colors.White, 0.50));
+            shimmerBrush.GradientStops.Add(new GradientStop(accentColor, 0.64));
+            shimmerBrush.GradientStops.Add(new GradientStop(secondaryColor, 1.0));
+        }
         accent = accentColor;
         secondary = secondaryColor;
         edge = edgeColor;
         InvalidateVisual();
+    }
+
+    public void SetMotion(bool animate, int fps)
+    {
+        if (animate == motionActive) return;
+        motionActive = animate;
+        if (animate)
+        {
+            var rot = new System.Windows.Media.Animation.DoubleAnimation(0, 360, TimeSpan.FromMilliseconds(2400))
+            {
+                RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever
+            };
+            System.Windows.Media.Animation.Timeline.SetDesiredFrameRate(rot, fps);
+            shimmerRotate.BeginAnimation(RotateTransform.AngleProperty, rot);
+        }
+        else
+        {
+            shimmerRotate.BeginAnimation(RotateTransform.AngleProperty, null);
+            shimmerRotate.Angle = 0;
+        }
+    }
+
+    private static Point PointAtDistance(double dist, double x0, double y0, double x1, double y1, double r, double straight)
+    {
+        double cx = (x0 + x1) / 2.0;
+        double halfTop = straight / 2.0;
+        double arcLen = Math.PI * r;
+        if (dist <= halfTop) return new Point(cx + dist, y0);
+        dist -= halfTop;
+        if (dist <= arcLen)
+        {
+            double a = -Math.PI / 2.0 + (dist / r);
+            return new Point((x1 - r) + r * Math.Cos(a), (y0 + r) + r * Math.Sin(a));
+        }
+        dist -= arcLen;
+        if (dist <= straight) return new Point((x1 - r) - dist, y1);
+        dist -= straight;
+        if (dist <= arcLen)
+        {
+            double a = Math.PI / 2.0 + (dist / r);
+            return new Point((x0 + r) + r * Math.Cos(a), (y0 + r) + r * Math.Sin(a));
+        }
+        dist -= arcLen;
+        return new Point((x0 + r) + Math.Min(halfTop, dist), y0);
     }
 
     protected override void OnRender(DrawingContext dc)
@@ -703,7 +788,10 @@ internal sealed class IslandHaloRing : FrameworkElement
         }
         geom.Freeze();
 
-        var trackPen = new Pen(new SolidColorBrush(Color.FromArgb(72, edge.R, edge.G, edge.B)), stroke);
+        var trackBrush = new SolidColorBrush(Color.FromArgb(72, edge.R, edge.G, edge.B));
+        trackBrush.Freeze();
+        var trackPen = new Pen(trackBrush, stroke);
+        trackPen.Freeze();
         dc.DrawGeometry(null, trackPen, geom);
 
         double straight = Math.Max(0, rw - 2.0 * r);
@@ -711,8 +799,8 @@ internal sealed class IslandHaloRing : FrameworkElement
         double filled = progressRatio * perimeter;
         if (filled <= 0.5) return;
 
-        var grad = new LinearGradientBrush(accent, secondary, new Point(0.5, 0.0), new Point(0.5, 1.0));
-        var dashPen = new Pen(grad, stroke)
+        Brush activeBrush = shimmerBrush ?? (Brush)new LinearGradientBrush(accent, secondary, new Point(0.5, 0.0), new Point(0.5, 1.0));
+        var dashPen = new Pen(activeBrush, stroke)
         {
             StartLineCap = PenLineCap.Round,
             EndLineCap = PenLineCap.Round,
@@ -721,5 +809,19 @@ internal sealed class IslandHaloRing : FrameworkElement
         if (progressRatio < 0.999)
             dashPen.DashStyle = new DashStyle(new[] { filled / stroke, (perimeter + 20.0) / stroke }, 0);
         dc.DrawGeometry(null, dashPen, geom);
+
+        if (progressRatio is > 0.01 and < 0.995)
+        {
+            var tip = PointAtDistance(filled, x0, y0, x1, y1, r, straight);
+            var tipHalo = new SolidColorBrush(Color.FromArgb(95, accent.R, accent.G, accent.B));
+            tipHalo.Freeze();
+            var tipCore = new SolidColorBrush(Color.FromRgb(
+                (byte)Math.Min(255, accent.R + 75),
+                (byte)Math.Min(255, accent.G + 75),
+                (byte)Math.Min(255, accent.B + 75)));
+            tipCore.Freeze();
+            dc.DrawEllipse(tipHalo, null, tip, 4.2, 4.2);
+            dc.DrawEllipse(tipCore, null, tip, 1.9, 1.9);
+        }
     }
 }

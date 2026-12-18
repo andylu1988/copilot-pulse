@@ -4,9 +4,9 @@
 
 Windows 桌面小组件，读取 Microsoft 内部 Copilot Consumption 页面，显示 Overall 月度累计、模型分类 Cost 构成（矢量环形图）、24 小时编程生物钟 AI 战报、历史趋势、预算节奏、任务计量观测增量与短时突增预警。支持完整 / 紧凑 / 迷你 / 灵动岛四种形态、任务栏进度条、22 套皮肤（默认矩阵雨）、中英文界面、Webhook / 状态摘要导出与本机持久化记录。
 
-**当前正式版：v1.20.3 · 2026-12-19 · Windows x64 / ARM64（提供 `.zip` 便携包与 `.exe` 安装包）**
+**当前正式版：v1.20.4 · 2026-12-19 · Windows x64 / ARM64（提供 `.zip` 便携包与 `.exe` 安装包）**
 
-[正式版下载](https://github.com/andylu1988/copilot-pulse/releases/latest) · [v1.20.3 发布说明](docs/RELEASE-v1.20.3.md) · [v1.20.2 发布说明](docs/RELEASE-v1.20.2.md) · [v1.20.1 发布说明](docs/RELEASE-v1.20.1.md) · [v1.20.0 发布说明](docs/RELEASE-v1.20.0.md) · [v1.19.2 发布说明](docs/RELEASE-v1.19.2.md) · [v1.19.1 发布说明](docs/RELEASE-v1.19.1.md) · [v1.19.0 完整特性](docs/RELEASE-v1.19.0.md) · [1.12.0 之后全部更新](docs/UPDATES-SINCE-v1.12.0.md) · [中文指南](docs/USER-GUIDE.zh-CN.md) · [English guide](docs/USER-GUIDE.en.md) · [English](#v120-highlights-clockwise-island-halo-ring-3-tier-drawer--geek-toolkit)
+[正式版下载](https://github.com/andylu1988/copilot-pulse/releases/latest) · [v1.20.4 发布说明](docs/RELEASE-v1.20.4.md) · [v1.20.3 发布说明](docs/RELEASE-v1.20.3.md) · [v1.20.2 发布说明](docs/RELEASE-v1.20.2.md) · [v1.20.1 发布说明](docs/RELEASE-v1.20.1.md) · [v1.20.0 发布说明](docs/RELEASE-v1.20.0.md) · [v1.19.2 发布说明](docs/RELEASE-v1.19.2.md) · [v1.19.1 发布说明](docs/RELEASE-v1.19.1.md) · [v1.19.0 完整特性](docs/RELEASE-v1.19.0.md) · [1.12.0 之后全部更新](docs/UPDATES-SINCE-v1.12.0.md) · [中文指南](docs/USER-GUIDE.zh-CN.md) · [English guide](docs/USER-GUIDE.en.md) · [English](#v120-highlights-clockwise-island-halo-ring-3-tier-drawer--geek-toolkit)
 
 > 下方截图均由当前版本实际 WPF 控件结合 Matrix 皮肤与隔离虚构数据渲染。静态截图是动画的一帧；正式菜单没有只读演示入口。 / Screenshots use the actual WPF app, Matrix skin and isolated fictional data.
 
@@ -14,16 +14,18 @@ Windows 桌面小组件，读取 Microsoft 内部 Copilot Consumption 页面，�
 
 ## v1.20 新特性：12 点顺时针灵动岛光圈、三段式悬浮仪表盘、极客战报徽章与终端集成
 
-**v1.20.3 已发布。** 在 [v1.19.0](docs/RELEASE-v1.19.0.md) 的基础上全面打磨灵动岛交互与极客生态，详见 [v1.20.3](docs/RELEASE-v1.20.3.md) / [v1.20.0](docs/RELEASE-v1.20.0.md) 发布说明：
+**v1.20.4 已发布。** 在 [v1.19.0](docs/RELEASE-v1.19.0.md) 的基础上全面打磨灵动岛交互、60 FPS 流光动效与极客生态，详见 [v1.20.4](docs/RELEASE-v1.20.4.md) / [v1.20.3](docs/RELEASE-v1.20.3.md) / [v1.20.0](docs/RELEASE-v1.20.0.md) 发布说明：
 
-- **12 点顺时针皮肤同色光圈 + 三段式悬停仪表盘**：灵动岛外圈新增原生矢量光圈，从正上方 12 点方向顺时针推进并 100% 跟随当前皮肤色调，同步本月预算进度（未设自定义阈值时默认按 `$1,000` 参考，已设阈值严格优先）；悬停展开三段式仪表盘（本月用量与节奏条、零额外 I/O 可点击迷你增长曲线、`86×86` 模型占比环形图），并支持「已置顶 / 未置顶」一键切换与 Win32 最上层置顶加固。
-- **独立位置记忆与首页纯一键切换**：主面板、迷你模式、灵动岛三套窗口坐标完全独立持久化（支持多屏负坐标）；首页顶部精简为纯一键直达 **`灵动岛 | 迷你 | 换肤`**，进入对应模式后所见即所得定制指标与槽位；后台抓到新增长时灵动岛右侧滑出 `+$X.XX` 脉搏脉冲药丸。
-- **AI 战报极客成就徽章 & 7 天模型趋势**：自动解锁 `🦉 深夜炼丹师`、`🔥 连击狂魔`、`🧪 模型博学家`、`🧘 预算控场王`、`⚡ 单日高能` 并支持切换 `精品手冲 / 瑞幸拿铁 / 疯狂星期四 / 火锅 / 客制化键盘` 趣味换算；「模型分布」新增近 7 天主力份额变化条。
-- **极客工具箱 & 设置去歧义**：新增一键复制 **PowerShell / Oh My Posh / Starship** 终端状态栏代码、**昼夜自动换肤**、**下班每日消耗微报**；设置页拆分为清晰的 **`预算与阈值`** 与 **`通知与提醒`**（中英文同步），并修复玻璃按钮圆角重影。
+- **60 FPS 顺时针光圈流光 + 进度条呼吸 & 端点头灯**：灵动岛外圈从 12 点方向顺时针推进并带 60 FPS 彗星流光与端点头灯（100% 跟随当前皮肤色调）；完整/迷你模式进度条同步 60 FPS 斜向流光，且按可见形态与锁屏精准启停，右键菜单内置一键「动态效果」开关。
+- **宝石色圆角模型环 & 三段式悬停仪表盘**：重绘 `ModelDonutChart` 为圆角分段弧 + 柔和外溢微光，悬停单模型聚光高亮；灵动岛悬停展开三段式仪表盘（本月用量与节奏条、零 I/O 可点击增长曲线、模型环图）与「已置顶 / 未置顶」按钮。
+- **窄版 2 槽位预设 &「迷你与灵动岛」实时预览页**：灵动岛新增「窄版（金额 · 今日 / 模型）」预设；设置页新增 **`迷你与灵动岛`** 实时预览页，所见即所得定制指标与槽位；三形态坐标独立记忆且彻底移除 `GlassBackdrop` `LayoutUpdated` 卡顿源。
+- **AI 战报极客成就徽章 & 终端集成**：自动解锁 `🦉 深夜炼丹师` 等成就徽章并支持切换趣味换算；新增一键复制 PowerShell / Oh My Posh / Starship 状态栏代码、昼夜自动换肤、下班每日微报与「预算与阈值 / 通知与提醒」设置分类。
 
-![灵动岛 12 点顺时针皮肤光圈](docs/screenshots/v1.20.3/v120-island-halo-zh-CN.png)
+![灵动岛顺时针光圈流光与宝石色圆角模型环](docs/screenshots/v1.20.4/v1204-island-drawer-zh-CN.png)
 
-![灵动岛三段式悬停仪表盘与置顶按钮](docs/screenshots/v1.20.3/v120-island-drawer-zh-CN.png)
+![迷你模式底部唯一实时阈值流光进度条](docs/screenshots/v1.20.4/v1204-mini-pacing-zh-CN.png)
+
+![设置：迷你与灵动岛实时预览页](docs/screenshots/v1.20.4/v1204-settings-mini-island-zh-CN.png)
 
 ![本月 AI 战报极客成就徽章与趣味换算](docs/screenshots/v1.20.3/v120-ai-digest-badges-zh-CN.png)
 
@@ -189,20 +191,20 @@ Install the stable `x64` or native `ARM64` release ([v1.19.1](https://github.com
 
 ## v1.20 highlights: Clockwise Island Halo Ring, 3-Tier Drawer & Geek Toolkit
 
-**v1.20.3 is available.** Builds on [v1.19.0](docs/RELEASE-v1.19.0.md) with a polished Dynamic Island experience and developer integrations ([v1.20.3](docs/RELEASE-v1.20.3.md) / [v1.20.0](docs/RELEASE-v1.20.0.md)):
+**v1.20.4 is available.** Builds on [v1.19.0](docs/RELEASE-v1.19.0.md) with 60 FPS GPU animations, refined visualizations, and developer integrations ([v1.20.4](docs/RELEASE-v1.20.4.md) / [v1.20.3](docs/RELEASE-v1.20.3.md) / [v1.20.0](docs/RELEASE-v1.20.0.md)):
 
-- **Clockwise 12-o'clock Skin Halo Ring & 3-Tier Hover Drawer**: Vector halo ring sweeps clockwise from 12 o'clock using the active skin's exact palette (`Accent / Secondary / Edge`), synced to monthly budget progress (defaults to `$1,000` reference when no custom amount threshold is set, strictly honoring custom thresholds). Hovering expands a 3-tier mini dashboard (MTD + pacing bar, zero-I/O clickable sparkline, `86×86` model donut) with an unmistakable `Pinned / Unpinned` toggle and Win32 `HWND_TOPMOST` reinforcement.
-- **Per-Mode Position Memory & 1-Click Header**: Main, Mini, and Dynamic Island save independent coordinates (including negative multi-monitor coordinates); main header offers direct 1-click **`灵动岛 | 迷你 | 换肤`** buttons; new usage triggers a subtle `+$X.XX` pulse pill on the Island.
-- **AI Digest Badges & 7-Day Model Shift**: Unlocks achievement pills (`Night Alchemist`, `Streak`, `Model Polyglot`, `Budget Zen`, `Power Day`), switchable fun equivalents, and a 7-day model share-shift strip in **Insights → Models**.
-- **Geek Toolkit & Clearer Settings**: One-click **PowerShell / Oh My Posh / Starship** prompt snippets, day/night auto-skin switching, optional daily wrap-up recap notifications, unambiguous **Budget & limits** vs **Notifications** pages, and rounded `GlassButtonStyle` fixes.
+- **60 FPS Clockwise Skin Halo Ring & Shimmer Pacing Bars**: Vector halo sweeps clockwise from 12 o'clock with a 60 FPS comet shimmer and endpoint headlight; Full and Mini pacing bars glide smoothly with zero background CPU when hidden or locked, plus a 1-click Motion toggle in context menus.
+- **Jewel-Tone Rounded Model Ring & 3-Tier Drawer**: `ModelDonutChart` upgraded with `PenLineCap.Round` arcs, soft ambient bloom, and hover spotlight; Island drawer shows MTD + pacing, zero-I/O sparkline, model ring, and `Pinned / Unpinned` toggle.
+- **2-Slot Compact Island & Live-Preview Settings**: Adds 2-slot compact Island presets (`amount · today`, `amount · model`), a dedicated **Mini & Island** live-preview Settings page, per-mode position memory, and UI-thread optimizations removing `GlassBackdrop` `LayoutUpdated` overhead.
+- **AI Digest Badges & Geek Toolkit**: Unlocks achievement pills, switchable fun equivalents, 7-day model share shifts, **PowerShell / Oh My Posh / Starship** prompt snippets, day/night auto-skin, and daily wrap-up recap.
 
-![Dynamic Island clockwise halo ring (EN)](docs/screenshots/v1.20.3/v120-island-halo-en.png)
+![Dynamic Island clockwise shimmer and jewel-tone model ring (EN)](docs/screenshots/v1.20.4/v1204-island-drawer-en.png)
 
-![Dynamic Island 3-tier hover drawer with Pinned toggle (EN)](docs/screenshots/v1.20.3/v120-island-drawer-en.png)
+![Mini mode single live shimmer pacing bar (EN)](docs/screenshots/v1.20.4/v1204-mini-pacing-en.png)
+
+![Settings: Mini & Island live preview (EN)](docs/screenshots/v1.20.4/v1204-settings-mini-island-en.png)
 
 ![Monthly AI Digest with geek achievement badges (EN)](docs/screenshots/v1.20.3/v120-ai-digest-badges-en.png)
-
-![Settings: Budget & limits (EN)](docs/screenshots/v1.20.3/v120-settings-budget-en.png)
 
 ## v1.19.0 highlights: Dynamic Island, taskbar progress & Monthly AI Digest
 

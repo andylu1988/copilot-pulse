@@ -296,7 +296,7 @@ internal static partial class DisplayArt
         }
         surface.Bitmap.WritePixels(new Int32Rect(0, 0, width, height), canvas, width * 4, 0);
         dc.DrawImage(surface.Bitmap, r);
-        GlowLine(dc, new Point(r.Left + 12, r.Bottom - 3), new Point(r.Left + 65, r.Bottom - 3), p.Accent, .7);
+        if (!small) GlowLine(dc, new Point(r.Left + 12, r.Bottom - 3), new Point(r.Left + 65, r.Bottom - 3), p.Accent, .7);
     }
 
     private static void Circuit(DrawingContext dc, Rect r, SkinPalette p, double time)

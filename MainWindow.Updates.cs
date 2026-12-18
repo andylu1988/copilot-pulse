@@ -216,7 +216,30 @@ public partial class MainWindow
         TaskbarProgress.ProgressValue = Math.Clamp(ratio, 0.0, 1.0);
     }
 
+    private bool pacingShimmerRunning;
+    private double lastPacingFillWidth;
+    private bool miniPacingBreathing;
+    private double lastMiniFillWidth;
+
     private void PacingTrackSizeChanged(object sender, SizeChangedEventArgs e) => RefreshPacingBar();
+
+    private void StopPacingAnimations()
+    {
+        if (pacingShimmerRunning)
+        {
+            pacingShimmerRunning = false;
+            PacingShimmerTransform.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty, null);
+            PacingShimmer.Opacity = 0;
+        }
+        if (miniPacingBreathing)
+        {
+            miniPacingBreathing = false;
+            MiniPacingFill.BeginAnimation(OpacityProperty, null);
+            MiniPacingFill.Opacity = 1;
+            MiniPacingShimmerTransform.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty, null);
+            MiniPacingShimmer.Opacity = 0;
+        }
+    }
 
     private void RefreshPacingBar()
     {
@@ -225,22 +248,100 @@ public partial class MainWindow
         if (pacing == null)
         {
             PacingBar.Visibility = Visibility.Collapsed;
+            MiniPacingBar.Visibility = Visibility.Collapsed;
+            StopPacingAnimations();
             return;
         }
         PacingBar.Visibility = Visibility.Visible;
+        MiniPacingBar.Visibility = Visibility.Visible;
+        double usedRatio = Math.Clamp((double)pacing.UsedRatio, 0, 1);
+        double elapsedRatio = Math.Clamp((double)pacing.ElapsedRatio, 0, 1);
         double trackWidth = PacingTrack.ActualWidth;
+        double fillWidth = 0;
         if (trackWidth > 0)
         {
-            double usedRatio = Math.Clamp((double)pacing.UsedRatio, 0, 1);
-            double elapsedRatio = Math.Clamp((double)pacing.ElapsedRatio, 0, 1);
-            PacingFill.Width = trackWidth * usedRatio;
+            fillWidth = trackWidth * usedRatio;
+            PacingFill.Width = fillWidth;
             double markerX = Math.Clamp(trackWidth * elapsedRatio - 1, 0, Math.Max(0, trackWidth - 2));
             PacingTimeMarker.Margin = new Thickness(markerX, 0, 0, 0);
         }
-        if (pacing.Status is "exceeded" or "ahead")
-            PacingFill.Background = WarningForegroundBrush;
-        else
-            PacingFill.SetResourceReference(Border.BackgroundProperty, "SkinAccent");
+        double miniFillWidth = 0;
+        if (MiniPacingBar.ActualWidth > 0)
+        {
+            miniFillWidth = MiniPacingBar.ActualWidth * usedRatio;
+            MiniPacingFill.Width = miniFillWidth;
+        }
+
+        var fillGrad = pacing.Status is "exceeded" or "ahead"
+            ? new System.Windows.Media.LinearGradientBrush(
+                ((System.Windows.Media.SolidColorBrush)Brush("#E1B663")).Color,
+                ((System.Windows.Media.SolidColorBrush)Brush("#F09380")).Color,
+                new Point(0, 0.5), new Point(1, 0.5))
+            : new System.Windows.Media.LinearGradientBrush(
+                ((System.Windows.Media.SolidColorBrush)Brush(SkinTheme.Current.Accent)).Color,
+                ((System.Windows.Media.SolidColorBrush)Brush(SkinTheme.Current.Secondary)).Color,
+                new Point(0, 0.5), new Point(1, 0.5));
+        fillGrad.Freeze();
+        PacingFill.Background = fillGrad;
+        MiniPacingFill.Background = fillGrad;
+
+        bool animate = IsVisible && !PlatformRuntime.SessionLocked && !preferences.ReduceMotion && SkinTheme.Current.Id != "eink" && SystemParameters.ClientAreaAnimation;
+        bool animateMain = animate && preferences.DisplayMode is "full" or "compact" && fillWidth > 4;
+        bool animateMini = animate && preferences.DisplayMode == "mini" && miniFillWidth > 4;
+        int gpuFps = PlatformRuntime.CurrentPower().OnBattery ? 30 : 60;
+        if (animateMain)
+        {
+            if (!pacingShimmerRunning || Math.Abs(fillWidth - lastPacingFillWidth) > 8)
+            {
+                pacingShimmerRunning = true;
+                lastPacingFillWidth = fillWidth;
+                PacingShimmer.Opacity = 0.95;
+                var sweep = new System.Windows.Media.Animation.DoubleAnimation(-72, Math.Max(72, fillWidth + 32), TimeSpan.FromMilliseconds(2200))
+                {
+                    RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever
+                };
+                System.Windows.Media.Animation.Timeline.SetDesiredFrameRate(sweep, gpuFps);
+                PacingShimmerTransform.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty, sweep);
+            }
+        }
+        else if (pacingShimmerRunning)
+        {
+            pacingShimmerRunning = false;
+            PacingShimmerTransform.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty, null);
+            PacingShimmer.Opacity = 0;
+        }
+
+        if (animateMini)
+        {
+            if (!miniPacingBreathing || Math.Abs(miniFillWidth - lastMiniFillWidth) > 8)
+            {
+                miniPacingBreathing = true;
+                lastMiniFillWidth = miniFillWidth;
+                var breath = new System.Windows.Media.Animation.DoubleAnimation(0.72, 1.0, TimeSpan.FromMilliseconds(2200))
+                {
+                    AutoReverse = true,
+                    RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever
+                };
+                System.Windows.Media.Animation.Timeline.SetDesiredFrameRate(breath, gpuFps);
+                MiniPacingFill.BeginAnimation(OpacityProperty, breath);
+
+                MiniPacingShimmer.Opacity = 0.95;
+                var miniSweep = new System.Windows.Media.Animation.DoubleAnimation(-44, Math.Max(44, miniFillWidth + 24), TimeSpan.FromMilliseconds(2200))
+                {
+                    RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever
+                };
+                System.Windows.Media.Animation.Timeline.SetDesiredFrameRate(miniSweep, gpuFps);
+                MiniPacingShimmerTransform.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty, miniSweep);
+            }
+        }
+        else if (miniPacingBreathing)
+        {
+            miniPacingBreathing = false;
+            MiniPacingFill.BeginAnimation(OpacityProperty, null);
+            MiniPacingFill.Opacity = 1;
+            MiniPacingShimmerTransform.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty, null);
+            MiniPacingShimmer.Opacity = 0;
+        }
 
         string paceTag = pacing.Status switch
         {

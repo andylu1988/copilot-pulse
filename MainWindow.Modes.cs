@@ -128,6 +128,8 @@ public partial class MainWindow
     private void RefreshDisplayEffects()
     {
         FullAmount.RefreshAppearance();MiniDisplay.RefreshAppearance();FullAtmosphere.RefreshAppearance();
+        RefreshPacingBar();
+        RefreshIslandGlowRing();
     }
     private void MiniMouseDown(object sender,MouseButtonEventArgs e)
     {

@@ -1,5 +1,12 @@
 # 变更记录 / Changelog
 
+## v1.20.4 · 2026-12-19
+
+升级 60 FPS GPU 流光动效（灵动岛 12 点顺时针光圈彗星流光 + 端点头灯、完整/迷你模式阈值进度条流光，并移除迷你模式矩阵雨重复绿条），重绘宝石色圆角 `ModelDonutChart` 模型分布环，新增灵动岛 2 槽位「窄版」预设、菜单一键「动态效果」开关、设置页「迷你与灵动岛」实时预览页，并移除 `GlassBackdrop` `LayoutUpdated` 风暴与冗余设置页重建，大幅提升切换流畅度。[发布说明](docs/RELEASE-v1.20.4.md)。
+
+Upgrades 60 FPS GPU shimmer animations (clockwise Dynamic Island halo comet + endpoint headlight, Full & Mini pacing bar shimmers, and removes the duplicate static Matrix line in Mini mode), redesigns `ModelDonutChart` with jewel-tone rounded-cap arcs and ambient bloom, adds 2-slot compact Island presets, 1-click Motion toggles in context menus, a live-preview `Mini & Island` Settings page, and UI-thread optimizations removing `GlassBackdrop` `LayoutUpdated` overhead. [Release notes](docs/RELEASE-v1.20.4.md).
+
+
 ## v1.20.3 · 2026-12-19
 
 新增灵动岛 12 点方向顺时针皮肤同色光圈、默认 `$1,000` 参考阈值进度（已设自定义阈值时严格优先）、主/迷你/灵动岛三形态独立窗口位置记忆（含多屏负坐标）、Win32 `HWND_TOPMOST` 置顶加固与置顶/未置顶明确图标、灵动岛抽屉「迷你模式」快捷切换，并重构设置页「预算与阈值 / 通知与提醒」（中英文同步）及修复 `GlassButtonStyle` 圆角重影与按钮间距问题。[发布说明](docs/RELEASE-v1.20.3.md)。

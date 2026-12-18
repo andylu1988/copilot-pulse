@@ -60,7 +60,7 @@ public partial class MainWindow : Window
         UiText.Apply(this);
         Loaded += LoadedAsync;
         Deactivated += (_, _) => { if (Topmost && !closing && preferences.DisplayMode is "island" or "mini") Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, new Action(ReinforceTopmost)); };
-        IsVisibleChanged += (_, _) => { if (IsVisible && !closing) UpdateTimestamp(); UpdateMainTimerInterval(); };
+        IsVisibleChanged += (_, _) => { if (IsVisible && !closing) UpdateTimestamp(); UpdateMainTimerInterval(); RefreshPacingBar(); RefreshIslandGlowRing(); };
         Closing += (_, _) =>
         {
             closing = true;
@@ -722,6 +722,15 @@ public partial class MainWindow : Window
         var display = Group("显示与模式", "Display & mode");
         display.Items.Add(BuildDisplayModeMenu());
         display.Items.Add(BuildSkinMenu());
+        var motion = ActionItem(display.Items, "动态效果（光圈 / 流光 / 背景）", "Motion effects (glow / shimmer / rain)", () =>
+        {
+            preferences.ReduceMotion = !preferences.ReduceMotion;
+            RefreshDisplayEffects();
+            RefreshPacingBar();
+            RefreshIslandGlowRing();
+            SavePreferences();
+        });
+        motion.IsCheckable = true; motion.IsChecked = !preferences.ReduceMotion;
         var privacy = ActionItem(display.Items, "隐藏金额", "Hide amounts", ToggleAmountPrivacy); privacy.IsCheckable = true; privacy.IsChecked = preferences.HideAmounts;
         string taskbarLabel = preferences.TaskbarProgressMode switch { "always" => UiText.T("始终显示", "Always"), "off" => UiText.T("关闭", "Off"), _ => UiText.T("仅主面板", "Main only") };
         var taskbar = new MenuItem { Header = $"{UiText.T("任务栏进度条", "Taskbar progress")}：{taskbarLabel}" };

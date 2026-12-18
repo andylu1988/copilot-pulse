@@ -64,7 +64,7 @@ internal sealed class ModelDonutChart : FrameworkElement
         double size = Math.Min(ActualWidth, ActualHeight);
         bool compact = size <= 115;
         double outer = size / 2.0 - (compact ? 4 : 8);
-        double inner = outer * (compact ? 0.58 : 0.56);
+        double inner = outer * (compact ? 0.66 : 0.65);
         int next = -1;
         if (dist >= inner && dist <= outer + 4)
         {
@@ -93,6 +93,13 @@ internal sealed class ModelDonutChart : FrameworkElement
         }
     }
 
+    private static Color AdjustLuminance(Color c, double delta, byte alpha) =>
+        Color.FromArgb(
+            alpha,
+            (byte)Math.Clamp(c.R + 255 * delta, 0, 255),
+            (byte)Math.Clamp(c.G + 255 * delta, 0, 255),
+            (byte)Math.Clamp(c.B + 255 * delta, 0, 255));
+
     protected override void OnRender(DrawingContext dc)
     {
         base.OnRender(dc);
@@ -101,37 +108,69 @@ internal sealed class ModelDonutChart : FrameworkElement
         bool compact = size <= 115;
         var center = new Point(ActualWidth / 2.0, ActualHeight / 2.0);
         double outerR = size / 2.0 - (compact ? 4 : 8);
-        double innerR = outerR * (compact ? 0.60 : 0.58);
+        double innerR = outerR * (compact ? 0.66 : 0.65);
         double ringMidR = (outerR + innerR) / 2.0;
         double thickness = outerR - innerR;
 
-        var trackPen = new Pen(SkinTheme.Resolve(SkinTheme.Current.Edge), thickness) { StartLineCap = PenLineCap.Flat, EndLineCap = PenLineCap.Flat };
+        var edgeColor = ((SolidColorBrush)SkinTheme.Resolve(SkinTheme.Current.Edge)).Color;
+        var trackPen = new Pen(new SolidColorBrush(Color.FromArgb(48, edgeColor.R, edgeColor.G, edgeColor.B)), thickness) { StartLineCap = PenLineCap.Flat, EndLineCap = PenLineCap.Flat };
         trackPen.Freeze();
         dc.DrawEllipse(null, trackPen, center, ringMidR, ringMidR);
 
+        // Inner watch-dial chamber
+        var chamberGrad = new RadialGradientBrush(Color.FromArgb(88, 4, 10, 14), Color.FromArgb(30, 16, 28, 34));
+        chamberGrad.Freeze();
+        var chamberPen = new Pen(new SolidColorBrush(Color.FromArgb(95, edgeColor.R, edgeColor.G, edgeColor.B)), 0.8);
+        chamberPen.Freeze();
+        dc.DrawEllipse(chamberGrad, chamberPen, center, Math.Max(4, innerR - 1.0), Math.Max(4, innerR - 1.0));
+
         if (slices.Count == 1)
         {
-            var brush = SkinTheme.Resolve(slices[0].Item.ColorHex);
-            var pen = new Pen(brush, hoveredIndex == 0 ? thickness + 3 : thickness);
+            var baseCol = ((SolidColorBrush)SkinTheme.Resolve(slices[0].Item.ColorHex)).Color;
+            var bloomPen = new Pen(new SolidColorBrush(Color.FromArgb(hoveredIndex == 0 ? (byte)68 : (byte)34, baseCol.R, baseCol.G, baseCol.B)), thickness + (hoveredIndex == 0 ? 8.0 : 5.0));
+            bloomPen.Freeze();
+            dc.DrawEllipse(null, bloomPen, center, ringMidR + (hoveredIndex == 0 ? 1.5 : 0), ringMidR + (hoveredIndex == 0 ? 1.5 : 0));
+
+            var grad = new LinearGradientBrush(AdjustLuminance(baseCol, 0.18, 255), AdjustLuminance(baseCol, -0.10, 255), new Point(0, 0), new Point(1, 1));
+            grad.Freeze();
+            var pen = new Pen(grad, hoveredIndex == 0 ? thickness + 3.5 : thickness);
             pen.Freeze();
             dc.DrawEllipse(null, pen, center, ringMidR, ringMidR);
         }
         else
         {
-            double gap = slices.Count > 1 ? 1.8 : 0;
             for (int i = 0; i < slices.Count; i++)
             {
                 var s = slices[i];
-                double sweep = Math.Max(0.8, s.SweepDeg - gap);
-                double start = s.StartDeg + gap / 2.0;
-                double r = hoveredIndex == i ? ringMidR + 1.5 : ringMidR;
-                double w = hoveredIndex == i ? thickness + 3.5 : thickness;
+                bool useRound = s.SweepDeg >= 10.0;
+                double capInsetDeg = useRound ? (thickness * 0.5 / Math.Max(8.0, ringMidR)) * (180.0 / Math.PI) : 0.0;
+                double gap = slices.Count > 1 ? (useRound ? 2.4 : 1.6) : 0.0;
+                double sweep = Math.Max(0.8, s.SweepDeg - gap - capInsetDeg * 2.0);
+                double start = s.StartDeg + gap / 2.0 + capInsetDeg;
+                bool isHovered = hoveredIndex == i;
+                byte alpha = hoveredIndex >= 0 && !isHovered ? (byte)85 : (byte)255;
+                double r = isHovered ? ringMidR + 1.8 : ringMidR;
+                double w = isHovered ? thickness + 3.2 : thickness;
+                var cap = useRound ? PenLineCap.Round : PenLineCap.Flat;
                 var geo = CreateArcGeometry(center, r, start, sweep);
-                var pen = new Pen(SkinTheme.Resolve(s.Item.ColorHex), w) { StartLineCap = PenLineCap.Flat, EndLineCap = PenLineCap.Flat };
+                var baseCol = ((SolidColorBrush)SkinTheme.Resolve(s.Item.ColorHex)).Color;
+
+                var bloomPen = new Pen(new SolidColorBrush(Color.FromArgb(isHovered ? (byte)68 : (byte)34, baseCol.R, baseCol.G, baseCol.B)), w + (isHovered ? 8.0 : 5.0)) { StartLineCap = cap, EndLineCap = cap };
+                bloomPen.Freeze();
+                dc.DrawGeometry(null, bloomPen, geo);
+
+                var grad = new LinearGradientBrush(AdjustLuminance(baseCol, 0.18, alpha), AdjustLuminance(baseCol, -0.10, alpha), new Point(0, 0), new Point(1, 1));
+                grad.Freeze();
+                var pen = new Pen(grad, w) { StartLineCap = cap, EndLineCap = cap };
                 pen.Freeze();
                 dc.DrawGeometry(null, pen, geo);
             }
         }
+
+        // Subtle outer glass specular rim
+        var rimPen = new Pen(new SolidColorBrush(Color.FromArgb(30, 255, 255, 255)), 0.8);
+        rimPen.Freeze();
+        dc.DrawEllipse(null, rimPen, center, outerR, outerR);
 
         string topText;
         string bottomText;
@@ -173,7 +212,8 @@ internal sealed class ModelDonutChart : FrameworkElement
             Trimming = TextTrimming.CharacterEllipsis,
             TextAlignment = TextAlignment.Center
         };
-        var subFmt = new FormattedText(bottomText, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, subTypeface, subFont, SkinTheme.Resolve(SkinTheme.Current.Muted), dpi)
+        var subBrush = SkinTheme.Resolve(hoveredIndex >= 0 ? SkinTheme.Current.Muted : SkinTheme.Current.Accent);
+        var subFmt = new FormattedText(bottomText, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, subTypeface, subFont, subBrush, dpi)
         {
             MaxTextWidth = innerR * 1.85,
             Trimming = TextTrimming.CharacterEllipsis,

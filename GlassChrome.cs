@@ -122,7 +122,7 @@ public sealed class GlassBackdrop : FrameworkElement
     private ImageBrush? lastBrush;
     private void DetachListeners()
     {
-        LayoutUpdated -= TrackPosition;
+        // LayoutUpdated hook removed: Loaded, SizeChanged, and SourceChanged already handle invalidation without per-frame TranslatePoint overhead.
         GlassChrome.SourceChanged -= SourceChanged;
         if (hostWindow != null) hostWindow.Closed -= HostWindowClosed;
         hostWindow = null;
@@ -140,7 +140,7 @@ public sealed class GlassBackdrop : FrameworkElement
         {
             hostWindow = Window.GetWindow(this);
             if (hostWindow != null) hostWindow.Closed += HostWindowClosed;
-            LayoutUpdated += TrackPosition;
+            // Static position relative to source is updated on Loaded/SizeChanged/SourceChanged.
             GlassChrome.SourceChanged += SourceChanged;
             InvalidateVisual();
         };

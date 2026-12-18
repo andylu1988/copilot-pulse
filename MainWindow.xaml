@@ -42,7 +42,18 @@
       <TextBlock x:Name="UsageProgress" FontSize="11" Foreground="{DynamicResource SkinAccent}" Margin="1,4,0,0" TextWrapping="Wrap" Visibility="Collapsed"/>
       <StackPanel x:Name="PacingBar" Visibility="Collapsed" Margin="1,6,0,2">
         <Grid x:Name="PacingTrack" Height="5" Background="#253349" ClipToBounds="True" SizeChanged="PacingTrackSizeChanged">
-          <Border x:Name="PacingFill" HorizontalAlignment="Left" Background="{DynamicResource SkinAccent}" CornerRadius="2"/>
+          <Border x:Name="PacingFill" HorizontalAlignment="Left" Background="{DynamicResource SkinAccent}" CornerRadius="2" ClipToBounds="True">
+            <Border x:Name="PacingShimmer" Width="72" HorizontalAlignment="Left" IsHitTestVisible="False" Opacity="0">
+              <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                  <GradientStop Color="#00FFFFFF" Offset="0"/>
+                  <GradientStop Color="#D8FFFFFF" Offset="0.5"/>
+                  <GradientStop Color="#00FFFFFF" Offset="1"/>
+                </LinearGradientBrush>
+              </Border.Background>
+              <Border.RenderTransform><TranslateTransform x:Name="PacingShimmerTransform"/></Border.RenderTransform>
+            </Border>
+          </Border>
           <Border x:Name="PacingTimeMarker" Width="2" HorizontalAlignment="Left" Background="#E8F1FF" Opacity="0.85"/>
         </Grid>
         <TextBlock x:Name="PacingLabel" FontSize="10" Foreground="{DynamicResource SkinMuted}" Margin="0,4,0,0" TextWrapping="Wrap"/>
@@ -99,12 +110,12 @@
   </Border>
   </Grid>
   </ScrollViewer>
-  <Grid x:Name="MiniHost" Margin="8" Height="114" Visibility="Collapsed" MouseLeftButtonDown="MiniMouseDown" MouseRightButtonUp="MiniContextMenu" MouseEnter="MiniEnter" MouseLeave="MiniLeave">
+  <Grid x:Name="MiniHost" Margin="8" Height="122" Visibility="Collapsed" MouseLeftButtonDown="MiniMouseDown" MouseRightButtonUp="MiniContextMenu" MouseEnter="MiniEnter" MouseLeave="MiniLeave">
     <local:MoneyReadout x:Name="MiniDisplay" Tile="True" Height="96" VerticalAlignment="Top"/>
-    <Border Background="{DynamicResource SkinPanel}" CornerRadius="3" Margin="8,0,8,0" VerticalAlignment="Bottom" MinHeight="18" IsHitTestVisible="False">
+    <Border Background="{DynamicResource SkinPanel}" CornerRadius="3" Margin="8,0,8,6" VerticalAlignment="Bottom" MinHeight="18" IsHitTestVisible="False">
       <TextBlock x:Name="MiniUsageProgress" FontSize="12" Foreground="{DynamicResource SkinText}" Margin="6,2" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
     </Border>
-    <Border x:Name="MiniTools" Background="{DynamicResource SkinPanel}" CornerRadius="5" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,9,23" Visibility="Collapsed" Opacity="0">
+    <Border x:Name="MiniTools" Background="{DynamicResource SkinPanel}" CornerRadius="5" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,9,28" Visibility="Collapsed" Opacity="0">
       <StackPanel Orientation="Horizontal">
         <Button Content="展开" FontSize="9" Padding="5,3" Click="ExpandMini" ToolTip="返回之前的显示模式"/>
         <Button Content="灵动岛" FontSize="9" Padding="5,3" Click="EnterIsland" ToolTip="切换至桌面灵动岛（顶边胶囊）"/>
@@ -113,6 +124,20 @@
         <Button Content="⋯" FontSize="11" Padding="5,1" Click="ShowSettings" ToolTip="设置 / 历史 / 刷新"/>
       </StackPanel>
     </Border>
+    <Grid x:Name="MiniPacingBar" Height="3" Margin="10,0,10,1" VerticalAlignment="Bottom" Background="#253349" ClipToBounds="True" IsHitTestVisible="False" Visibility="Collapsed" SizeChanged="PacingTrackSizeChanged">
+      <Border x:Name="MiniPacingFill" HorizontalAlignment="Left" CornerRadius="1.5" Background="{DynamicResource SkinAccent}" ClipToBounds="True">
+        <Border x:Name="MiniPacingShimmer" Width="44" HorizontalAlignment="Left" IsHitTestVisible="False" Opacity="0">
+          <Border.Background>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+              <GradientStop Color="#00FFFFFF" Offset="0"/>
+              <GradientStop Color="#DDFFFFFF" Offset="0.5"/>
+              <GradientStop Color="#00FFFFFF" Offset="1"/>
+            </LinearGradientBrush>
+          </Border.Background>
+          <Border.RenderTransform><TranslateTransform x:Name="MiniPacingShimmerTransform"/></Border.RenderTransform>
+        </Border>
+      </Border>
+    </Grid>
   </Grid>
   <Grid x:Name="IslandHost" Margin="6,4,6,8" Visibility="Collapsed" MouseEnter="IslandEnter" MouseLeave="IslandLeave" MouseRightButtonUp="IslandContextMenu">
     <Grid x:Name="IslandPillWrap" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,4,0,0">

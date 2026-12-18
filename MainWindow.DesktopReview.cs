@@ -480,6 +480,7 @@ public partial class MainWindow
                 await Task.Delay(120);
                 check(MiniUsageProgress.Text.Contains("Gemini"), "v1.18.0 mini top model renders (" + lang + ")");
                 Capture(Path.Combine(directory, $"v118-mini-top-model-{lang}.png"));
+                Capture(Path.Combine(directory, $"v1204-mini-pacing-{lang}.png"));
 
                 preferences.IslandGlowRing = true;
                 SetDisplayMode("island");
@@ -494,6 +495,7 @@ public partial class MainWindow
                 await Task.Delay(120);
                 Capture(Path.Combine(directory, $"v119-island-expanded-{lang}.png"));
                 Capture(Path.Combine(directory, $"v120-island-drawer-{lang}.png"));
+                Capture(Path.Combine(directory, $"v1204-island-drawer-{lang}.png"));
                 SetIslandDrawerOpen(false);
 
                 OpenInsights(5);
@@ -506,6 +508,9 @@ public partial class MainWindow
                 settingsWindow!.SelectPage("warnings");
                 await Task.Delay(180);
                 CaptureControl(settingsWindow!, Path.Combine(directory, $"v120-settings-budget-{lang}.png"));
+                settingsWindow.SelectPage("mini_island");
+                await Task.Delay(180);
+                CaptureControl(settingsWindow!, Path.Combine(directory, $"v1204-settings-mini-island-{lang}.png"));
                 settingsWindow?.Close();
 
                 SetDisplayMode("compact");
