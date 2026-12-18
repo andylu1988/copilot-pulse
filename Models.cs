@@ -44,8 +44,8 @@ public sealed class Preferences
     public bool ReduceMotion { get; set; }
     public double EffectIntensity { get; set; } = 1;
     public double EffectSpeed { get; set; } = 1;
-    public bool PhotoBackground { get; set; } = true;
-    public string? SkinId { get; set; }
+    public bool PhotoBackground { get; set; }
+    public string? SkinId { get; set; } = "matrix";
     public string CustomBackgroundPath { get; set; } = "";
     public double PhotoDim { get; set; } = 0.65;
     public double BayiFocusX { get; set; } = 0.755;
@@ -92,6 +92,8 @@ public sealed class Preferences
     public bool HideForFullscreen { get; set; }
     public bool CollapseZeroAccounts { get; set; } = true;
     public bool ShowModelSpend { get; set; } = true;
+    public bool ShowInTaskbarWithProgress { get; set; } = true;
+    public bool IslandAutoExpandOnHover { get; set; } = true;
     public bool SpikeAlertEnabled { get; set; }
     public int SpikeWindowMinutes { get; set; } = 15;
     public decimal SpikeAmount { get; set; } = 15m;

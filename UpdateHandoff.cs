@@ -146,22 +146,36 @@ internal static class UpdateHandoff
             throw new IOException("Extracted package version does not match the requested release.");
 
         string appDir = Path.GetDirectoryName(ticket.Application)!;
-        await Task.Run(() => CopyExtractedDirectory(sourceRoot, appDir));
-
-        if (!UpdatePolicy.InstalledVersionMatches(ticket.Application, expected))
-            throw new IOException("Installed version does not match the requested release.");
+        string backupDir = Path.Combine(Path.GetDirectoryName(ticketPath)!, "backup");
+        if (Directory.Exists(backupDir)) Directory.Delete(backupDir, true);
+        Directory.CreateDirectory(backupDir);
+        try
+        {
+            await Task.Run(() => CopyExtractedDirectoryWithBackup(sourceRoot, appDir, backupDir));
+            if (!UpdatePolicy.InstalledVersionMatches(ticket.Application, expected))
+                throw new IOException("Installed version does not match the requested release.");
+        }
+        catch
+        {
+            try { RestoreBackupDirectory(backupDir, appDir); } catch { }
+            throw;
+        }
         File.WriteAllText(ticketPath + ".installed-version", expected.ToString());
         File.WriteAllText(ticketPath + ".result", "zip-apply=0");
     }
 
-    private static void CopyExtractedDirectory(string source, string target)
+    private static void CopyExtractedDirectoryWithBackup(string source, string target, string backup)
     {
         Directory.CreateDirectory(target);
+        Directory.CreateDirectory(backup);
         foreach (string file in Directory.GetFiles(source))
         {
             string name = Path.GetFileName(file);
             if (UpdatePolicy.ShouldExcludeFromRuntimeCopy(name, false)) continue;
             string dest = Path.Combine(target, name);
+            string backupFile = Path.Combine(backup, name);
+            if (File.Exists(dest) && !File.Exists(backupFile))
+                File.Copy(dest, backupFile, overwrite: true);
             for (int attempt = 0; ; attempt++)
             {
                 try
@@ -179,8 +193,24 @@ internal static class UpdateHandoff
         {
             string name = Path.GetFileName(directory);
             if (UpdatePolicy.ShouldExcludeFromRuntimeCopy(name, true)) continue;
-            CopyExtractedDirectory(directory, Path.Combine(target, name));
+            CopyExtractedDirectoryWithBackup(directory, Path.Combine(target, name), Path.Combine(backup, name));
         }
+    }
+
+    private static void RestoreBackupDirectory(string backup, string target)
+    {
+        if (!Directory.Exists(backup)) return;
+        foreach (string file in Directory.GetFiles(backup))
+        {
+            string dest = Path.Combine(target, Path.GetFileName(file));
+            for (int attempt = 0; ; attempt++)
+            {
+                try { File.Copy(file, dest, overwrite: true); break; }
+                catch (Exception e) when ((e is IOException or UnauthorizedAccessException) && attempt < 3) { System.Threading.Thread.Sleep(100); }
+            }
+        }
+        foreach (string dir in Directory.GetDirectories(backup))
+            RestoreBackupDirectory(dir, Path.Combine(target, Path.GetFileName(dir)));
     }
 
     private static void Restart(string path, string[] arguments)

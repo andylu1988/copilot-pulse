@@ -1,5 +1,12 @@
 # 变更记录 / Changelog
 
+## v1.19.0 · 2026-12-18
+
+新增桌面灵动岛模式、Windows 任务栏预算进度条、本月 AI 战报 + 24 小时编程生物钟，重构防误触迷你菜单与精简三点菜单，默认皮肤切换为矩阵雨（Matrix），并集中修复唤醒误报、`.zip` 原子回滚、毛玻璃缓存、热力图阈值对齐、任务并发与渲染/CSV 性能问题。[完整介绍与截图](docs/RELEASE-v1.19.0.md)。
+
+Adds Desktop Dynamic Island mode, default-on Windows taskbar budget progress, Monthly AI Digest with 24h coding rhythm & PNG export, mistake-proof mini submenus, streamlined three-dot menu, Matrix as the default skin, and reliability/performance fixes (wake-resume false alert, atomic `.zip` rollback, frosted-glass invalidation, heatmap gap parity, task concurrency, brush caching, $O(n)$ CSV export, and `win-x86` CI). [Full release notes & screenshots](docs/RELEASE-v1.19.0.md).
+
+
 ## v1.18.1 · 2026-12-18
 
 新增双轨 `.zip` + `.exe` 发布与 `.zip` 优先在线自动更新：GitHub Release 同时发布 `CopilotPulse-{version}-{arch}.zip` 便携压缩包与 `.exe` 安装包；在线更新优先拉取 `.zip` 并通过 Zip-Slip 防护安全解压、校验版本与签名后覆盖程序目录（保留用户数据），找不到 `.zip` 时自动回退 `.exe`。[发布说明](docs/RELEASE-v1.18.1.md)。

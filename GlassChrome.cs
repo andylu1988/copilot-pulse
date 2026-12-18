@@ -120,27 +120,31 @@ public sealed class GlassBackdrop : FrameworkElement
     private BitmapSource? lastFrost;
     private Rect lastViewbox;
     private ImageBrush? lastBrush;
+    private void DetachListeners()
+    {
+        LayoutUpdated -= TrackPosition;
+        GlassChrome.SourceChanged -= SourceChanged;
+        if (hostWindow != null) hostWindow.Closed -= HostWindowClosed;
+        hostWindow = null;
+        lastPosition = null;
+        lastBackground = null;
+        lastShade = null;
+        lastFrost = null;
+        lastBrush = null;
+    }
+    private void HostWindowClosed(object? sender, EventArgs e) => DetachListeners();
     public GlassBackdrop()
     {
         IsHitTestVisible = false;
         Loaded += (_, _) =>
         {
             hostWindow = Window.GetWindow(this);
+            if (hostWindow != null) hostWindow.Closed += HostWindowClosed;
             LayoutUpdated += TrackPosition;
             GlassChrome.SourceChanged += SourceChanged;
             InvalidateVisual();
         };
-        Unloaded += (_, _) =>
-        {
-            LayoutUpdated -= TrackPosition;
-            GlassChrome.SourceChanged -= SourceChanged;
-            hostWindow = null;
-            lastPosition = null;
-            lastBackground = null;
-            lastShade = null;
-            lastFrost = null;
-            lastBrush = null;
-        };
+        Unloaded += (_, _) => DetachListeners();
         SizeChanged += (_, _) => InvalidateVisual();
     }
     private FrameworkElement? ResolveSource()
@@ -156,7 +160,7 @@ public sealed class GlassBackdrop : FrameworkElement
     {
         if (!IsVisible || ActualWidth <= 0 || ActualHeight <= 0) return;
         var source = ResolveSource();
-        if (hostWindow == null || !hostWindow.IsVisible || source == null || !source.IsVisible) return;
+        if (hostWindow == null || !hostWindow.IsVisible || hostWindow.WindowState == WindowState.Minimized || source == null || !source.IsVisible) return;
         var position = TranslatePoint(new Point(), source);
         var background = (source as System.Windows.Controls.Border)?.Background;
         var shade = ((source as System.Windows.Controls.Border)?.Child as System.Windows.Controls.Border)?.Background;

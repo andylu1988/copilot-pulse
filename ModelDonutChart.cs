@@ -165,13 +165,15 @@ internal sealed class ModelDonutChart : FrameworkElement
         var dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
         var typeface = new Typeface(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
         var subTypeface = new Typeface(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
-        var mainFmt = new FormattedText(topText, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, typeface, compact ? 11.5 : 15, SkinTheme.Resolve(SkinTheme.Current.Text), dpi)
+        double centerFont = size <= 90 ? 9.5 : compact ? 11.5 : 15;
+        double subFont = size <= 90 ? 7.5 : compact ? 8.5 : 10;
+        var mainFmt = new FormattedText(topText, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, typeface, centerFont, SkinTheme.Resolve(SkinTheme.Current.Text), dpi)
         {
-            MaxTextWidth = innerR * 1.82,
+            MaxTextWidth = innerR * 1.88,
             Trimming = TextTrimming.CharacterEllipsis,
             TextAlignment = TextAlignment.Center
         };
-        var subFmt = new FormattedText(bottomText, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, subTypeface, compact ? 8.5 : 10, SkinTheme.Resolve(SkinTheme.Current.Muted), dpi)
+        var subFmt = new FormattedText(bottomText, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, subTypeface, subFont, SkinTheme.Resolve(SkinTheme.Current.Muted), dpi)
         {
             MaxTextWidth = innerR * 1.85,
             Trimming = TextTrimming.CharacterEllipsis,

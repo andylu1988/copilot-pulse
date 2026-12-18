@@ -480,6 +480,32 @@ public partial class MainWindow
                 await Task.Delay(120);
                 check(MiniUsageProgress.Text.Contains("Gemini"), "v1.18.0 mini top model renders (" + lang + ")");
                 Capture(Path.Combine(directory, $"v118-mini-top-model-{lang}.png"));
+
+                SetDisplayMode("island");
+                UpdateLayout();
+                await Task.Delay(120);
+                Capture(Path.Combine(directory, $"v119-island-collapsed-{lang}.png"));
+
+                SetIslandDrawerOpen(true);
+                UpdateLayout();
+                await Task.Delay(120);
+                Capture(Path.Combine(directory, $"v119-island-expanded-{lang}.png"));
+                SetIslandDrawerOpen(false);
+
+                OpenInsights(5);
+                await Task.Delay(250);
+                CaptureControl(insightsWindow!, Path.Combine(directory, $"v119-ai-digest-{lang}.png"));
+                insightsWindow?.Close();
+
+                SetDisplayMode("compact");
+                UpdateLayout();
+                await Task.Delay(100);
+                var miniMenu = BuildMiniMetricMenu(true);
+                miniMenu.PlacementTarget = ContentStack;
+                miniMenu.IsOpen = true;
+                await Task.Delay(150);
+                CaptureControl(miniMenu, Path.Combine(directory, $"v119-mini-menu-{lang}.png"));
+                miniMenu.IsOpen = false;
             }
         }
         finally

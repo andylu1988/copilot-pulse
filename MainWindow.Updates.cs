@@ -168,7 +168,47 @@ public partial class MainWindow
         MiniUsageProgress.Visibility = string.IsNullOrEmpty(mini) ? Visibility.Collapsed : Visibility.Visible;
         MiniUsageProgress.ToolTip = text;
         RefreshPacingBar();
+        UpdateTaskbarProgress();
         RefreshNumericState();
+    }
+
+    private void UpdateTaskbarProgress()
+    {
+        if (!IsInitialized) return;
+        bool show = preferences.ShowInTaskbarWithProgress;
+        if (ShowInTaskbar != show) ShowInTaskbar = show;
+        if (!show || data?.Ok != true)
+        {
+            TaskbarProgress.ProgressState = System.Windows.Shell.TaskbarItemProgressState.None;
+            TaskbarProgress.ProgressValue = 0;
+            return;
+        }
+        var pacing = QuotaForecasting.Pacing(data, preferences, DateTimeOffset.UtcNow);
+        double ratio;
+        System.Windows.Shell.TaskbarItemProgressState state;
+        if (pacing != null)
+        {
+            ratio = (double)pacing.UsedRatio;
+            state = pacing.Status == "exceeded" ? System.Windows.Shell.TaskbarItemProgressState.Error
+                : pacing.Status == "ahead" || ratio >= 0.75 ? System.Windows.Shell.TaskbarItemProgressState.Paused
+                : System.Windows.Shell.TaskbarItemProgressState.Normal;
+        }
+        else
+        {
+            var maxPct = data.Accounts.Select(SettingsPolicy.QuotaPercent).Where(p => p.HasValue).Select(p => p!.Value).DefaultIfEmpty(0m).Max();
+            if (maxPct <= 0m)
+            {
+                TaskbarProgress.ProgressState = System.Windows.Shell.TaskbarItemProgressState.None;
+                TaskbarProgress.ProgressValue = 0;
+                return;
+            }
+            ratio = (double)(maxPct / 100m);
+            state = ratio >= 1.0 ? System.Windows.Shell.TaskbarItemProgressState.Error
+                : ratio >= 0.75 ? System.Windows.Shell.TaskbarItemProgressState.Paused
+                : System.Windows.Shell.TaskbarItemProgressState.Normal;
+        }
+        TaskbarProgress.ProgressState = state;
+        TaskbarProgress.ProgressValue = Math.Clamp(ratio, 0.0, 1.0);
     }
 
     private void PacingTrackSizeChanged(object sender, SizeChangedEventArgs e) => RefreshPacingBar();

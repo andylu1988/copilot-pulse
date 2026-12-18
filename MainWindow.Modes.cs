@@ -21,22 +21,26 @@ public partial class MainWindow
         }
         ApplyDisplayMode();
         RefreshNumericState();
+        UpdateTaskbarProgress();
     }
     private void ApplyDisplayMode()
     {
         string mode=DisplayModes.Normalize(preferences.DisplayMode,preferences.Compact);
         if(appliedMode==mode)return;
         appliedMode=mode;preferences.DisplayMode=mode;
-        if(mode!="mini")preferences.Compact=mode=="compact";
-        Width=mode=="mini"?244:408;
-        FullView.Visibility=mode=="mini"?Visibility.Collapsed:Visibility.Visible;
-        MiniHost.Visibility=mode=="mini"?Visibility.Visible:Visibility.Collapsed;
-        DetailsPanel.Visibility=mode=="compact"?Visibility.Collapsed:Visibility.Visible;
-        MiniTools.Visibility=Visibility.Collapsed;
+        if (mode is not ("mini" or "island")) preferences.Compact = mode == "compact";
+        Width = mode == "mini" ? 244 : mode == "island" ? 368 : 408;
+        FullView.Visibility = mode is "mini" or "island" ? Visibility.Collapsed : Visibility.Visible;
+        MiniHost.Visibility = mode == "mini" ? Visibility.Visible : Visibility.Collapsed;
+        IslandHost.Visibility = mode == "island" ? Visibility.Visible : Visibility.Collapsed;
+        IslandDrawer.Visibility = Visibility.Collapsed;
+        DetailsPanel.Visibility = mode == "compact" ? Visibility.Collapsed : Visibility.Visible;
+        MiniTools.Visibility = Visibility.Collapsed;
         RefreshOutlineGeometry();
         RefreshDisplayEffects();
         UpdateMainTimerInterval();
-        if(IsLoaded) Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle,new Action(KeepOnCurrentScreen));
+        if (mode == "island") { RefreshIslandView(); if (IsLoaded) Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle, new Action(PositionIslandAtTop)); }
+        else if (IsLoaded) Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle, new Action(KeepOnCurrentScreen));
     }
     private void KeepOnCurrentScreen()
     {
@@ -54,8 +58,8 @@ public partial class MainWindow
     {
         RevealTucked();
         string normalizedMode = DisplayModes.Normalize(mode,preferences.Compact);
-        if(normalizedMode=="mini" && preferences.DisplayMode!="mini")
-            preferences.MiniReturnMode=preferences.DisplayMode=="compact" ? "compact" : "full";
+        if (normalizedMode is "mini" or "island" && preferences.DisplayMode is not "mini" and not "island")
+            preferences.MiniReturnMode = preferences.DisplayMode == "compact" ? "compact" : "full";
         preferences.DisplayMode=normalizedMode;
         ApplyDisplayMode();SavePreferences();skinWindow?.RefreshSelection();
     }
@@ -69,7 +73,7 @@ public partial class MainWindow
     private MenuItem BuildDisplayModeMenu()
     {
         var menu=new MenuItem {Header=UiText.Translate("显示模式")};
-        foreach(string mode in new[]{"mini","compact","full"})
+        foreach(string mode in new[]{"island","mini","compact","full"})
         {
             var item=new MenuItem {Header=UiText.Translate(DisplayModes.Label(mode)),IsCheckable=true,IsChecked=preferences.DisplayMode==mode};
             item.Click+=(_,_)=>SetDisplayMode(mode);menu.Items.Add(item);
@@ -83,6 +87,7 @@ public partial class MainWindow
         FullAmount.Update(data?.Total,effective,data?.FetchedAt);
         MiniDisplay.Update(ShowMiniTaskDelta ? miniBaselineDelta : ShowMiniHistoryDelta ? miniTrendDelta : data?.Total,effective,data?.FetchedAt,ShowMiniTaskDelta,MiniMetricCaption);
         RefreshDesktopAppearance(effective);
+        RefreshIslandView();
     }
     private void RefreshDisplayEffects()
     {

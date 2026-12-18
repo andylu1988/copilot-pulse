@@ -21,7 +21,7 @@ public static class ActivitySummary
             {
                 var a = day[i - 1]; var b = day[i];
                 double seconds = (b.Time - a.Time).TotalSeconds;
-                if (a.Period != b.Period || seconds <= 0 || seconds > Math.Max(90, a.Cadence * 2.0)) continue;
+                if (a.Period != b.Period || seconds <= 0 || seconds > Math.Max(180, a.Cadence * 3.0 + 30)) continue;
                 var delta = HistoryMath.BaselineNetChange(new[] { a, b }, null);
                 if (!delta.HasValue || delta < 0) continue;
                 sum += delta.Value; coverage += seconds; pairs++;

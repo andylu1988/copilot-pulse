@@ -26,6 +26,7 @@ public partial class MainWindow
         if (SkinTheme.Current.Id == "matrix") DisplayArt.PrepareMatrix();
         ContentStack.Margin = SkinTheme.Current.Id == "matrix" ? new Thickness(28,22,28,22) : new Thickness(23,19,23,18);
         SkinTheme.ApplySurface(Surface, PhotoShade, false);
+        GlassChrome.Refresh(FullBackdrop);
         SurfaceShadow.CornerRadius = Surface.CornerRadius;
         FullBackdrop.CornerRadius = PhotoShade.CornerRadius;
         UpdateAtmosphereClip();

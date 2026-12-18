@@ -19,6 +19,8 @@ public partial class MainWindow
     private void RefreshOutlineGeometry()
     {
         bool mini = preferences.DisplayMode == "mini";
+        bool isIsland = preferences.DisplayMode == "island";
+        FreshnessFrame.Visibility = GrowthFrame.Visibility = isIsland ? Visibility.Collapsed : Visibility.Visible;
         FreshnessFrame.Margin = GrowthFrame.Margin = new Thickness(mini ? 9 : 10);
         FreshnessFrame.CornerRadius = GrowthFrame.CornerRadius = mini
             ? new CornerRadius(DisplayArt.Radius(SkinTheme.Current)) : Surface.CornerRadius;
@@ -34,7 +36,7 @@ public partial class MainWindow
             "syncing" => "#79B8F7", "paused" or "empty" => SkinTheme.Current.Faint,
             "login" or "runtime" or "network" or "layout" => "#F09380", _ => "#E1B663" };
         FreshnessFrame.BorderBrush = Brush(color);
-        FreshnessFrame.Opacity = preferences.FreshnessAppearance ? kind is "live" or "demo" ? .40 : .85 : 0;
+        FreshnessFrame.Opacity = preferences.DisplayMode == "island" ? 0 : preferences.FreshnessAppearance ? kind is "live" or "demo" ? .40 : .85 : 0;
         FreshnessFrame.BorderThickness = new Thickness(kind is "stale" or "network" or "layout" or "login" ? 2 : 1);
         StatusDot.Fill = Brush(color);
         string label = kind switch {

@@ -43,7 +43,7 @@ internal static class SkinTheme
         new("bayi", "巴依老爷", "你的图片背景", "#19283F", "#0D1728", "#172A42", "#152F37", "#465D79", "#CDDAEC", "#ADC0D9", "#83C6FF", "#70DDC5", "#2B4665", "#101E32", "#314762"),
         new("custom", "自定义图片", "选择本机图片", "#19283F", "#0D1728", "#172A42", "#152F37", "#465D79", "#CDDAEC", "#ADC0D9", "#83C6FF", "#70DDC5", "#2B4665", "#101E32", "#314762")
     };
-    internal static SkinPalette Current { get; private set; } = Catalog.First(s => s.Id == "midnight");
+    internal static SkinPalette Current { get; private set; } = Catalog.First(s => s.Id == "matrix");
     internal static Preferences Settings { get; private set; } = new();
     internal static string? ImageError { get; private set; }
     private static BitmapSource? custom;
@@ -61,11 +61,11 @@ internal static class SkinTheme
     internal static BitmapSource? CurrentImage => Current.Id == "bayi" ? Bayi.Value : Current.Id == "custom" ? custom : null;
     internal static bool HasImage => CurrentImage != null;
 
-    internal static SkinPalette Find(string? id) => Catalog.FirstOrDefault(s => s.Id == id) ?? Catalog.First(s => s.Id == "midnight");
+    internal static SkinPalette Find(string? id) => Catalog.FirstOrDefault(s => s.Id == id) ?? Catalog.First(s => s.Id == "matrix");
     internal static void Normalize(Preferences p)
     {
         SettingsPolicy.Normalize(p);
-        p.SkinId = string.IsNullOrEmpty(p.SkinId) ? p.PhotoBackground ? "bayi" : "midnight" : Find(p.SkinId).Id;
+        p.SkinId = string.IsNullOrEmpty(p.SkinId) ? "matrix" : Find(p.SkinId).Id;
         p.EffectIntensity = double.IsFinite(p.EffectIntensity) ? Math.Clamp(p.EffectIntensity, .35, 1.5) : 1;
         p.EffectSpeed = double.IsFinite(p.EffectSpeed) ? Math.Clamp(p.EffectSpeed, .5, 1.5) : 1;
         p.PhotoDim = double.IsFinite(p.PhotoDim) ? Math.Clamp(p.PhotoDim, 0.45, 0.85) : 0.65;
@@ -149,11 +149,16 @@ internal static class SkinTheme
         return result;
     }
 
+    private static readonly Dictionary<string, Brush> gradientBackdropCache = new();
     internal static Brush Preview(SkinPalette skin)
     {
         if (skin.Id == "bayi") return new ImageBrush(Bayi.Value) { Stretch = Stretch.UniformToFill, AlignmentX = AlignmentX.Right };
         if (skin.Id == "custom" && custom != null && customPath == Settings.CustomBackgroundPath) return new ImageBrush(custom) { Stretch = Stretch.UniformToFill };
-        return new LinearGradientBrush((Color)ColorConverter.ConvertFromString(skin.Top), (Color)ColorConverter.ConvertFromString(skin.Bottom), 65);
+        if (gradientBackdropCache.TryGetValue(skin.Id, out var cached)) return cached;
+        var brush = new LinearGradientBrush((Color)ColorConverter.ConvertFromString(skin.Top), (Color)ColorConverter.ConvertFromString(skin.Bottom), 65);
+        brush.Freeze();
+        gradientBackdropCache[skin.Id] = brush;
+        return brush;
     }
 
     internal static (Brush Background, Brush Shade) Backdrop(SkinPalette p, double width, double height, bool wide)

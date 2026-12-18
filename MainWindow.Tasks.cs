@@ -182,17 +182,21 @@ public partial class MainWindow
         if (AmountDetailsHidden()) return;
         if (measurementTasks == null) { MessageBox.Show(this, taskStorageError, "Copilot Pulse"); return; }
         if (tasksWindow != null) { tasksWindow.Show(); tasksWindow.Activate(); return; }
-        Task<(IReadOnlyList<HistoryFrame>, IReadOnlyList<SamplingEvent>)> LoadScoped() => Task.Run<(IReadOnlyList<HistoryFrame>, IReadOnlyList<SamplingEvent>)>(() =>
+        Task<(IReadOnlyList<HistoryFrame>, IReadOnlyList<SamplingEvent>)> LoadScoped()
         {
-            if (demoHistory != null)
-                return (demoHistory, samplingLog?.ReadAll() ?? Array.Empty<SamplingEvent>());
-            if (measurementTasks.Tasks.Count == 0)
-                return (Array.Empty<HistoryFrame>(), Array.Empty<SamplingEvent>());
-            DateTimeOffset minStart = measurementTasks.Tasks.Min(t => t.StartUtc);
-            DateTimeOffset maxEnd = measurementTasks.Tasks.Max(t => t.EndUtc ?? DateTimeOffset.UtcNow);
-            return (history?.ReadRange(minStart, maxEnd) ?? Array.Empty<HistoryFrame>(),
-                    samplingLog?.ReadRange(minStart, maxEnd) ?? Array.Empty<SamplingEvent>());
-        });
+            var snapshot = measurementTasks.Tasks.Select(t => (t.StartUtc, t.EndUtc)).ToArray();
+            return Task.Run<(IReadOnlyList<HistoryFrame>, IReadOnlyList<SamplingEvent>)>(() =>
+            {
+                if (demoHistory != null)
+                    return (demoHistory, samplingLog?.ReadAll() ?? Array.Empty<SamplingEvent>());
+                if (snapshot.Length == 0)
+                    return (Array.Empty<HistoryFrame>(), Array.Empty<SamplingEvent>());
+                DateTimeOffset minStart = snapshot.Min(t => t.StartUtc);
+                DateTimeOffset maxEnd = snapshot.Max(t => t.EndUtc ?? DateTimeOffset.UtcNow);
+                return (history?.ReadRange(minStart, maxEnd) ?? Array.Empty<HistoryFrame>(),
+                        samplingLog?.ReadRange(minStart, maxEnd) ?? Array.Empty<SamplingEvent>());
+            });
+        }
         Task<(IReadOnlyList<HistoryFrame>, IReadOnlyList<SamplingEvent>)> LoadAll() => Task.Run<(IReadOnlyList<HistoryFrame>, IReadOnlyList<SamplingEvent>)>(() =>
             (demoHistory ?? history?.ReadAll() ?? Array.Empty<HistoryFrame>(),
              samplingLog?.ReadAll() ?? Array.Empty<SamplingEvent>()));

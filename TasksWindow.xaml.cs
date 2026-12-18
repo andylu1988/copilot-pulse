@@ -24,7 +24,7 @@ public partial class TasksWindow : Window
     private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(10) };
     private IReadOnlyList<HistoryFrame> frames = Array.Empty<HistoryFrame>();
     private IReadOnlyList<SamplingEvent> events = Array.Empty<SamplingEvent>();
-    private bool loading, closed;
+    private bool loading, closed, reloadPending;
     private string? editingTaskId;
     private Button? repeatButton, templateButton;
     private MeasurementTask? Selected => tasks.Tasks.FirstOrDefault(t => t.Id == (TaskList.SelectedItem as TaskRow)?.Id);
@@ -73,12 +73,15 @@ public partial class TasksWindow : Window
     }
     internal async Task ReloadAsync()
     {
-        if (loading) { while (loading && !closed) await Task.Delay(10); return; }
         if (closed) return;
+        if (loading) { reloadPending = true; while (loading && !closed) await Task.Delay(10); return; }
         loading = true;
         try
         {
-            var loaded = await load(); if (closed) return;
+            do
+            {
+                reloadPending = false;
+                var loaded = await load(); if (closed) return;
             frames = loaded.Frames; events = loaded.Events;
             string? id = (TaskList.SelectedItem as TaskRow)?.Id;
             var now = DateTimeOffset.UtcNow;
@@ -106,6 +109,7 @@ public partial class TasksWindow : Window
             NewButton.IsEnabled = !tasks.Tasks.Any(t => t.EndUtc == null);
             var h = health(); HealthLabel.Text = h.Label; HealthHint.Text = h.Hint;
             ShowSelected();
+            } while (reloadPending && !closed);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Result.Text = UiText.T("读取失败，原始记录已保留。请检查磁盘或权限。", "Could not read data. Original records retained; check disk and permissions."); }
         finally { loading = false; }

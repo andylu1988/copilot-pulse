@@ -65,6 +65,7 @@ public partial class App : Application
             if (Options.ApplyUpdateRequested)
             {
                 ShutdownMode = ShutdownMode.OnExplicitShutdown;
+                UiText.Language = Store.Read<Preferences>("preferences.json")?.Language == "en" ? "en" : "zh-CN";
                 int result = !string.IsNullOrEmpty(Options.ApplyUpdateTicketPath)
                     ? await UpdateHandoff.ApplyAsync(Options.ApplyUpdateTicketPath)
                     : 1;

@@ -1,4 +1,7 @@
 <Window x:Class="CopilotPulse.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:CopilotPulse" Title="Copilot Pulse" Foreground="{DynamicResource SkinText}" Width="408" SizeToContent="Height" WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True" Background="Transparent" FontFamily="{DynamicResource SkinFont}" UseLayoutRounding="True" ShowInTaskbar="False">
+  <Window.TaskbarItemInfo>
+    <TaskbarItemInfo x:Name="TaskbarProgress" ProgressState="None"/>
+  </Window.TaskbarItemInfo>
   <Grid x:Name="DesktopRoot">
   <ScrollViewer x:Name="FullView" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
   <Grid>
@@ -107,6 +110,21 @@
         <Button Content="换肤" FontSize="9" Padding="5,3" Click="OpenSkins" ToolTip="选择皮肤"/>
         <Button Content="⋯" FontSize="11" Padding="5,1" Click="ShowSettings" ToolTip="设置 / 历史 / 刷新"/>
       </StackPanel>
+    </Border>
+  </Grid>
+  <Grid x:Name="IslandHost" Margin="6,4,6,8" Visibility="Collapsed" MouseEnter="IslandEnter" MouseLeave="IslandLeave" MouseRightButtonUp="IslandContextMenu">
+    <Border x:Name="IslandPill" HorizontalAlignment="Center" VerticalAlignment="Top" Height="32" CornerRadius="16" Background="{DynamicResource SkinChart}" BorderBrush="{DynamicResource SkinEdge}" BorderThickness="1" Padding="14,0" Cursor="Hand" MouseLeftButtonDown="IslandMouseDown">
+      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+        <Ellipse x:Name="IslandDot" Width="6" Height="6" Fill="#66D9B8" Margin="0,0,8,0"/>
+        <TextBlock x:Name="IslandAmount" Text="$0.00" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource SkinText}" VerticalAlignment="Center"/>
+        <TextBlock x:Name="IslandModelSep" Text=" · " FontSize="11" Foreground="{DynamicResource SkinFaint}" VerticalAlignment="Center" Visibility="Collapsed"/>
+        <TextBlock x:Name="IslandModel" FontSize="10.5" Foreground="{DynamicResource SkinMuted}" VerticalAlignment="Center" Visibility="Collapsed"/>
+        <TextBlock x:Name="IslandRateSep" Text=" · " FontSize="11" Foreground="{DynamicResource SkinFaint}" VerticalAlignment="Center" Visibility="Collapsed"/>
+        <TextBlock x:Name="IslandRate" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource SkinAccent}" VerticalAlignment="Center" Visibility="Collapsed"/>
+      </StackPanel>
+    </Border>
+    <Border x:Name="IslandDrawer" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,38,0,0" Width="348" CornerRadius="16" Background="{DynamicResource SkinChart}" BorderBrush="{DynamicResource SkinEdge}" BorderThickness="1" Padding="14,12" Visibility="Collapsed">
+      <StackPanel x:Name="IslandDrawerBody"/>
     </Border>
   </Grid>
   <Border x:Name="FreshnessFrame" Margin="10" CornerRadius="24" BorderThickness="1" IsHitTestVisible="False"/>

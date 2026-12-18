@@ -2,13 +2,31 @@
 
 **把 Copilot 用量放在桌面上，让每一次增长都看得见。 / Copilot usage at a glance on your desktop.**
 
-Windows 桌面小组件，读取 Microsoft 内部 Copilot Consumption 页面，显示 Overall 月度累计、模型分类 Cost 构成（矢量环形图）、历史趋势、预算节奏、任务计量观测增量与短时突增预警。支持完整 / 紧凑 / 迷你模式、Proxima 账户、22 套皮肤、中英文界面、Webhook / 状态摘要导出与本机持久化记录。
+Windows 桌面小组件，读取 Microsoft 内部 Copilot Consumption 页面，显示 Overall 月度累计、模型分类 Cost 构成（矢量环形图）、24 小时编程生物钟 AI 战报、历史趋势、预算节奏、任务计量观测增量与短时突增预警。支持完整 / 紧凑 / 迷你 / 灵动岛四种形态、任务栏进度条、22 套皮肤（默认矩阵雨）、中英文界面、Webhook / 状态摘要导出与本机持久化记录。
 
-**当前正式版：v1.18.1 · 2026-12-18 · Windows x64 / x86 / ARM64（提供 `.zip` 便携包与 `.exe` 安装包）**
+**当前正式版：v1.19.0 · 2026-12-18 · Windows x64 / x86 / ARM64（提供 `.zip` 便携包与 `.exe` 安装包）**
 
-[正式版下载](https://github.com/andylu1988/copilot-pulse/releases/latest) · [v1.18.1 发布说明](docs/RELEASE-v1.18.1.md) · [v1.18.0 完整特性](docs/RELEASE-v1.18.0.md) · [1.12.0 之后全部更新](docs/UPDATES-SINCE-v1.12.0.md) · [中文指南](docs/USER-GUIDE.zh-CN.md) · [English guide](docs/USER-GUIDE.en.md) · [English](#v1180-highlights-redesigned-source-model-spend-donut--proxima-support)
+[正式版下载](https://github.com/andylu1988/copilot-pulse/releases/latest) · [v1.19.0 发布说明](docs/RELEASE-v1.19.0.md) · [v1.18.0 模型环图](docs/RELEASE-v1.18.0.md) · [1.12.0 之后全部更新](docs/UPDATES-SINCE-v1.12.0.md) · [中文指南](docs/USER-GUIDE.zh-CN.md) · [English guide](docs/USER-GUIDE.en.md) · [English](#v1190-highlights-dynamic-island-taskbar-progress--monthly-ai-digest)
 
 > 下方截图均由当前版本实际 WPF 控件结合 Matrix 皮肤与隔离虚构数据渲染。静态截图是动画的一帧；正式菜单没有只读演示入口。 / Screenshots use the actual WPF app, Matrix skin and isolated fictional data.
+
+---
+
+## v1.19.0 新特性：桌面灵动岛、任务栏进度条、AI 战报与默认矩阵雨皮肤
+
+**v1.19.0 已发布。** 新增顶边胶囊 **灵动岛** 模式、默认开启的 **Windows 任务栏预算进度条**、**本月 AI 战报 + 24 小时编程生物钟**、防误触迷你菜单与默认 **Matrix 矩阵雨** 皮肤，并完成全量稳定性与性能优化。详见 [v1.19.0 完整发布说明](docs/RELEASE-v1.19.0.md)。
+
+- **桌面灵动岛模式**：贴合屏幕顶部的 `32px` 超薄胶囊，实时显示本月累计、主力模型与速率；悬停自动展开 `86×86` 模型环形图与快捷操作按钮。
+- **本月 AI 战报 & 24 小时编程生物钟**：自动汇总本月消费、峰值时段、极客作息称号（如「深夜极客」）与拿铁换算，支持一键复制战报图片与导出高清 PNG。
+- **任务栏预算进度条与菜单优化**：默认开启任务栏绿/黄/红预算进度条；`迷你 ▾` 拆分为防误触「主数字 / 副指标」二级菜单并内置灵动岛入口；新安装默认启用 `Matrix` 皮肤。
+
+![灵动岛收起胶囊](docs/screenshots/v1.19.0/v119-island-collapsed-zh-CN.png)
+
+![灵动岛悬停展开模型抽屉](docs/screenshots/v1.19.0/v119-island-expanded-zh-CN.png)
+
+![本月 AI 战报与 24 小时编程生物钟](docs/screenshots/v1.19.0/v119-ai-digest-zh-CN.png)
+
+![防误触迷你下拉菜单](docs/screenshots/v1.19.0/v119-mini-menu-zh-CN.png)
 
 ---
 
@@ -133,7 +151,7 @@ Windows 桌面小组件，读取 Microsoft 内部 Copilot Consumption 页面，�
 
 ## 安装、登录与数据 / Installation, sign-in and data
 
-1. 当前正式版为 [v1.18.1](https://github.com/andylu1988/copilot-pulse/releases/tag/v1.18.1)，支持 Windows 10 1809+ / Windows 11（提供 `x64`、`x86` 与原生 `ARM64` 便携 `.zip` 包及 `.exe` 安装包；如浏览器拦截 `.exe` 下载，推荐直接下载 `.zip` 解压运行），需 WebView2。
+1. 当前正式版为 [v1.19.0](https://github.com/andylu1988/copilot-pulse/releases/tag/v1.19.0)，支持 Windows 10 1809+ / Windows 11（提供 `x64`、`x86` 与原生 `ARM64` 便携 `.zip` 包及 `.exe` 安装包；如浏览器拦截 `.exe` 下载，推荐直接下载 `.zip` 解压运行），需 WebView2。
 2. 启动后点击 **连接 Microsoft 账户**，使用自己的、有源站权限的公司账户完成官方登录，等待首个成功同步。
 3. WebView2 尝试 Windows 公司账户 SSO，不保证复用浏览器会话或 PRT。安装包不含作者账号、会话或密钥。
 4. 正式版支持每小时检查、按系统架构（`x64` / `ARM64`）匹配下载、SHA-256 校验、48 小时提醒期及静默安装重启客户端；Windows 无需重启（Windows on ARM 上的旧版 x64 仿真安装会自动升级切换至原生 ARM64 版）。
@@ -146,9 +164,23 @@ Windows 桌面小组件，读取 Microsoft 内部 Copilot Consumption 页面，�
 
 这是个人开发的非官方辅助工具，金额为源页面 INTERNAL USD，请以源站为准。本地文件未额外加密；匿名任务导出仍含时间、金额和任务 ID，分享前应检查。诊断报告、状态摘要及 Webhook 负载均排除账户、登录名、凭据、Cookie 和网页正文。
 
-Install the stable `x64`, `x86`, or native `ARM64` release ([v1.18.1](https://github.com/andylu1988/copilot-pulse/releases/tag/v1.18.1) — portable `.zip` recommended if browsers block `.exe` downloads, or `.exe` installer), connect your own authorized corporate account, and wait for synchronization. WebView2 attempts Windows-account SSO; browser-session/PRT reuse is not guaranteed. No author credentials are included. Stable clients support hourly architecture-aware update checks (`x64` / `x86` / `arm64`, migrating emulated ARM64 installs to native `arm64`), preferring `.zip` packages with SHA-256 checksum verification and safe in-place replacement (with `.exe` fallback); unopened notices trigger unattended installation after 48 hours. Local unencrypted history, task, sampling, preference, and optional `status-summary.json` files survive upgrades and uninstalls; missing gaps cannot be backfilled. This is an unofficial observation tool; source readings remain authoritative.
+Install the stable `x64`, `x86`, or native `ARM64` release ([v1.19.0](https://github.com/andylu1988/copilot-pulse/releases/tag/v1.19.0) — portable `.zip` recommended if browsers block `.exe` downloads, or `.exe` installer), connect your own authorized corporate account, and wait for synchronization. WebView2 attempts Windows-account SSO; browser-session/PRT reuse is not guaranteed. No author credentials are included. Stable clients support hourly architecture-aware update checks (`x64` / `x86` / `arm64`, migrating emulated ARM64 installs to native `arm64`), preferring `.zip` packages with SHA-256 checksum verification and safe in-place rollback (with `.exe` fallback); unopened notices trigger unattended installation after 48 hours. Local unencrypted history, task, sampling, preference, and optional `status-summary.json` files survive upgrades and uninstalls; missing gaps cannot be backfilled. This is an unofficial observation tool; source readings remain authoritative.
 
 ---
+
+## v1.19.0 highlights: Dynamic Island, taskbar progress & Monthly AI Digest
+
+**v1.19.0 is available.** Introduces the top-edge **Dynamic Island** mode, default-on **Windows taskbar budget progress**, **Monthly AI Digest + 24h Coding Rhythm**, mistake-proof mini submenus, **Matrix** as the default skin, and reliability/performance fixes ([full v1.19.0 release notes](docs/RELEASE-v1.19.0.md)).
+
+- **Desktop Dynamic Island**: Top-edge `32px` pill showing live status, MTD total, top model share, and burn rate/today delta; hovers into an `86×86` model donut drawer with quick actions.
+- **Monthly AI Digest & 24h Coding Rhythm**: New **AI Digest** tab in Insights with KPI tiles, 24-hour local spend histogram, chronotype badge, coffee equivalent, clipboard copy, and PNG export.
+- **Default Taskbar Progress & UX Polish**: Green/yellow/red Windows taskbar progress enabled by default; mistake-proof `Primary` / `Secondary` mini submenus with Dynamic Island shortcut; streamlined three-dot menu; `Matrix` default skin.
+
+![Dynamic Island expanded (EN)](docs/screenshots/v1.19.0/v119-island-expanded-en.png)
+
+![Monthly AI Digest (EN)](docs/screenshots/v1.19.0/v119-ai-digest-en.png)
+
+![Mistake-proof mini dropdown (EN)](docs/screenshots/v1.19.0/v119-mini-menu-en.png)
 
 ## v1.18.0 highlights: redesigned source, model spend donut & Proxima support
 
@@ -190,5 +222,5 @@ Install the stable `x64`, `x86`, or native `ARM64` release ([v1.18.1](https://gi
 ## Build & Verify
 
 - **Node parser tests**: `node --test tests/parser.test.cjs` (**22/22**)
-- **xUnit unit tests**: `dotnet test tests/CopilotPulse.Tests/CopilotPulse.Tests.csproj -c Release` (**45/45**)
+- **xUnit unit tests**: `dotnet test tests/CopilotPulse.Tests/CopilotPulse.Tests.csproj -c Release` (**48/48**)
 - **Windows publish**: `dotnet publish CopilotPulse.csproj -c Release -r win-x64 --self-contained true` (or `-r win-x86`, `-r win-arm64`), or run `powershell -ExecutionPolicy Bypass -File .\scripts\Verify-Local.ps1` on Windows to verify tests, multi-arch builds, GUI captures, Review Harnesses, WebView2 SSO, and Inno Setup packaging. Do not distribute local profiles, account sessions, personal history, or credentials.

@@ -88,6 +88,7 @@ public sealed class HistoryChart : FrameworkElement
         rangeStart = from;
         rangeEnd = until;
         hovered = pinned = -1;
+        ToolTip = null;
         if (zoomStart.HasValue && points.Count > 1) ZoomTo(zoomStart.Value, zoomEnd!.Value);
         InvalidateVisual();
     }
@@ -101,7 +102,8 @@ public sealed class HistoryChart : FrameworkElement
         double span = last - first, requested = Math.Clamp(end - start, Math.Min(1000, span), span);
         if (requested >= span * .999) { ResetZoom(); return; }
         zoomStart = Math.Clamp(start, first, last - requested); zoomEnd = zoomStart + requested;
-        hovered = pinned = -1; InvalidateVisual();
+        hovered = pinned = -1;
+        ToolTip = null; InvalidateVisual();
     }
     private int Nearest(double x)
     {
@@ -149,7 +151,7 @@ public sealed class HistoryChart : FrameworkElement
         maxTime = zoomEnd ?? (rangeEnd ?? points[^1].Time).ToUnixTimeMilliseconds();
         if (maxTime <= minTime)
         {
-            if (rangeStart.HasValue) maxTime = minTime + 1;
+            if (rangeStart.HasValue) maxTime = minTime + 60_000;
             else { minTime -= 30000; maxTime += 30000; }
         }
         if (!Mini)

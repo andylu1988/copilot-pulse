@@ -36,11 +36,14 @@ internal sealed partial class UpdateWindow : Window
         _ = new UtilitySkin(this, root);
 
         Closing += (_, e) => { if (viewModel.IsApplying) e.Cancel = true; };
-        Closed += (_, _) => cancel.Cancel();
+        Closed += (_, _) => { cancel.Cancel(); cancel.Dispose(); };
     }
 
     private void OnInstallClick(object sender, RoutedEventArgs e) => PendingUpdate = viewModel.UpdateAsync(cancel.Token);
     private void OnCheckClick(object sender, RoutedEventArgs e) => _ = viewModel.CheckAsync(cancel.Token);
-    private void OnBrowserClick(object sender, RoutedEventArgs e) =>
-        Process.Start(new ProcessStartInfo(viewModel.ReleasePageUrl) { UseShellExecute = true });
+    private void OnBrowserClick(object sender, RoutedEventArgs e)
+    {
+        try { Process.Start(new ProcessStartInfo(viewModel.ReleasePageUrl) { UseShellExecute = true }); }
+        catch (System.Exception) { }
+    }
 }

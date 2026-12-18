@@ -1,0 +1,73 @@
+using System;
+using System.Collections.Generic;
+using Xunit;
+
+namespace CopilotPulse.Tests;
+
+public sealed class AiDigestTests
+{
+    private static HistoryFrame Frame(DateTimeOffset time, decimal total) => HistoryFrame.From(new Consumption
+    {
+        Ok = true,
+        FetchedAt = time,
+        Total = total,
+        Accounts = new() { new Account { Name = "Enterprise", Login = "user", Cost = total } }
+    }, 60);
+
+    [Fact]
+    public void Build_ComputesHourlyRhythmPeakDayChronotypeAndCoffeeCups()
+    {
+        var zone = TimeZoneInfo.Utc;
+        var baseTime = new DateTimeOffset(2026, 12, 10, 2, 0, 0, TimeSpan.Zero);
+        var frames = new List<HistoryFrame>
+        {
+            Frame(baseTime, 10m),
+            Frame(baseTime.AddMinutes(1), 35m), // +$25 at 02:01 UTC -> Night owl coder
+            Frame(baseTime.AddHours(12), 35m),
+            Frame(baseTime.AddHours(12).AddMinutes(1), 45m) // +$10 at 14:01 UTC
+        };
+        var current = new Consumption
+        {
+            Ok = true,
+            FetchedAt = baseTime.AddHours(12).AddMinutes(1),
+            Total = 50m,
+            Accounts = new() { new Account { Name = "Enterprise", Login = "user", Cost = 50m } },
+            Models = new() { new ModelSpend { Name = "Gemini", Cost = 40m } }
+        };
+        var tasks = new List<MeasurementTask>
+        {
+            new() { Id = "t1", Name = "Fix bug", StartUtc = baseTime, EndUtc = baseTime.AddMinutes(1), Cadence = 60 }
+        };
+
+        var digest = AiDigestService.Build("2026-12", frames, current, tasks, zone);
+        Assert.Equal(50m, digest.TotalSpend);
+        Assert.Equal(1, digest.ActiveDays);
+        Assert.Equal(2, digest.PeakHour);
+        Assert.Equal("深夜极客", digest.ChronotypeZh);
+        Assert.Equal(1, digest.CompletedTasks);
+        Assert.Equal("Fix bug", digest.TopTaskName);
+        Assert.Equal(10.0, digest.CoffeeCups);
+        Assert.Equal("Gemini", digest.ModelSummary?.TopModel?.Name);
+    }
+
+    [Fact]
+    public void DisplayModes_SupportsIslandAndSpikeOncePerBucket()
+    {
+        Assert.Equal("island", DisplayModes.Normalize("island", false));
+        Assert.Equal("灵动岛", DisplayModes.Label("island"));
+
+        var now = new DateTimeOffset(2026, 12, 18, 10, 0, 0, TimeSpan.Zero);
+        var prefs = new Preferences { SpikeAlertEnabled = true, SpikeWindowMinutes = 15, SpikeAmount = 10m, ReminderRepeatMinutes = 0 };
+        var state = new ReminderState();
+        var warnings = new UsageWarnings();
+        var data = new Consumption { Ok = true, Total = 50m, FetchedAt = now, Accounts = new() { new Account { Name = "a", Login = "u", Cost = 50m } } };
+
+        var first = ReminderCoordinator.Evaluate(new ReminderEvaluationInput(data, "", now, now, false, TimeZoneInfo.Utc, 15m), state, prefs, warnings);
+        Assert.Single(first.Notifications);
+
+        var later = now.AddMinutes(20);
+        var data2 = new Consumption { Ok = true, Total = 65m, FetchedAt = later, Accounts = new() { new Account { Name = "a", Login = "u", Cost = 65m } } };
+        var second = ReminderCoordinator.Evaluate(new ReminderEvaluationInput(data2, "", later, now, false, TimeZoneInfo.Utc, 15m), state, prefs, warnings);
+        Assert.Single(second.Notifications);
+    }
+}

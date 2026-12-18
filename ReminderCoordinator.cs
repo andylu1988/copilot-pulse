@@ -56,6 +56,8 @@ public static class ReminderCoordinator
         if (fresh && preferences.SpikeAlertEnabled && input.SpikeDelta is decimal spikeDelta && spikeDelta >= preferences.SpikeAmount)
         {
             string spikeKey = $"spike:{month}:{preferences.SpikeWindowMinutes}:{preferences.SpikeAmount.ToString(CultureInfo.InvariantCulture)}";
+            if (preferences.ReminderRepeatMinutes == 0)
+                spikeKey += ":" + (now.ToUnixTimeSeconds() / Math.Max(60, preferences.SpikeWindowMinutes * 60));
             string spikeBody = preferences.HideAmounts
                 ? UiText.T($"最近 {preferences.SpikeWindowMinutes} 分钟用量增量已达到设定突增阈值。", $"Usage increase over the last {preferences.SpikeWindowMinutes} minutes reached your spike threshold.")
                 : UiText.T($"最近 {preferences.SpikeWindowMinutes} 分钟新增 +${spikeDelta:0.00}，已达到突增阈值 ${preferences.SpikeAmount:0.##}。", $"Usage increased +${spikeDelta:0.00} in the last {preferences.SpikeWindowMinutes} minutes (threshold ${preferences.SpikeAmount:0.##}).");

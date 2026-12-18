@@ -25,7 +25,7 @@ public partial class MainWindow
     [DllImport("user32.dll", EntryPoint = "GetWindowLongW")] private static extern int ReadWindowStyle(IntPtr window, int index);
     [DllImport("user32.dll", EntryPoint = "SetWindowLongW")] private static extern int WriteWindowStyle(IntPtr window, int index, int value);
     [StructLayout(LayoutKind.Sequential)] private struct DesktopRect { public int Left, Top, Right, Bottom; }
-    private const string WhatsNewVersion = "1.18.1";
+    private const string WhatsNewVersion = "1.19.0";
     private void UpdateDesktopTimer()
     {
         if (closing || App.Demo || App.Smoke) { desktopTimer.Stop(); return; }
@@ -47,10 +47,10 @@ public partial class MainWindow
     }
     private void ShowWhatsNew()
     {
-        var window = new Window { Title = UiText.T("这次改了什么 · v1.18.1", "What's new · v1.18.1"), Width = 540, SizeToContent = SizeToContent.Height, Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner, Icon = BrandIcon.Window };
+        var window = new Window { Title = UiText.T("这次改了什么 · v1.19.0", "What's new · v1.19.0"), Width = 540, SizeToContent = SizeToContent.Height, Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner, Icon = BrandIcon.Window };
         var body = new StackPanel { Margin = new Thickness(24) }; _ = new UtilitySkin(window, body);
-        body.Children.Add(new TextBlock { Text = UiText.T("v1.18.1 更新要点", "What's new in v1.18.1"), FontSize = 22, Margin = new Thickness(0, 0, 0, 14) });
-        body.Children.Add(new TextBlock { Text = UiText.T("• 双轨 .zip + .exe 发布与 .zip 优先在线更新：GitHub Release 同时提供便携 .zip 包与安装包，客户端在线更新优先下载 .zip 并安全解压覆盖，避开未签名 .exe 下载拦截\n• 新版数据源与模型构成环图：兼容改版消费页面与 Proxima 账户，主面板及洞察窗口提供左环右表矢量环形图、快照日变化与迷你「主力模型」指标\n• 三架构支持：提供 Windows x64 / x86 / ARM64 自包含构建", "• Dual-track .zip + .exe releases & .zip-first auto-updates: GitHub Releases publish portable .zip archives alongside installers; in-app updates prefer .zip with safe in-place extraction\n• Redesigned source & Model Breakdown donut charts: adapts to updated consumption pages and Proxima accounts, with main-panel & Insights vector donuts and Mini Top Model metric\n• Multi-architecture builds: self-contained Windows x64, x86, and ARM64 packages"), TextWrapping = TextWrapping.Wrap, LineHeight = 25 });
+        body.Children.Add(new TextBlock { Text = UiText.T("v1.19.0 更新要点", "What's new in v1.19.0"), FontSize = 22, Margin = new Thickness(0, 0, 0, 14) });
+        body.Children.Add(new TextBlock { Text = UiText.T("• 桌面灵动岛与任务栏预算进度条：新增顶边超薄胶囊「灵动岛」模式（悬停丝滑展开模型分布与快捷操作），以及可选的 Windows 任务栏图标预算进度条（绿/黄/红三色）\n• 本月 AI 战报与 24 小时编程生物钟：在洞察窗口「AI 战报」页自动生成月度汇总、峰值时段与极客作息称号，支持一键复制战报图片与高清 PNG 导出\n• 稳定性与性能优化：修复唤醒误报、.zip 原子回滚、毛玻璃缓存刷新、热力图连续阈值与任务并发问题，并优化渐变画刷与 CSV 导出性能", "• Dynamic Island & Windows Taskbar Progress: adds a top-edge pill Dynamic Island mode (hover drawer with model donut & quick actions) plus optional Windows taskbar budget progress\n• Monthly AI Digest & 24h Coding Rhythm: auto-generates a shareable monthly digest with peak coding hour, chronotype badge, and one-click PNG export\n• Reliability & perf fixes: fixes wake false alerts, atomic .zip rollback, frosted-glass invalidation, heatmap gap parity, task concurrency, and brush/CSV performance"), TextWrapping = TextWrapping.Wrap, LineHeight = 25 });
         body.Children.Add(InsightUi.Button(UiText.T("打开桌面与收纳设置", "Open desktop & tuck settings"), () => { window.Close(); OpenWorkspace(); }));
         body.Children.Add(InsightUi.Button(UiText.T("知道了", "Got it"), () => window.Close()));
         window.Closed += (_, _) => { preferences.LastSeenVersion = WhatsNewVersion; SavePreferences(); };
@@ -301,6 +301,8 @@ public partial class MainWindow
             Toggle("边框显示数据新鲜度", "Show data freshness in the frame", preferences.FreshnessAppearance, v => { preferences.FreshnessAppearance = v; RefreshNumericState(); });
             Toggle("折叠零用量企业账户", "Collapse zero-usage enterprise cards", preferences.CollapseZeroAccounts, v => { preferences.CollapseZeroAccounts = v; lastAccountCardsSignature = null; if (data != null) RenderData(data); });
             Toggle("显示模型分类卡片", "Show model breakdown card", preferences.ShowModelSpend, v => { preferences.ShowModelSpend = v; lastAccountCardsSignature = null; if (data != null) RenderData(data); });
+            Toggle("在任务栏显示图标与预算进度条", "Show icon and budget progress on Windows taskbar", preferences.ShowInTaskbarWithProgress, v => { preferences.ShowInTaskbarWithProgress = v; UpdateTaskbarProgress(); });
+            Toggle("灵动岛悬停自动展开详情", "Auto-expand Dynamic Island on hover", preferences.IslandAutoExpandOnHover, v => { preferences.IslandAutoExpandOnHover = v; });
             var presets = new StackPanel(); AddDesktopPresets(presets, window);
             options.Children.Add(new Expander { Header = UiText.T("桌面显示预设", "Desktop display presets"), Content = presets, Margin = new Thickness(0, 12, 0, 0) });
             return options;

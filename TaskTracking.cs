@@ -310,10 +310,12 @@ public static class TaskExport
     public static string Csv(IReadOnlyList<MeasurementTask> tasks, IReadOnlyList<HistoryFrame> frames, IReadOnlyList<SamplingEvent> events, DateTimeOffset now, bool anonymous)
     {
         var rows = new List<string> { "record_type,task_id,task_name,start_utc,end_utc,time_utc,amount_usd,samples,estimated_missing,failed_refreshes,last_success_utc,state,cadence_seconds,retry_attempts,settlement_result,settlement_requested_utc,settlement_samples" };
+        int taskIndex = 0;
         foreach (var task in tasks)
         {
+            taskIndex++;
             var m = SamplingHealth.Measure(task, frames, events, now);
-            rows.Add(string.Join(",", new[] { "task", task.Id, anonymous ? "Task " + (tasks.ToList().IndexOf(task) + 1) : task.Name, task.StartUtc.ToString("O"), task.EndUtc?.ToString("O"), "", m.Delta?.ToString(Invariant), m.Samples.ToString(Invariant), m.Gaps.Sum(g => (long)g.EstimatedMissing).ToString(Invariant), m.FailedAttempts.ToString(Invariant), m.LastSuccess?.ToString("O"), "", task.Cadence.ToString(Invariant), m.RetryAttempts.ToString(Invariant), task.SettlementResult, task.SettlementRequestedUtc?.ToString("O"), task.SettlementSamples.ToString(Invariant) }.Select(Cell)));
+            rows.Add(string.Join(",", new[] { "task", task.Id, anonymous ? "Task " + taskIndex : task.Name, task.StartUtc.ToString("O"), task.EndUtc?.ToString("O"), "", m.Delta?.ToString(Invariant), m.Samples.ToString(Invariant), m.Gaps.Sum(g => (long)g.EstimatedMissing).ToString(Invariant), m.FailedAttempts.ToString(Invariant), m.LastSuccess?.ToString("O"), "", task.Cadence.ToString(Invariant), m.RetryAttempts.ToString(Invariant), task.SettlementResult, task.SettlementRequestedUtc?.ToString("O"), task.SettlementSamples.ToString(Invariant) }.Select(Cell)));
         }
         foreach (var task in tasks)
             foreach (var marker in task.Markers ?? new()) rows.Add(string.Join(",", new[] { "marker", task.Id, anonymous ? "Marker" : marker.Name, "", "", marker.TimeUtc.ToUniversalTime().ToString("O"), "", "", "", "", "", "", "", "", "", "", "" }.Select(Cell)));

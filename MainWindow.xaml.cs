@@ -115,6 +115,7 @@ public partial class MainWindow : Window
             Dispatcher.BeginInvoke(new Action(() =>
             {
                 if (closing || paused || App.Demo || App.Smoke) return;
+                samplingWatchStarted = DateTimeOffset.UtcNow;
                 nextRefresh = DateTimeOffset.Now.AddSeconds(3);
                 UpdateMainTimerInterval();
             }));
@@ -692,15 +693,12 @@ public partial class MainWindow : Window
         MenuItem ActionItem(ItemCollection items, string zh, string en, Action action)
         { var item = new MenuItem { Header = UiText.T(zh, en) }; item.Click += (_, _) => action(); items.Add(item); return item; }
         ActionItem(menu.Items, "设置…", "Settings…", OpenPreferences);
-        var display = Group("显示与隐私", "Display & privacy");
+        var display = Group("显示与模式", "Display & mode");
         display.Items.Add(BuildDisplayModeMenu());
-        var metrics = new MenuItem { Header = UiText.T("迷你显示指标", "Mini metrics") };
-        foreach (var item in MiniMetricItems(false)) metrics.Items.Add(item);
-        display.Items.Add(metrics); display.Items.Add(BuildSkinMenu());
+        display.Items.Add(BuildSkinMenu());
         var privacy = ActionItem(display.Items, "隐藏金额", "Hide amounts", ToggleAmountPrivacy); privacy.IsCheckable = true; privacy.IsChecked = preferences.HideAmounts;
-        var motion = new MenuItem { Header = UiText.T("减少动态效果", "Reduce motion"), IsCheckable = true, IsChecked = preferences.ReduceMotion };
-        motion.Click += (_, _) => { preferences.ReduceMotion = motion.IsChecked; SkinEdited(); skinWindow?.RefreshSelection(); };
-        display.Items.Add(motion);
+        var taskbar = ActionItem(display.Items, "任务栏预算进度条", "Taskbar budget progress", () => { preferences.ShowInTaskbarWithProgress = !preferences.ShowInTaskbarWithProgress; UpdateTaskbarProgress(); SavePreferences(); });
+        taskbar.IsCheckable = true; taskbar.IsChecked = preferences.ShowInTaskbarWithProgress;
         var pin = new MenuItem { Header = UiText.T("始终置顶", "Always on top"), IsCheckable = true, IsChecked = Topmost }; pin.Click += TogglePin; display.Items.Add(pin);
         var desktop = Group("桌面与收纳", "Desktop & tuck");
         ActionItem(desktop.Items, "靠左并收纳", "Tuck left", () => TuckDesktopNow(false));
@@ -710,20 +708,19 @@ public partial class MainWindow : Window
         var auto = ActionItem(desktop.Items, "贴边后自动收纳", "Automatically tuck at an edge", () => { preferences.EdgeTuck = !preferences.EdgeTuck; if (preferences.EdgeTuck) preferences.EdgeSnap = true; else RevealTucked(); UpdateDesktopTimer(); SavePreferences(); });
         auto.IsCheckable = true; auto.IsChecked = preferences.EdgeTuck;
         ActionItem(desktop.Items, "桌面与收纳设置…", "Desktop & tuck settings…", OpenWorkspace);
-        var tasks = Group("任务计量", "Task measurement");
-        ActionItem(tasks.Items, "计量记录 / 导出…", "Measurements / Export…", () => OpenTasks(this, new RoutedEventArgs()));
-        ActionItem(tasks.Items, "添加阶段标记…", "Add stage marker…", AddTaskMarker).IsEnabled = HasActiveMeasurement;
-        ActionItem(tasks.Items, "立即结束任务", "Finish task now", FinishTaskImmediately).IsEnabled = HasActiveMeasurement;
-        var usage = Group("用量记录与预估", "Usage history & forecast");
-        ActionItem(usage.Items, "历史趋势…", "Usage history…", () => OpenHistory(this, new RoutedEventArgs()));
-        ActionItem(usage.Items, "月记录 / 热力图…", "Months / Heatmap…", () => OpenMonthlyActivity(this, new RoutedEventArgs()));
-        ActionItem(usage.Items, "用量预估…", "Usage forecast…", () => OpenInsights());
+        var usage = Group("洞察与记录", "Insights & history");
+        ActionItem(usage.Items, "本月 AI 战报…", "Monthly AI Digest…", () => OpenInsights(5));
         ActionItem(usage.Items, "模型分布…", "Model spend…", () => OpenInsights(4));
-        var source = Group("数据与连接", "Data & connection");
+        ActionItem(usage.Items, "用量预估…", "Usage forecast…", () => OpenInsights());
+        ActionItem(usage.Items, "月记录 / 热力图…", "Months / Heatmap…", () => OpenMonthlyActivity(this, new RoutedEventArgs()));
+        ActionItem(usage.Items, "历史趋势…", "Usage history…", () => OpenHistory(this, new RoutedEventArgs()));
+        ActionItem(usage.Items, "计量记录…", "Measurements…", () => OpenTasks(this, new RoutedEventArgs()));
+        var source = Group("连接与刷新", "Connection & refresh");
+        ActionItem(source.Items, "立即刷新", "Refresh now", () => RefreshNow(this, new RoutedEventArgs()));
         var pause = ActionItem(source.Items, "暂停自动刷新", "Pause automatic refresh", ToggleSampling); pause.IsCheckable = true; pause.IsChecked = paused;
         ActionItem(source.Items, "Windows 账户登录 / 数据源", "Windows sign-in / Data source", () => OpenSource(this, new RoutedEventArgs()));
         ActionItem(source.Items, "在系统浏览器打开页面", "Open in system browser", OpenSystemBrowser);
-        ActionItem(menu.Items, "连接诊断向导…", "Connection diagnostics…", () => OpenInsights(2));
+        ActionItem(source.Items, "连接诊断…", "Connection diagnostics…", () => OpenInsights(2));
         menu.Items.Add(new Separator());
         ActionItem(menu.Items, "检查更新…", "Check for updates…", OpenUpdates);
         ActionItem(menu.Items, "关于…", "About…", OpenAbout);
@@ -787,7 +784,9 @@ public partial class MainWindow : Window
         menu.Items.Add(UiText.T(paused ? "恢复采样" : "暂停采样", paused ? "Resume sampling" : "Pause sampling"), null, (_, _) => Dispatcher.Invoke(ToggleSampling));
         menu.Items.Add(UiText.T("用量预估…", "Usage forecast…"), null, (_, _) => Dispatcher.Invoke(() => OpenInsights()));
         menu.Items.Add(UiText.T("模型分布…", "Model spend…"), null, (_, _) => Dispatcher.Invoke(() => OpenInsights(4)));
+        menu.Items.Add(UiText.T("本月 AI 战报…", "Monthly AI Digest…"), null, (_, _) => Dispatcher.Invoke(() => OpenInsights(5)));
         menu.Items.Add("显示小组件", null, (_, _) => Dispatcher.Invoke(() => { Show(); Activate(); }));
+        menu.Items.Add(UiText.T("灵动岛模式", "Dynamic Island mode"), null, (_, _) => Dispatcher.Invoke(() => SetDisplayMode("island")));
         menu.Items.Add("迷你数字模式", null, (_,_) => Dispatcher.Invoke(() => SetDisplayMode("mini")));
         menu.Items.Add("展开完整模式", null, (_,_) => Dispatcher.Invoke(() => SetDisplayMode("full")));
         menu.Items.Add("立即刷新", null, (_, _) => Dispatcher.Invoke(() => RefreshNow(this, new RoutedEventArgs())));

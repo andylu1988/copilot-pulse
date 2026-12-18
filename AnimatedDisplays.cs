@@ -127,7 +127,7 @@ public sealed partial class MoneyReadout : AnimatedDisplay
     public bool Tile { get; set; }
     private string state="connecting";
     private DateTimeOffset? updated;
-    private bool wasHidden;
+    private bool wasHidden, lastEnglish;
     protected override bool HasAmbient => Palette.Id == "nixie" || Tile && DisplayArt.Ambient(Palette.Id);
     internal decimal? Value => amount;
     internal string MetricCaption { get; private set; } = "";
@@ -141,9 +141,11 @@ public sealed partial class MoneyReadout : AnimatedDisplay
             && !SkinTheme.Settings.HideAmounts && SkinTheme.Settings.GrowthPulse && Palette.Id!="eink")Flash(.35 + .65 * Math.Min(1, (double)((value!.Value - amount.Value) / Math.Max(1m, amount.Value * .01m))));
         RecordedPeriod=recordedPeriod; MetricCaption=caption;
         amount=value;state=status;updated=time;
-        if(different || UiText.English)
+        bool langChanged = lastEnglish != UiText.English;
+        lastEnglish = UiText.English;
+        if(different || langChanged)
         {
-            string display=SkinTheme.Settings.HideAmounts ? "••••" : amount?.ToString("C2",DisplayArt.Us)??"尚未同步";
+            string display=SkinTheme.Settings.HideAmounts ? "••••" : amount?.ToString("C2",DisplayArt.Us)??UiText.T("尚未同步", "Not synced");
             caption=string.IsNullOrEmpty(MetricCaption) ? RecordedPeriod ? UiText.T("任务计量增量", "Task measurement delta") : UiText.T("本月内部用量", "Monthly internal usage") : MetricCaption;
             AutomationProperties.SetName(this,caption+" "+display);
             if(Tile)ToolTip=$"{caption}：{display}\n{UiText.T("最近更新", "Last updated")}：{(time.HasValue?time.Value.LocalDateTime.ToString("MM/dd HH:mm:ss"):"—")}\n{StateLabel()}\n{UiText.T("拖动移动 · 双击展开 · 右键设置", "Drag to move · Double-click to expand · Right-click for settings")}";

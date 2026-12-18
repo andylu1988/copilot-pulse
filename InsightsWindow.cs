@@ -62,18 +62,20 @@ internal sealed class InsightsWindow : Window
 {
     private readonly Func<Task<IReadOnlyList<HistoryFrame>>> load;
     private readonly Func<Consumption?> consumption;
+    private readonly TaskRepository? tasks;
     private readonly StackPanel forecast = new();
     private readonly StackPanel modelsPanel = new();
+    private readonly StackPanel digestPanel = new();
     private readonly UtilitySkin skin;
     private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(60) };
-    private bool closed, activityLoaded, modelsLoaded;
+    private bool closed, activityLoaded, modelsLoaded, digestLoaded;
     private readonly TabControl pages = new() { Background = Brushes.Transparent, BorderThickness = new Thickness(0) };
     private readonly StackPanel activity = new();
     private readonly Func<StackPanel, Window, Task>? loadActivity;
     internal InsightsWindow(TaskRepository? tasks, Func<Task<IReadOnlyList<HistoryFrame>>> load,
         Func<Consumption?> consumption, Func<Task<DiagnosticReport>> diagnose, int selected = 1, Func<StackPanel, Window, Task>? loadActivity = null)
     {
-        this.load = load; this.consumption = consumption; this.loadActivity = loadActivity;
+        this.tasks = tasks; this.load = load; this.consumption = consumption; this.loadActivity = loadActivity;
         Width = 560; Height = 610; MinWidth = 460; MinHeight = 390;
         MaxHeight = SystemParameters.WorkArea.Height - 24;
         Title = UiText.T("Copilot Pulse · 用量预估", "Copilot Pulse · Usage forecast");
@@ -91,15 +93,24 @@ internal sealed class InsightsWindow : Window
         pages.Items.Add(new TabItem { Header = UiText.T("用量预估", "Forecast"), Content = new ScrollViewer { Content = forecast, VerticalScrollBarVisibility = ScrollBarVisibility.Auto } });
         pages.Items.Add(new TabItem { Header = UiText.T("月记录 / 热力图", "Months / Heatmap"), Content = new ScrollViewer { Content = activity, VerticalScrollBarVisibility = ScrollBarVisibility.Auto } });
         pages.Items.Add(new TabItem { Header = UiText.T("模型分布", "Models"), Content = new ScrollViewer { Content = modelsPanel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto } });
-        pages.SelectedIndex = selected == 4 ? 2 : selected == 3 ? 1 : 0;
-        pages.SelectionChanged += async (_, e) => { if (e.Source == pages) { await EnsureActivityAsync(); await EnsureModelsAsync(); } };
+        pages.Items.Add(new TabItem { Header = UiText.T("AI 战报", "AI Digest"), Content = new ScrollViewer { Content = digestPanel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto } });
+        pages.SelectedIndex = selected == 5 ? 3 : selected == 4 ? 2 : selected == 3 ? 1 : 0;
+        pages.SelectionChanged += async (_, e) => { if (e.Source == pages) { await EnsureActivityAsync(); await EnsureModelsAsync(); await EnsureDigestAsync(); } };
         root.Children.Add(pages);
         skin = new UtilitySkin(this, root);
-        Loaded += async (_, _) => { await ReloadAsync(); await EnsureActivityAsync(); await EnsureModelsAsync(); timer.Start(); };
+        Loaded += async (_, _) => { await ReloadAsync(); await EnsureActivityAsync(); await EnsureModelsAsync(); await EnsureDigestAsync(); timer.Start(); };
         timer.Tick += async (_, _) => await ReloadAsync();
         Closed += (_, _) => { closed = true; timer.Stop(); };
     }
-    internal void SelectPage(int tab) { pages.SelectedIndex = tab == 4 ? 2 : tab == 3 ? 1 : 0; }
+    internal void SelectPage(int tab) { pages.SelectedIndex = tab == 5 ? 3 : tab == 4 ? 2 : tab == 3 ? 1 : 0; }
+    private async Task EnsureDigestAsync(bool force = false)
+    {
+        if (closed || !IsVisible || pages.SelectedIndex != 3 || (digestLoaded && !force)) return;
+        digestLoaded = true;
+        IReadOnlyList<HistoryFrame> history = Array.Empty<HistoryFrame>();
+        try { history = await load(); } catch (Exception) { }
+        if (!closed) RenderDigest(consumption(), history);
+    }
     private async Task EnsureModelsAsync(bool force = false)
     {
         if (closed || !IsVisible || pages.SelectedIndex != 2 || (modelsLoaded && !force)) return;
@@ -118,11 +129,149 @@ internal sealed class InsightsWindow : Window
     internal bool ActivityReadyForReview => activity.Children.Count >= 3;
 #endif
     internal void ApplySkin() => skin.Apply();
-    internal Task ReloadAsync() { if (!closed) { RenderForecast(); _ = EnsureModelsAsync(force: true); } return Task.CompletedTask; }
+    internal Task ReloadAsync() { if (!closed) { RenderForecast(); _ = EnsureModelsAsync(force: true); _ = EnsureDigestAsync(force: true); } return Task.CompletedTask; }
     private void RenderForecast() => RenderForecast(consumption(), DateTimeOffset.UtcNow);
 #if ENABLE_REVIEW_HARNESS
     internal void ReviewForecast(Consumption value, IReadOnlyList<HistoryFrame> history, DateTimeOffset now, Preferences? settings = null) => RenderForecast(value, now, settings);
 #endif
+    private void RenderDigest(Consumption? value, IReadOnlyList<HistoryFrame> history)
+    {
+        digestPanel.Children.Clear();
+        bool hide = (Owner as MainWindow)?.ForecastPreferences.HideAmounts ?? false;
+        var us = CultureInfo.GetCultureInfo("en-US");
+        string FmtMoney(decimal amount) => hide ? "••••" : amount.ToString("C2", us);
+
+        string month = HistoryRanges.Period(value?.FetchedAt ?? DateTimeOffset.UtcNow);
+        var taskSnapshot = tasks?.Tasks.Select(t => t.Copy()).ToArray() ?? Array.Empty<MeasurementTask>();
+        var reportData = AiDigestService.Build(month, history, value, taskSnapshot, TimeZoneInfo.Local);
+
+        var card = BuildDigestVisual(reportData, hide, FmtMoney);
+        digestPanel.Children.Add(card);
+
+        var actions = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
+        actions.Children.Add(InsightUi.Button(UiText.T("复制战报图片", "Copy digest image"), () =>
+        {
+            try
+            {
+                card.UpdateLayout();
+                var bmp = new RenderTargetBitmap(Math.Max(1, (int)Math.Ceiling(card.ActualWidth * 2)), Math.Max(1, (int)Math.Ceiling(card.ActualHeight * 2)), 192, 192, PixelFormats.Pbgra32);
+                bmp.Render(card);
+                Clipboard.SetImage(bmp);
+            }
+            catch (System.Runtime.InteropServices.COMException) { }
+        }));
+        actions.Children.Add(InsightUi.Button(UiText.T("导出高清 PNG", "Export PNG"), () =>
+        {
+            var exportDoc = InsightUi.Report(UiText.T($"{reportData.Month} AI 战报", $"{reportData.Month} AI Digest"));
+            exportDoc.Children.Add(BuildDigestVisual(reportData, hide, FmtMoney));
+            InsightUi.Export(this, exportDoc);
+        }));
+        digestPanel.Children.Add(actions);
+    }
+
+    private Border BuildDigestVisual(AiDigestReport reportData, bool hide, Func<decimal, string> fmtMoney)
+    {
+        var stack = new StackPanel();
+        var top = new Grid { Margin = new Thickness(0, 0, 0, 12) };
+        top.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        top.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        var heading = new TextBlock { Text = UiText.T($"COPILOT PULSE · {reportData.Month} 战报", $"COPILOT PULSE · {reportData.Month} DIGEST"), FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = SkinTheme.Resolve(SkinTheme.Current.Accent), VerticalAlignment = VerticalAlignment.Center };
+        var personaText = new TextBlock { Text = UiText.T(reportData.ChronotypeZh, reportData.ChronotypeEn), FontSize = 10, FontWeight = FontWeights.SemiBold, Foreground = SkinTheme.Resolve(SkinTheme.Current.Text) };
+        var personaBadge = new Border { Background = SkinTheme.Resolve(SkinTheme.Current.Panel), BorderBrush = SkinTheme.Resolve(SkinTheme.Current.Edge), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6), Padding = new Thickness(8, 3, 8, 3), Child = personaText };
+        Grid.SetColumn(personaBadge, 1);
+        top.Children.Add(heading); top.Children.Add(personaBadge);
+        stack.Children.Add(top);
+
+        var kpiGrid = new System.Windows.Controls.Primitives.UniformGrid { Columns = 2, Margin = new Thickness(0, 0, 0, 12) };
+        void Kpi(string label, string val)
+        {
+            var inner = new StackPanel();
+            var l = new TextBlock { Text = label, FontSize = 10, Foreground = SkinTheme.Resolve(SkinTheme.Current.Muted) };
+            var v = new TextBlock { Text = val, FontSize = 15, FontWeight = FontWeights.SemiBold, Foreground = SkinTheme.Resolve(SkinTheme.Current.Text), Margin = new Thickness(0, 3, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis };
+            inner.Children.Add(l); inner.Children.Add(v);
+            kpiGrid.Children.Add(new Border { Background = SkinTheme.Resolve(SkinTheme.Current.Panel), BorderBrush = SkinTheme.Resolve(SkinTheme.Current.Edge), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Padding = new Thickness(10, 8, 10, 8), Margin = new Thickness(0, 0, 6, 6), Child = inner });
+        }
+        Kpi(UiText.T("本月累计", "Month-to-date"), fmtMoney(reportData.TotalSpend));
+        Kpi(UiText.T("主力模型", "Top model"), reportData.ModelSummary?.TopModel is { } topM ? $"{topM.Name} ({topM.SharePercent:0}%)" : "—");
+        Kpi(UiText.T("最高单日", "Peak day"), reportData.PeakDay.HasValue ? $"{reportData.PeakDay.Value:MM/dd} · {fmtMoney(reportData.PeakDayDelta ?? 0m)}" : "—");
+        Kpi(UiText.T("活跃与任务", "Active & tasks"), UiText.T($"{reportData.ActiveDays} 天 · {reportData.CompletedTasks} 个任务", $"{reportData.ActiveDays}d · {reportData.CompletedTasks} tasks"));
+        stack.Children.Add(kpiGrid);
+
+        var rhythmHeader = new Grid { Margin = new Thickness(0, 2, 0, 6) };
+        rhythmHeader.Children.Add(new TextBlock { Text = UiText.T("24 小时 AI 编程生物钟", "24-hour coding rhythm"), FontSize = 11.5, FontWeight = FontWeights.SemiBold, Foreground = SkinTheme.Resolve(SkinTheme.Current.Text) });
+        string peakHourLabel = reportData.PeakHour.HasValue ? UiText.T($"峰值 {reportData.PeakHour.Value:00}:00", $"Peak {reportData.PeakHour.Value:00}:00") : "—";
+        rhythmHeader.Children.Add(new TextBlock { Text = peakHourLabel, FontSize = 10, Foreground = SkinTheme.Resolve(SkinTheme.Current.Accent), HorizontalAlignment = HorizontalAlignment.Right });
+        stack.Children.Add(rhythmHeader);
+
+        decimal maxHour = Math.Max(0.01m, reportData.HourlySpend.Max());
+        var barsGrid = new Grid { Height = 46, Margin = new Thickness(0, 0, 0, 4) };
+        for (int h = 0; h < 24; h++)
+        {
+            barsGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            double ratio = (double)(reportData.HourlySpend[h] / maxHour);
+            double barH = reportData.HourlySpend[h] > 0 ? Math.Max(4, 42 * ratio) : 2;
+            bool isPeak = reportData.PeakHour == h && reportData.HourlySpend[h] > 0;
+            var bar = new Border
+            {
+                Height = barH,
+                VerticalAlignment = VerticalAlignment.Bottom,
+                Margin = new Thickness(1, 0, 1, 0),
+                CornerRadius = new CornerRadius(2, 2, 0, 0),
+                Background = SkinTheme.Resolve(isPeak ? SkinTheme.Current.Accent : reportData.HourlySpend[h] > 0 ? SkinTheme.Current.Secondary : SkinTheme.Current.Edge),
+                ToolTip = $"{h:00}:00 · {fmtMoney(reportData.HourlySpend[h])}"
+            };
+            Grid.SetColumn(bar, h);
+            barsGrid.Children.Add(bar);
+        }
+        stack.Children.Add(barsGrid);
+        var hourAxis = new Grid { Margin = new Thickness(0, 0, 0, 12) };
+        hourAxis.Children.Add(new TextBlock { Text = "00:00", FontSize = 9, Foreground = SkinTheme.Resolve(SkinTheme.Current.Faint), HorizontalAlignment = HorizontalAlignment.Left });
+        hourAxis.Children.Add(new TextBlock { Text = "12:00", FontSize = 9, Foreground = SkinTheme.Resolve(SkinTheme.Current.Faint), HorizontalAlignment = HorizontalAlignment.Center });
+        hourAxis.Children.Add(new TextBlock { Text = "23:00", FontSize = 9, Foreground = SkinTheme.Resolve(SkinTheme.Current.Faint), HorizontalAlignment = HorizontalAlignment.Right });
+        stack.Children.Add(hourAxis);
+
+        if (reportData.ModelSummary != null)
+        {
+            var modelRow = new Grid { Margin = new Thickness(0, 0, 0, 10) };
+            modelRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            modelRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            var miniDonut = new ModelDonutChart { Width = 96, Height = 96, Margin = new Thickness(0, 0, 14, 0) };
+            miniDonut.SetData(reportData.ModelSummary, hide);
+            modelRow.Children.Add(miniDonut);
+            var topList = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            Grid.SetColumn(topList, 1);
+            foreach (var item in reportData.ModelSummary.Items.Take(3))
+            {
+                topList.Children.Add(new TextBlock
+                {
+                    Text = $"● {item.Name} · {item.SharePercent:0.0}% · {fmtMoney(item.Cost)}",
+                    FontSize = 11,
+                    Margin = new Thickness(0, 0, 0, 4),
+                    Foreground = SkinTheme.Resolve(SkinTheme.Current.Text)
+                });
+            }
+            modelRow.Children.Add(topList);
+            stack.Children.Add(modelRow);
+        }
+
+        string funText = hide
+            ? UiText.T($"活跃日均 •••• · 已开启金额隐私保护", $"Daily avg •••• · Privacy protection active")
+            : UiText.T($"活跃日均 {fmtMoney(reportData.DailyAverage)} · 本月约等于 {reportData.CoffeeCups:0.#} 杯拿铁",
+                       $"Active daily avg {fmtMoney(reportData.DailyAverage)} · ≈ {reportData.CoffeeCups:0.#} lattes");
+        stack.Children.Add(new TextBlock { Text = funText, FontSize = 10.5, Foreground = SkinTheme.Resolve(SkinTheme.Current.Muted), TextWrapping = TextWrapping.Wrap });
+
+        return new Border
+        {
+            Child = stack,
+            Background = SkinTheme.Resolve(SkinTheme.Current.Chart),
+            BorderBrush = SkinTheme.Resolve(SkinTheme.Current.Edge),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(14),
+            Padding = new Thickness(16),
+            Margin = new Thickness(0, 4, 4, 6)
+        };
+    }
+
     private void RenderModels(Consumption? value, IReadOnlyList<HistoryFrame> history)
     {
         modelsPanel.Children.Clear();
