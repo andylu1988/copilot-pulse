@@ -1,5 +1,12 @@
 # 变更记录 / Changelog
 
+## v1.19.2 · 2026-12-18
+
+升级灵动岛悬停抽屉为三段式迷你仪表盘：新增本月用量与预算节奏条、零额外 I/O 可点击迷你增长曲线卡片，以及可点击直达详情的 `86×86` 模型占比环形图与图例。[发布说明](docs/RELEASE-v1.19.2.md)。
+
+Upgrades the Dynamic Island hover drawer into a 3-tier mini dashboard with monthly usage & budget pacing, a zero-extra-I/O clickable mini growth sparkline card, and an `86×86` model breakdown donut + clickable legend. [Release notes](docs/RELEASE-v1.19.2.md).
+
+
 ## v1.19.1 · 2026-12-18
 
 新增灵动岛 3 槽位自定义显示（默认 `本月累计 · 今日增量 · 主力模型`）与独立专属右键菜单（含极简/默认/专注预设），升级任务栏预算进度条为 3 档智能模式（默认「仅主面板显示」，迷你与灵动岛模式下自动隐藏任务栏按钮），并将发布产物精简聚焦为 Windows `x64` 与 `ARM64`。[发布说明](docs/RELEASE-v1.19.1.md)。

@@ -4,9 +4,9 @@
 
 Windows 桌面小组件，读取 Microsoft 内部 Copilot Consumption 页面，显示 Overall 月度累计、模型分类 Cost 构成（矢量环形图）、24 小时编程生物钟 AI 战报、历史趋势、预算节奏、任务计量观测增量与短时突增预警。支持完整 / 紧凑 / 迷你 / 灵动岛四种形态、任务栏进度条、22 套皮肤（默认矩阵雨）、中英文界面、Webhook / 状态摘要导出与本机持久化记录。
 
-**当前正式版：v1.19.1 · 2026-12-18 · Windows x64 / ARM64（提供 `.zip` 便携包与 `.exe` 安装包）**
+**当前正式版：v1.19.2 · 2026-12-18 · Windows x64 / ARM64（提供 `.zip` 便携包与 `.exe` 安装包）**
 
-[正式版下载](https://github.com/andylu1988/copilot-pulse/releases/latest) · [v1.19.1 发布说明](docs/RELEASE-v1.19.1.md) · [v1.19.0 完整特性](docs/RELEASE-v1.19.0.md) · [1.12.0 之后全部更新](docs/UPDATES-SINCE-v1.12.0.md) · [中文指南](docs/USER-GUIDE.zh-CN.md) · [English guide](docs/USER-GUIDE.en.md) · [English](#v1190-highlights-dynamic-island-taskbar-progress--monthly-ai-digest)
+[正式版下载](https://github.com/andylu1988/copilot-pulse/releases/latest) · [v1.19.2 发布说明](docs/RELEASE-v1.19.2.md) · [v1.19.1 发布说明](docs/RELEASE-v1.19.1.md) · [v1.19.0 完整特性](docs/RELEASE-v1.19.0.md) · [1.12.0 之后全部更新](docs/UPDATES-SINCE-v1.12.0.md) · [中文指南](docs/USER-GUIDE.zh-CN.md) · [English guide](docs/USER-GUIDE.en.md) · [English](#v1190-highlights-dynamic-island-taskbar-progress--monthly-ai-digest)
 
 > 下方截图均由当前版本实际 WPF 控件结合 Matrix 皮肤与隔离虚构数据渲染。静态截图是动画的一帧；正式菜单没有只读演示入口。 / Screenshots use the actual WPF app, Matrix skin and isolated fictional data.
 
@@ -16,7 +16,7 @@ Windows 桌面小组件，读取 Microsoft 内部 Copilot Consumption 页面，�
 
 **v1.19.0 已发布。** 新增顶边胶囊 **灵动岛** 模式、默认开启的 **Windows 任务栏预算进度条**、**本月 AI 战报 + 24 小时编程生物钟**、防误触迷你菜单与默认 **Matrix 矩阵雨** 皮肤，并完成全量稳定性与性能优化。详见 [v1.19.0 完整发布说明](docs/RELEASE-v1.19.0.md)。
 
-- **桌面灵动岛模式（可自定义 3 槽位）**：贴合屏幕顶部的 `32px` 超薄胶囊，默认显示 **本月累计 · 今日增量 · 主力模型**（右键胶囊可切换「极简 / 默认 / 专注」预设或自由定制三个槽位）；悬停自动展开 `86×86` 模型环形图与快捷操作按钮。
+- **桌面灵动岛模式（可自定义 3 槽位 + 三段式悬停抽屉）**：贴合屏幕顶部的 `32px` 超薄胶囊，默认显示 **本月累计 · 今日增量 · 主力模型**（右键胶囊可切换「极简 / 默认 / 专注」预设或自由定制三个槽位）；悬停自动展开三段式迷你仪表盘，一滑查看 **本月用量与预算节奏、可点击迷你增长曲线、`86×86` 模型占比环形图** 与快捷操作按钮。
 - **本月 AI 战报 & 24 小时编程生物钟**：自动汇总本月消费、峰值时段、极客作息称号（如「深夜极客」）与拿铁换算，支持一键复制战报图片与导出高清 PNG。
 - **任务栏预算进度条与菜单优化**：任务栏进度条默认「仅主面板显示」（切到迷你或灵动岛时自动隐藏任务栏按钮，也可设为始终显示/关闭）；`迷你 ▾` 拆分为防误触「主数字 / 副指标」二级菜单并内置灵动岛入口；新安装默认启用 `Matrix` 皮肤。
 

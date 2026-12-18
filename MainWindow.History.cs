@@ -17,6 +17,9 @@ public partial class MainWindow
     private IReadOnlyList<HistoryFrame>? demoHistory;
     private int miniRevision;
     private DateTimeOffset miniHistoryUpdated;
+    private IReadOnlyList<HistoryPoint> islandHistoryPoints = Array.Empty<HistoryPoint>();
+    private DateTimeOffset? islandHistoryFrom, islandHistoryUntil;
+    private string islandHistoryNetText = "";
     private decimal? miniBaselineDelta, miniTrendDelta, miniTodayDelta, mini7dDelta, miniSecondaryDelta, recentBurnRatePerHour, recentSpikeDelta;
     private bool ShowMiniHistoryDelta => !ShowMiniTaskDelta && !string.IsNullOrEmpty(preferences.MiniHistoryRange);
     private string MiniMetricCaption => ShowMiniTaskDelta ? UiText.T("任务增量", "TASK DELTA") : ShowMiniHistoryDelta ? UiText.Range(preferences.MiniHistoryRange) + UiText.T("增量", " DELTA") : UiText.T("本月累计", "MONTH TO DATE");
@@ -99,14 +102,19 @@ public partial class MainWindow
             HistoryNetGrowth.ToolTip = UiText.Translate(HistoryNetGrowth.ToolTip?.ToString() ?? "");
             miniHistoryUpdated = now;
             MiniHistory.SetData(points, from: preferences.HistoryRange == "today" ? start : null, until: preferences.HistoryRange == "today" ? now : null);
+            islandHistoryPoints = points;
+            islandHistoryFrom = preferences.HistoryRange == "today" ? start : null;
+            islandHistoryUntil = preferences.HistoryRange == "today" ? now : null;
+            islandHistoryNetText = HistoryNetGrowth.Text;
             HistorySummary.Text = UiText.Translate(App.Demo ? "示例趋势 · 点击展开" : history?.LastError ?? $"{HistoryRanges.Label(preferences.HistoryRange)} · {frames.Count:N0} 次记录 · 点击展开");
             RefreshUsageProgress();
+            if (preferences.DisplayMode == "island") RefreshIslandView();
             ExportStatusSummaryIfEnabled();
             if (recentSpikeDelta.HasValue && preferences.SpikeAlertEnabled && recentSpikeDelta.Value >= preferences.SpikeAmount)
                 EvaluateReminders(force: true);
             if (tasksWindow != null) _ = tasksWindow.ReloadAsync();
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { if (closing || request != miniRevision) return; HistorySummary.Text = "历史暂不可读 · 点击查看"; HistoryNetGrowth.Text = $"{HistoryRanges.Label(preferences.HistoryRange)}净增长 —"; BaselineAmount.Text = "—"; BaselineSamples.Text = UiText.T("历史暂不可读", "History temporarily unavailable"); miniBaselineDelta = miniTrendDelta = miniTodayDelta = miniSecondaryDelta = recentBurnRatePerHour = recentSpikeDelta = null; RefreshUsageProgress(); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { if (closing || request != miniRevision) return; HistorySummary.Text = "历史暂不可读 · 点击查看"; HistoryNetGrowth.Text = $"{HistoryRanges.Label(preferences.HistoryRange)}净增长 —"; islandHistoryPoints = Array.Empty<HistoryPoint>(); islandHistoryNetText = HistoryNetGrowth.Text; BaselineAmount.Text = "—"; BaselineSamples.Text = UiText.T("历史暂不可读", "History temporarily unavailable"); miniBaselineDelta = miniTrendDelta = miniTodayDelta = miniSecondaryDelta = recentBurnRatePerHour = recentSpikeDelta = null; RefreshUsageProgress(); }
     }
 
     private void HistoryViewChanged()

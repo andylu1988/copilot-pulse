@@ -157,19 +157,159 @@ public partial class MainWindow
     private void BuildIslandDrawerBody()
     {
         IslandDrawerBody.Children.Clear();
+
+        // Tier 1: Monthly usage + budget pacing
+        var header = new Grid();
+        header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+        var leftHeader = new StackPanel();
+        var caption = new TextBlock { Text = UiText.T("本月内部用量", "MONTH TO DATE"), FontSize = 9.5 };
+        caption.SetResourceReference(TextBlock.ForegroundProperty, "SkinMuted");
+        var amount = new TextBlock
+        {
+            Text = data == null ? UiText.T("未同步", "—") : Money(data.Total),
+            FontSize = 22,
+            FontWeight = FontWeights.SemiBold,
+            Margin = new Thickness(0, 1, 0, 0)
+        };
+        amount.SetResourceReference(TextBlock.ForegroundProperty, "SkinText");
+        leftHeader.Children.Add(caption);
+        leftHeader.Children.Add(amount);
+        header.Children.Add(leftHeader);
+
+        string? badgeText = miniTodayDelta.HasValue
+            ? FormatIslandDelta("今日 ", "Today ", miniTodayDelta)
+            : recentBurnRatePerHour.HasValue
+                ? (preferences.HideAmounts ? "••••/h" : $"${recentBurnRatePerHour.Value:0.00}/h")
+                : (!string.IsNullOrWhiteSpace(MonthLabel.Text) ? MonthLabel.Text : null);
+        if (!string.IsNullOrEmpty(badgeText))
+        {
+            var badge = new Border
+            {
+                CornerRadius = new CornerRadius(6),
+                BorderThickness = new Thickness(1),
+                Padding = new Thickness(7, 3, 7, 3),
+                VerticalAlignment = VerticalAlignment.Top
+            };
+            badge.SetResourceReference(Border.BackgroundProperty, "SkinPanel");
+            badge.SetResourceReference(Border.BorderBrushProperty, "SkinEdge");
+            var badgeLabel = new TextBlock { Text = badgeText, FontSize = 9.5, FontWeight = FontWeights.SemiBold };
+            badgeLabel.SetResourceReference(TextBlock.ForegroundProperty, "SkinAccent");
+            badge.Child = badgeLabel;
+            Grid.SetColumn(badge, 1);
+            header.Children.Add(badge);
+        }
+        IslandDrawerBody.Children.Add(header);
+
+        var pacing = data?.Ok == true ? QuotaForecasting.Pacing(data, preferences, DateTimeOffset.UtcNow) : null;
+        if (pacing != null)
+        {
+            var track = new Grid { Height = 4, Background = Brush("#253349"), ClipToBounds = true, Margin = new Thickness(0, 6, 0, 4) };
+            double used = Math.Clamp((double)pacing.UsedRatio, 0, 1);
+            if (used > 0)
+            {
+                var fillGrid = new Grid();
+                fillGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(used, GridUnitType.Star) });
+                fillGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(0.0001, 1.0 - used), GridUnitType.Star) });
+                var fill = new Border { CornerRadius = new CornerRadius(2) };
+                if (pacing.UsedRatio >= 1m) fill.Background = Brush("#F09380");
+                else if (pacing.UsedRatio >= 0.8m) fill.Background = Brush("#E1B663");
+                else fill.SetResourceReference(Border.BackgroundProperty, "SkinAccent");
+                fillGrid.Children.Add(fill);
+                track.Children.Add(fillGrid);
+            }
+            double elapsed = Math.Clamp((double)pacing.ElapsedRatio, 0, 1);
+            var markerGrid = new Grid();
+            markerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(elapsed, GridUnitType.Star) });
+            markerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(0.0001, 1.0 - elapsed), GridUnitType.Star) });
+            var marker = new Border { Width = 2, HorizontalAlignment = HorizontalAlignment.Right, Background = Brush("#E8F1FF"), Opacity = 0.85 };
+            markerGrid.Children.Add(marker);
+            track.Children.Add(markerGrid);
+            IslandDrawerBody.Children.Add(track);
+
+            var pacingLabel = new TextBlock
+            {
+                Text = UiText.T(
+                    $"已达 {pacing.UsedRatio * 100:0.#}% · 阈值 {Money(pacing.Budget)} · 剩余日均 {Money(pacing.DailyAllowanceRemaining)}",
+                    $"{pacing.UsedRatio * 100:0.#}% of {Money(pacing.Budget)} · {Money(pacing.DailyAllowanceRemaining)}/day left"),
+                FontSize = 9.5,
+                TextTrimming = TextTrimming.CharacterEllipsis
+            };
+            pacingLabel.SetResourceReference(TextBlock.ForegroundProperty, "SkinMuted");
+            IslandDrawerBody.Children.Add(pacingLabel);
+        }
+        else if (data != null)
+        {
+            var subtitle = new TextBlock
+            {
+                Text = UiText.T($"{data.Accounts.Count} 个企业账户", $"{data.Accounts.Count} enterprise accounts") +
+                       (string.IsNullOrWhiteSpace(MonthLabel.Text) ? "" : $" · {MonthLabel.Text}"),
+                FontSize = 9.5,
+                Margin = new Thickness(0, 3, 0, 0),
+                TextTrimming = TextTrimming.CharacterEllipsis
+            };
+            subtitle.SetResourceReference(TextBlock.ForegroundProperty, "SkinMuted");
+            IslandDrawerBody.Children.Add(subtitle);
+        }
+
+        // Tier 2: Mini growth sparkline card
+        var sparkCard = new Border
+        {
+            CornerRadius = new CornerRadius(10),
+            BorderThickness = new Thickness(1),
+            Padding = new Thickness(10, 7, 10, 7),
+            Margin = new Thickness(0, 8, 0, 0),
+            Cursor = Cursors.Hand,
+            ToolTip = UiText.T("点击打开用量历史趋势", "Click to open usage history")
+        };
+        sparkCard.SetResourceReference(Border.BackgroundProperty, "SkinPanel");
+        sparkCard.SetResourceReference(Border.BorderBrushProperty, "SkinEdge");
+        sparkCard.MouseLeftButtonUp += (_, e) => { e.Handled = true; SetIslandDrawerOpen(false); OpenHistory(this, new RoutedEventArgs()); };
+
+        var sparkGrid = new Grid();
+        sparkGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        sparkGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(132) });
+
+        var sparkText = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
+        var sparkTitle = new TextBlock { Text = UiText.T("增长曲线 ↗", "Growth ↗"), FontSize = 10, FontWeight = FontWeights.SemiBold };
+        sparkTitle.SetResourceReference(TextBlock.ForegroundProperty, "SkinAccent");
+        var sparkNet = new TextBlock
+        {
+            Text = string.IsNullOrEmpty(islandHistoryNetText)
+                ? UiText.T($"{HistoryRanges.Label(preferences.HistoryRange)}净增长 —", $"{HistoryRanges.Label(preferences.HistoryRange)} net —")
+                : islandHistoryNetText,
+            FontSize = 9.5,
+            Margin = new Thickness(0, 3, 0, 0),
+            TextTrimming = TextTrimming.CharacterEllipsis
+        };
+        sparkNet.SetResourceReference(TextBlock.ForegroundProperty, "SkinMuted");
+        sparkText.Children.Add(sparkTitle);
+        sparkText.Children.Add(sparkNet);
+        sparkGrid.Children.Add(sparkText);
+
+        var spark = new HistoryChart { Mini = true, Height = 34, IsHitTestVisible = false };
+        spark.SetData(islandHistoryPoints, from: islandHistoryFrom, until: islandHistoryUntil);
+        Grid.SetColumn(spark, 1);
+        sparkGrid.Children.Add(spark);
+        sparkCard.Child = sparkGrid;
+        IslandDrawerBody.Children.Add(sparkCard);
+
+        // Tier 3: Model breakdown
         var summary = ModelSpendAnalytics.Summarize(data);
         if (summary != null)
         {
-            var topGrid = new Grid();
-            topGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            topGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            var modelGrid = new Grid { Margin = new Thickness(0, 10, 0, 0) };
+            modelGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            modelGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
             var donut = new ModelDonutChart { Width = 86, Height = 86, Margin = new Thickness(0, 0, 12, 0), Cursor = Cursors.Hand };
             donut.SetData(summary, preferences.HideAmounts);
             donut.Clicked += () => { SetIslandDrawerOpen(false); OpenInsights(4); };
-            topGrid.Children.Add(donut);
+            modelGrid.Children.Add(donut);
 
-            var list = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            var list = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Cursor = Cursors.Hand, Background = Brushes.Transparent };
+            list.MouseLeftButtonUp += (_, e) => { e.Handled = true; SetIslandDrawerOpen(false); OpenInsights(4); };
             Grid.SetColumn(list, 1);
             int limit = Math.Min(4, summary.Items.Count);
             for (int i = 0; i < limit; i++)
@@ -193,15 +333,16 @@ public partial class MainWindow
                 row.Children.Add(dot); row.Children.Add(name); row.Children.Add(share); row.Children.Add(cost);
                 list.Children.Add(row);
             }
-            topGrid.Children.Add(list);
-            IslandDrawerBody.Children.Add(topGrid);
+            modelGrid.Children.Add(list);
+            IslandDrawerBody.Children.Add(modelGrid);
         }
         else
         {
             var info = new TextBlock
             {
-                Text = data == null ? UiText.T("尚未同步用量数据", "No usage reading yet") : UiText.T($"本月累计 {Money(data.Total)} · {data.Accounts.Count} 个企业账户", $"MTD {Money(data.Total)} · {data.Accounts.Count} enterprise accounts"),
-                FontSize = 11,
+                Text = UiText.T("暂无模型分布数据（T-1 更新）", "Model breakdown unavailable yet (T-1)"),
+                FontSize = 10,
+                Margin = new Thickness(0, 8, 0, 0),
                 TextWrapping = TextWrapping.Wrap
             };
             info.SetResourceReference(TextBlock.ForegroundProperty, "SkinMuted");

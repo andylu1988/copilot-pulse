@@ -123,7 +123,7 @@
         <TextBlock x:Name="IslandRate" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource SkinAccent}" VerticalAlignment="Center" Visibility="Collapsed"/>
       </StackPanel>
     </Border>
-    <Border x:Name="IslandDrawer" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,38,0,0" Width="348" CornerRadius="16" Background="{DynamicResource SkinChart}" BorderBrush="{DynamicResource SkinEdge}" BorderThickness="1" Padding="14,12" Visibility="Collapsed">
+    <Border x:Name="IslandDrawer" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,38,0,0" Width="364" CornerRadius="16" Background="{DynamicResource SkinChart}" BorderBrush="{DynamicResource SkinEdge}" BorderThickness="1" Padding="14,12" Visibility="Collapsed">
       <StackPanel x:Name="IslandDrawerBody"/>
     </Border>
   </Grid>

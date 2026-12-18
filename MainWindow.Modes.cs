@@ -29,7 +29,7 @@ public partial class MainWindow
         if(appliedMode==mode)return;
         appliedMode=mode;preferences.DisplayMode=mode;
         if (mode is not ("mini" or "island")) preferences.Compact = mode == "compact";
-        Width = mode == "mini" ? 244 : mode == "island" ? 368 : 408;
+        Width = mode == "mini" ? 244 : mode == "island" ? 380 : 408;
         FullView.Visibility = mode is "mini" or "island" ? Visibility.Collapsed : Visibility.Visible;
         MiniHost.Visibility = mode == "mini" ? Visibility.Visible : Visibility.Collapsed;
         IslandHost.Visibility = mode == "island" ? Visibility.Visible : Visibility.Collapsed;
