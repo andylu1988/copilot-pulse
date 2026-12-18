@@ -1,7 +1,7 @@
 ﻿param(
     [Parameter(Mandatory)][string]$CompilerPath,
     [Parameter(Mandatory)][string]$WebViewBootstrapper,
-    [ValidateSet('win-x64','win-x86','win-arm64')][string]$Runtime = 'win-x64',
+    [ValidateSet('win-x64','win-arm64')][string]$Runtime = 'win-x64',
     [string]$OutputDirectory = (Join-Path $PSScriptRoot '..\..\CopilotPulse-Installer'),
     [string]$BuildDirectory = (Join-Path $PSScriptRoot '..\..\..\work\installer-build'),
     [string]$PackageCache,

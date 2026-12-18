@@ -1,5 +1,12 @@
 # 变更记录 / Changelog
 
+## v1.19.1 · 2026-12-18
+
+新增灵动岛 3 槽位自定义显示（默认 `本月累计 · 今日增量 · 主力模型`）与独立专属右键菜单（含极简/默认/专注预设），升级任务栏预算进度条为 3 档智能模式（默认「仅主面板显示」，迷你与灵动岛模式下自动隐藏任务栏按钮），并将发布产物精简聚焦为 Windows `x64` 与 `ARM64`。[发布说明](docs/RELEASE-v1.19.1.md)。
+
+Adds customizable 3-slot Dynamic Island display (defaulting to `Monthly total · Today · Top model`) with a dedicated context menu and presets, upgrades Windows taskbar budget progress to a 3-state smart mode (defaulting to Main Panel Only, auto-hiding in Mini and Island modes), and focuses CI/Release builds on Windows `x64` and `ARM64`. [Release notes](docs/RELEASE-v1.19.1.md).
+
+
 ## v1.19.0 · 2026-12-18
 
 新增桌面灵动岛模式、Windows 任务栏预算进度条、本月 AI 战报 + 24 小时编程生物钟，重构防误触迷你菜单与精简三点菜单，默认皮肤切换为矩阵雨（Matrix），并集中修复唤醒误报、`.zip` 原子回滚、毛玻璃缓存、热力图阈值对齐、任务并发与渲染/CSV 性能问题。[完整介绍与截图](docs/RELEASE-v1.19.0.md)。

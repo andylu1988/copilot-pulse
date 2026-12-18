@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -54,6 +55,61 @@ public partial class MainWindow
         }
     }
 
+    private string FormatIslandDelta(string prefixZh, string prefixEn, decimal? value)
+    {
+        string prefix = UiText.T(prefixZh, prefixEn);
+        if (preferences.HideAmounts) return prefix + "••••";
+        return value.HasValue ? prefix + HistoryChart.Signed(value.Value) : prefix + "—";
+    }
+
+    private string FormatIslandPrimary()
+    {
+        if (data == null && preferences.IslandPrimaryMetric == "total") return UiText.T("未同步", "—");
+        return preferences.IslandPrimaryMetric switch
+        {
+            "today" => FormatIslandDelta("今 ", "Today ", miniTodayDelta),
+            "7d" => FormatIslandDelta("7天 ", "7d ", mini7dDelta),
+            "task" => HasActiveMeasurement ? FormatIslandDelta("任务 ", "Task ", miniBaselineDelta) : Money(data?.Total ?? 0m),
+            _ => data == null ? UiText.T("未同步", "—") : Money(data.Total)
+        };
+    }
+
+    private (string EffectiveKey, string? Text) FormatIslandSlot(string key)
+    {
+        if (key == "none") return ("none", null);
+        if (key == "auto")
+        {
+            if (!preferences.HideAmounts && recentBurnRatePerHour.HasValue && recentBurnRatePerHour.Value > 0)
+                return ("rate", $"${recentBurnRatePerHour.Value:0.00}/h");
+            if (miniTodayDelta.HasValue)
+                return ("today", FormatIslandDelta("今 ", "Today ", miniTodayDelta));
+            return ("auto", null);
+        }
+        switch (key)
+        {
+            case "model":
+                var top = ModelSpendAnalytics.Summarize(data)?.TopModel;
+                return top != null ? ("model", $"{top.Name} {top.SharePercent:0}%") : ("model", null);
+            case "today":
+                return ("today", FormatIslandDelta("今 ", "Today ", miniTodayDelta));
+            case "7d":
+                return ("7d", FormatIslandDelta("7天 ", "7d ", mini7dDelta));
+            case "budget":
+                if (data?.Ok != true) return ("budget", null);
+                var pacing = QuotaForecasting.Pacing(data, preferences, DateTimeOffset.UtcNow);
+                if (pacing != null) return ("budget", UiText.T($"预算 {pacing.UsedRatio * 100:0}%", $"Budget {pacing.UsedRatio * 100:0}%"));
+                var maxPct = data.Accounts.Select(SettingsPolicy.QuotaPercent).Where(p => p.HasValue).Select(p => p!.Value).DefaultIfEmpty(0m).Max();
+                return maxPct > 0m ? ("budget", UiText.T($"配额 {maxPct:0.#}%", $"Quota {maxPct:0.#}%")) : ("budget", null);
+            case "rate":
+                if (preferences.HideAmounts) return ("rate", "••••/h");
+                return recentBurnRatePerHour.HasValue ? ("rate", $"${recentBurnRatePerHour.Value:0.00}/h") : ("rate", null);
+            case "task":
+                return HasActiveMeasurement ? ("task", FormatIslandDelta("任务 ", "Task ", miniBaselineDelta)) : ("task", null);
+            default:
+                return (key, null);
+        }
+    }
+
     private void RefreshIslandView()
     {
         if (!IsInitialized) return;
@@ -66,12 +122,12 @@ public partial class MainWindow
             "login" or "runtime" or "network" or "layout" => "#F09380",
             _ => "#E1B663"
         });
-        IslandAmount.Text = data == null ? UiText.T("未同步", "—") : Money(data.Total);
+        IslandAmount.Text = FormatIslandPrimary();
 
-        var topModel = ModelSpendAnalytics.Summarize(data)?.TopModel;
-        if (topModel != null)
+        var (slot2Key, slot2Text) = FormatIslandSlot(preferences.IslandSlot2);
+        if (!string.IsNullOrEmpty(slot2Text))
         {
-            IslandModel.Text = $"{topModel.Name} {topModel.SharePercent:0}%";
+            IslandModel.Text = slot2Text;
             IslandModel.Visibility = Visibility.Visible;
             IslandModelSep.Visibility = Visibility.Visible;
         }
@@ -81,17 +137,10 @@ public partial class MainWindow
             IslandModelSep.Visibility = Visibility.Collapsed;
         }
 
-        string? rateText = null;
-        if (!preferences.HideAmounts)
+        var (slot3Key, slot3Text) = FormatIslandSlot(preferences.IslandSlot3);
+        if (!string.IsNullOrEmpty(slot3Text) && slot3Key != slot2Key)
         {
-            if (recentBurnRatePerHour.HasValue && recentBurnRatePerHour.Value > 0)
-                rateText = $"${recentBurnRatePerHour.Value:0.00}/h";
-            else if (miniTodayDelta.HasValue)
-                rateText = UiText.T("今 ", "Today ") + HistoryChart.Signed(miniTodayDelta.Value);
-        }
-        if (!string.IsNullOrEmpty(rateText))
-        {
-            IslandRate.Text = rateText;
+            IslandRate.Text = slot3Text;
             IslandRate.Visibility = Visibility.Visible;
             IslandRateSep.Visibility = Visibility.Visible;
         }
@@ -180,6 +229,98 @@ public partial class MainWindow
         IslandDrawerBody.Children.Add(actions);
     }
 
+    private void ApplyIslandPreset(string primary, string slot2, string slot3)
+    {
+        preferences.IslandPrimaryMetric = primary;
+        preferences.IslandSlot2 = slot2;
+        preferences.IslandSlot3 = slot3;
+        RefreshIslandView();
+        SavePreferences();
+        _ = RefreshMiniHistoryAsync();
+    }
+
+    private static string IslandOptionLabel(string key) => key switch
+    {
+        "total" => UiText.T("本月累计", "Monthly total"),
+        "today" => UiText.T("今日增量", "Today delta"),
+        "7d" => UiText.T("7天增量", "7d delta"),
+        "task" => UiText.T("任务增量", "Task delta"),
+        "model" => UiText.T("主力模型", "Top model"),
+        "budget" => UiText.T("预算进度 %", "Budget %"),
+        "rate" => UiText.T("消耗速率 $/h", "Burn rate $/h"),
+        "auto" => UiText.T("自动（速率/今日）", "Auto (rate/today)"),
+        _ => UiText.T("关闭", "Off")
+    };
+
+    private ContextMenu BuildIslandContextMenu()
+    {
+        var menu = new ContextMenu();
+        MenuItem ActionItem(ItemCollection items, string zh, string en, Action action)
+        {
+            var item = new MenuItem { Header = UiText.T(zh, en) };
+            item.Click += (_, _) => action();
+            items.Add(item);
+            return item;
+        }
+
+        ActionItem(menu.Items, "展开主面板", "Expand main panel", () => SetDisplayMode(preferences.MiniReturnMode == "compact" ? "compact" : "full"));
+        ActionItem(menu.Items, "切换至迷你数字模式", "Switch to mini mode", () => SetDisplayMode("mini"));
+        menu.Items.Add(new Separator());
+
+        var display = new MenuItem { Header = UiText.T("灵动岛显示", "Island display") };
+        void AddPreset(string zh, string en, string p, string s2, string s3)
+        {
+            var item = ActionItem(display.Items, zh, en, () => ApplyIslandPreset(p, s2, s3));
+            item.IsCheckable = true;
+            item.IsChecked = preferences.IslandPrimaryMetric == p && preferences.IslandSlot2 == s2 && preferences.IslandSlot3 == s3;
+        }
+        AddPreset("极简（仅金额）", "Minimal (amount only)", "total", "none", "none");
+        AddPreset("默认（金额 · 今日 · 模型）", "Default (amount · today · model)", "total", "today", "model");
+        AddPreset("专注（金额 · 任务 · 速率）", "Focus (amount · task · rate)", "total", "task", "rate");
+        display.Items.Add(new Separator());
+
+        void AddSlotMenu(string zh, string en, string currentKey, string[] keys, Action<string> select)
+        {
+            var sub = new MenuItem { Header = $"{UiText.T(zh, en)}：{IslandOptionLabel(currentKey)}" };
+            foreach (string key in keys)
+            {
+                var opt = new MenuItem
+                {
+                    Header = IslandOptionLabel(key),
+                    IsCheckable = true,
+                    IsChecked = currentKey == key,
+                    IsEnabled = key != "task" || HasActiveMeasurement
+                };
+                opt.Click += (_, _) => { select(key); RefreshIslandView(); SavePreferences(); _ = RefreshMiniHistoryAsync(); };
+                sub.Items.Add(opt);
+            }
+            display.Items.Add(sub);
+        }
+        AddSlotMenu("主数字", "Primary", preferences.IslandPrimaryMetric, new[] { "total", "today", "7d", "task" }, k => preferences.IslandPrimaryMetric = k);
+        AddSlotMenu("第二项", "Slot 2", preferences.IslandSlot2, new[] { "model", "today", "7d", "budget", "rate", "task", "none" }, k => preferences.IslandSlot2 = k);
+        AddSlotMenu("第三项", "Slot 3", preferences.IslandSlot3, new[] { "auto", "rate", "today", "budget", "model", "task", "none" }, k => preferences.IslandSlot3 = k);
+        display.Items.Add(new Separator());
+
+        var autoHover = ActionItem(display.Items, "悬停自动展开抽屉", "Auto-expand drawer on hover", () =>
+        {
+            preferences.IslandAutoExpandOnHover = !preferences.IslandAutoExpandOnHover;
+            SavePreferences();
+        });
+        autoHover.IsCheckable = true;
+        autoHover.IsChecked = preferences.IslandAutoExpandOnHover;
+        menu.Items.Add(display);
+
+        menu.Items.Add(new Separator());
+        ActionItem(menu.Items, HasActiveMeasurement ? "结束并保存计量" : "开始任务计量…", HasActiveMeasurement ? "End & save measurement" : "Start task measurement…", () => ToggleRecordPoint(this, new RoutedEventArgs()));
+        ActionItem(menu.Items, "本月 AI 战报…", "Monthly AI Digest…", () => OpenInsights(5));
+        ActionItem(menu.Items, "换肤与背景…", "Skins & background…", () => OpenSkins(this, new RoutedEventArgs()));
+        ActionItem(menu.Items, "设置…", "Settings…", OpenPreferences);
+        menu.Items.Add(new Separator());
+        ActionItem(menu.Items, "退出 Copilot Pulse", "Exit Copilot Pulse", Close);
+        UiText.Apply(menu);
+        return menu;
+    }
+
     private void IslandEnter(object sender, MouseEventArgs e)
     {
         EnsureIslandTimers();
@@ -220,7 +361,7 @@ public partial class MainWindow
 
     private void IslandContextMenu(object sender, MouseButtonEventArgs e)
     {
-        var menu = BuildSettingsMenu();
+        var menu = BuildIslandContextMenu();
         menu.PlacementTarget = IslandPill;
         menu.Placement = PlacementMode.Bottom;
         menu.IsOpen = true;

@@ -38,6 +38,7 @@ public partial class MainWindow
         MiniTools.Visibility = Visibility.Collapsed;
         RefreshOutlineGeometry();
         RefreshDisplayEffects();
+        UpdateTaskbarProgress();
         UpdateMainTimerInterval();
         if (mode == "island") { RefreshIslandView(); if (IsLoaded) Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle, new Action(PositionIslandAtTop)); }
         else if (IsLoaded) Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle, new Action(KeepOnCurrentScreen));

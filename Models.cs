@@ -93,7 +93,11 @@ public sealed class Preferences
     public bool CollapseZeroAccounts { get; set; } = true;
     public bool ShowModelSpend { get; set; } = true;
     public bool ShowInTaskbarWithProgress { get; set; } = true;
+    public string TaskbarProgressMode { get; set; } = "";
     public bool IslandAutoExpandOnHover { get; set; } = true;
+    public string IslandPrimaryMetric { get; set; } = "total";
+    public string IslandSlot2 { get; set; } = "today";
+    public string IslandSlot3 { get; set; } = "model";
     public bool SpikeAlertEnabled { get; set; }
     public int SpikeWindowMinutes { get; set; } = 15;
     public decimal SpikeAmount { get; set; } = 15m;

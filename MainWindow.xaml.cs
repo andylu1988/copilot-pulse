@@ -697,8 +697,21 @@ public partial class MainWindow : Window
         display.Items.Add(BuildDisplayModeMenu());
         display.Items.Add(BuildSkinMenu());
         var privacy = ActionItem(display.Items, "隐藏金额", "Hide amounts", ToggleAmountPrivacy); privacy.IsCheckable = true; privacy.IsChecked = preferences.HideAmounts;
-        var taskbar = ActionItem(display.Items, "任务栏预算进度条", "Taskbar budget progress", () => { preferences.ShowInTaskbarWithProgress = !preferences.ShowInTaskbarWithProgress; UpdateTaskbarProgress(); SavePreferences(); });
-        taskbar.IsCheckable = true; taskbar.IsChecked = preferences.ShowInTaskbarWithProgress;
+        string taskbarLabel = preferences.TaskbarProgressMode switch { "always" => UiText.T("始终显示", "Always"), "off" => UiText.T("关闭", "Off"), _ => UiText.T("仅主面板", "Main only") };
+        var taskbar = new MenuItem { Header = $"{UiText.T("任务栏进度条", "Taskbar progress")}：{taskbarLabel}" };
+        foreach (var (key, zh, en) in new[] { ("auto", "仅主面板（默认）", "Main panel only (default)"), ("always", "始终显示", "Always show"), ("off", "关闭", "Off") })
+        {
+            var opt = ActionItem(taskbar.Items, zh, en, () =>
+            {
+                preferences.TaskbarProgressMode = key;
+                preferences.ShowInTaskbarWithProgress = key != "off";
+                UpdateTaskbarProgress();
+                SavePreferences();
+            });
+            opt.IsCheckable = true;
+            opt.IsChecked = preferences.TaskbarProgressMode == key;
+        }
+        display.Items.Add(taskbar);
         var pin = new MenuItem { Header = UiText.T("始终置顶", "Always on top"), IsCheckable = true, IsChecked = Topmost }; pin.Click += TogglePin; display.Items.Add(pin);
         var desktop = Group("桌面与收纳", "Desktop & tuck");
         ActionItem(desktop.Items, "靠左并收纳", "Tuck left", () => TuckDesktopNow(false));

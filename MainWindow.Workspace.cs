@@ -25,7 +25,7 @@ public partial class MainWindow
     [DllImport("user32.dll", EntryPoint = "GetWindowLongW")] private static extern int ReadWindowStyle(IntPtr window, int index);
     [DllImport("user32.dll", EntryPoint = "SetWindowLongW")] private static extern int WriteWindowStyle(IntPtr window, int index, int value);
     [StructLayout(LayoutKind.Sequential)] private struct DesktopRect { public int Left, Top, Right, Bottom; }
-    private const string WhatsNewVersion = "1.19.0";
+    private const string WhatsNewVersion = "1.19.1";
     private void UpdateDesktopTimer()
     {
         if (closing || App.Demo || App.Smoke) { desktopTimer.Stop(); return; }
@@ -47,10 +47,10 @@ public partial class MainWindow
     }
     private void ShowWhatsNew()
     {
-        var window = new Window { Title = UiText.T("这次改了什么 · v1.19.0", "What's new · v1.19.0"), Width = 540, SizeToContent = SizeToContent.Height, Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner, Icon = BrandIcon.Window };
+        var window = new Window { Title = UiText.T("这次改了什么 · v1.19.1", "What's new · v1.19.1"), Width = 540, SizeToContent = SizeToContent.Height, Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner, Icon = BrandIcon.Window };
         var body = new StackPanel { Margin = new Thickness(24) }; _ = new UtilitySkin(window, body);
-        body.Children.Add(new TextBlock { Text = UiText.T("v1.19.0 更新要点", "What's new in v1.19.0"), FontSize = 22, Margin = new Thickness(0, 0, 0, 14) });
-        body.Children.Add(new TextBlock { Text = UiText.T("• 桌面灵动岛与任务栏预算进度条：新增顶边超薄胶囊「灵动岛」模式（悬停丝滑展开模型分布与快捷操作），以及可选的 Windows 任务栏图标预算进度条（绿/黄/红三色）\n• 本月 AI 战报与 24 小时编程生物钟：在洞察窗口「AI 战报」页自动生成月度汇总、峰值时段与极客作息称号，支持一键复制战报图片与高清 PNG 导出\n• 稳定性与性能优化：修复唤醒误报、.zip 原子回滚、毛玻璃缓存刷新、热力图连续阈值与任务并发问题，并优化渐变画刷与 CSV 导出性能", "• Dynamic Island & Windows Taskbar Progress: adds a top-edge pill Dynamic Island mode (hover drawer with model donut & quick actions) plus optional Windows taskbar budget progress\n• Monthly AI Digest & 24h Coding Rhythm: auto-generates a shareable monthly digest with peak coding hour, chronotype badge, and one-click PNG export\n• Reliability & perf fixes: fixes wake false alerts, atomic .zip rollback, frosted-glass invalidation, heatmap gap parity, task concurrency, and brush/CSV performance"), TextWrapping = TextWrapping.Wrap, LineHeight = 25 });
+        body.Children.Add(new TextBlock { Text = UiText.T("v1.19.1 更新要点", "What's new in v1.19.1"), FontSize = 22, Margin = new Thickness(0, 0, 0, 14) });
+        body.Children.Add(new TextBlock { Text = UiText.T("• 灵动岛 3 槽位自定义与专属右键菜单：默认展示「本月累计 · 今日增量 · 主力模型」，支持极简/默认/专注预设与任意指标组合（主面板菜单零膨胀）\n• 任务栏进度条 3 档智能模式：默认「仅主面板显示」，切到迷你或灵动岛模式时自动隐藏任务栏按钮，也可设为始终显示或关闭\n• 本月 AI 战报、默认矩阵雨皮肤与全量稳定性优化（x64 / ARM64 双架构双轨发布）", "• Customizable 3-slot Dynamic Island & dedicated context menu: defaults to Monthly Total · Today · Top Model, with Minimal/Default/Focus presets\n• 3-state smart Windows taskbar progress: defaults to Main Panel Only (auto-hides in Mini/Island modes), or Always / Off\n• Monthly AI Digest, Matrix default skin, and x64 / ARM64 dual-track releases"), TextWrapping = TextWrapping.Wrap, LineHeight = 25 });
         body.Children.Add(InsightUi.Button(UiText.T("打开桌面与收纳设置", "Open desktop & tuck settings"), () => { window.Close(); OpenWorkspace(); }));
         body.Children.Add(InsightUi.Button(UiText.T("知道了", "Got it"), () => window.Close()));
         window.Closed += (_, _) => { preferences.LastSeenVersion = WhatsNewVersion; SavePreferences(); };
@@ -301,8 +301,40 @@ public partial class MainWindow
             Toggle("边框显示数据新鲜度", "Show data freshness in the frame", preferences.FreshnessAppearance, v => { preferences.FreshnessAppearance = v; RefreshNumericState(); });
             Toggle("折叠零用量企业账户", "Collapse zero-usage enterprise cards", preferences.CollapseZeroAccounts, v => { preferences.CollapseZeroAccounts = v; lastAccountCardsSignature = null; if (data != null) RenderData(data); });
             Toggle("显示模型分类卡片", "Show model breakdown card", preferences.ShowModelSpend, v => { preferences.ShowModelSpend = v; lastAccountCardsSignature = null; if (data != null) RenderData(data); });
-            Toggle("在任务栏显示图标与预算进度条", "Show icon and budget progress on Windows taskbar", preferences.ShowInTaskbarWithProgress, v => { preferences.ShowInTaskbarWithProgress = v; UpdateTaskbarProgress(); });
-            Toggle("灵动岛悬停自动展开详情", "Auto-expand Dynamic Island on hover", preferences.IslandAutoExpandOnHover, v => { preferences.IslandAutoExpandOnHover = v; });
+            var taskbarRow = new Grid { Margin = new Thickness(0, 7, 0, 7) };
+            taskbarRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            taskbarRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var taskbarLbl = new TextBlock { Text = UiText.T("任务栏预算进度条", "Taskbar budget progress"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) };
+            taskbarLbl.SetResourceReference(TextBlock.ForegroundProperty, "SkinText");
+            string[] taskbarKeys = { "auto", "always", "off" };
+            string[] taskbarLabels = { UiText.T("仅主面板显示（迷你/灵动岛隐藏）", "Main panel only (hide in mini/island)"), UiText.T("始终显示", "Always show"), UiText.T("关闭", "Off") };
+            var taskbarCombo = new ComboBox { ItemsSource = taskbarLabels, SelectedIndex = Math.Max(0, Array.IndexOf(taskbarKeys, preferences.TaskbarProgressMode)), MinHeight = 28, Background = Brushes.White, Foreground = Brushes.Black };
+            taskbarCombo.SelectionChanged += (_, _) => { if (taskbarCombo.SelectedIndex >= 0) { preferences.TaskbarProgressMode = taskbarKeys[taskbarCombo.SelectedIndex]; preferences.ShowInTaskbarWithProgress = preferences.TaskbarProgressMode != "off"; UpdateTaskbarProgress(); SavePreferences(); } };
+            Grid.SetColumn(taskbarCombo, 1);
+            taskbarRow.Children.Add(taskbarLbl); taskbarRow.Children.Add(taskbarCombo);
+            options.Children.Add(taskbarRow);
+            var islandBox = new StackPanel { Margin = new Thickness(0, 6, 0, 6) };
+            var hoverCheck = new CheckBox { Content = new TextBlock { Text = UiText.T("灵动岛悬停自动展开详情", "Auto-expand Dynamic Island on hover"), TextWrapping = TextWrapping.Wrap }, IsChecked = preferences.IslandAutoExpandOnHover, Margin = new Thickness(0, 4, 0, 8) };
+            hoverCheck.SetResourceReference(Control.ForegroundProperty, "SkinText");
+            hoverCheck.Click += (_, _) => { preferences.IslandAutoExpandOnHover = hoverCheck.IsChecked == true; SavePreferences(); };
+            islandBox.Children.Add(hoverCheck);
+            void AddIslandCombo(string zh, string en, string current, string[] keys, Action<string> apply)
+            {
+                var row = new Grid { Margin = new Thickness(0, 4, 0, 4) };
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(86) });
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                var lbl = new TextBlock { Text = UiText.T(zh, en), VerticalAlignment = VerticalAlignment.Center, FontSize = 11.5 };
+                lbl.SetResourceReference(TextBlock.ForegroundProperty, "SkinText");
+                var combo = new ComboBox { ItemsSource = keys.Select(IslandOptionLabel).ToArray(), SelectedIndex = Math.Max(0, Array.IndexOf(keys, current)), MinHeight = 28, Background = Brushes.White, Foreground = Brushes.Black };
+                combo.SelectionChanged += (_, _) => { if (combo.SelectedIndex >= 0) { apply(keys[combo.SelectedIndex]); RefreshIslandView(); SavePreferences(); _ = RefreshMiniHistoryAsync(); } };
+                Grid.SetColumn(combo, 1);
+                row.Children.Add(lbl); row.Children.Add(combo);
+                islandBox.Children.Add(row);
+            }
+            AddIslandCombo("主数字", "Primary", preferences.IslandPrimaryMetric, new[] { "total", "today", "7d", "task" }, k => preferences.IslandPrimaryMetric = k);
+            AddIslandCombo("第二项", "Slot 2", preferences.IslandSlot2, new[] { "model", "today", "7d", "budget", "rate", "task", "none" }, k => preferences.IslandSlot2 = k);
+            AddIslandCombo("第三项", "Slot 3", preferences.IslandSlot3, new[] { "auto", "rate", "today", "budget", "model", "task", "none" }, k => preferences.IslandSlot3 = k);
+            options.Children.Add(new Expander { Header = UiText.T("灵动岛显示自定义", "Dynamic Island display"), Content = islandBox, Margin = new Thickness(0, 6, 0, 0) });
             var presets = new StackPanel(); AddDesktopPresets(presets, window);
             options.Children.Add(new Expander { Header = UiText.T("桌面显示预设", "Desktop display presets"), Content = presets, Margin = new Thickness(0, 12, 0, 0) });
             return options;

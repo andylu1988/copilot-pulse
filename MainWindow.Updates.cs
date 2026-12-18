@@ -175,7 +175,12 @@ public partial class MainWindow
     private void UpdateTaskbarProgress()
     {
         if (!IsInitialized) return;
-        bool show = preferences.ShowInTaskbarWithProgress;
+        bool show = preferences.TaskbarProgressMode switch
+        {
+            "always" => true,
+            "off" => false,
+            _ => preferences.DisplayMode is not ("mini" or "island")
+        };
         if (ShowInTaskbar != show) ShowInTaskbar = show;
         if (!show || data?.Ok != true)
         {

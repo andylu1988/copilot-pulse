@@ -17,7 +17,7 @@ public partial class MainWindow
     private IReadOnlyList<HistoryFrame>? demoHistory;
     private int miniRevision;
     private DateTimeOffset miniHistoryUpdated;
-    private decimal? miniBaselineDelta, miniTrendDelta, miniTodayDelta, miniSecondaryDelta, recentBurnRatePerHour, recentSpikeDelta;
+    private decimal? miniBaselineDelta, miniTrendDelta, miniTodayDelta, mini7dDelta, miniSecondaryDelta, recentBurnRatePerHour, recentSpikeDelta;
     private bool ShowMiniHistoryDelta => !ShowMiniTaskDelta && !string.IsNullOrEmpty(preferences.MiniHistoryRange);
     private string MiniMetricCaption => ShowMiniTaskDelta ? UiText.T("任务增量", "TASK DELTA") : ShowMiniHistoryDelta ? UiText.Range(preferences.MiniHistoryRange) + UiText.T("增量", " DELTA") : UiText.T("本月累计", "MONTH TO DATE");
     private bool HasActiveMeasurement => DateTimeOffset.TryParse(preferences.MeasurementBaselineUtc, out _);
@@ -59,7 +59,9 @@ public partial class MainWindow
             if (secondaryRange is "total" or "task" or "rate" or "model") secondaryRange = "today";
             var secondaryStart = HistoryRanges.Start(secondaryRange, now); var secondaryEnd = HistoryRanges.End(secondaryRange, now);
             var spikeStart = now.AddMinutes(-Math.Max(60, preferences.SpikeWindowMinutes));
-            var sharedStart = new[] { miniStart, todayStart, secondaryStart, spikeStart }.Min();
+            bool need7d = preferences.DisplayMode == "island" && (preferences.IslandPrimaryMetric == "7d" || preferences.IslandSlot2 == "7d");
+            var weekStart = need7d ? HistoryRanges.Start("7d", now) : todayStart;
+            var sharedStart = new[] { miniStart, todayStart, secondaryStart, spikeStart, weekStart }.Min();
             var sharedEnd = new[] { miniEnd, now, secondaryEnd }.Max();
             var sharedFrames = demoHistory ?? (history == null ? Array.Empty<HistoryFrame>() : await Task.Run(() => history.ReadRange(sharedStart, sharedEnd)));
             var miniFrames = sharedFrames.Where(f => f.Time >= miniStart && f.Time <= miniEnd).ToArray();
@@ -68,6 +70,7 @@ public partial class MainWindow
             miniSecondaryDelta = HistoryMath.BaselineNetChange(sharedFrames.Where(f => f.Time >= secondaryStart && f.Time <= secondaryEnd).ToArray(), null);
             miniTrendDelta = HistoryMath.BaselineNetChange(miniFrames, null);
             miniTodayDelta = HistoryMath.BaselineNetChange(todayFrames, null);
+            mini7dDelta = need7d ? HistoryMath.BaselineNetChange(sharedFrames.Where(f => f.Time >= weekStart && f.Time <= now).ToArray(), null) : null;
             recentBurnRatePerHour = UsageInsights.RecentTotalRate(sharedFrames, TimeSpan.FromHours(1), now)?.PerHour;
             recentSpikeDelta = preferences.SpikeAlertEnabled ? UsageInsights.RecentSpikeDelta(sharedFrames, preferences.SpikeWindowMinutes, now) : null;
             BaselinePanel.Visibility = hasBaseline ? Visibility.Visible : Visibility.Collapsed;

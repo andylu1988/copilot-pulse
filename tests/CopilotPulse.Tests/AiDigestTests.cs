@@ -70,4 +70,43 @@ public sealed class AiDigestTests
         var second = ReminderCoordinator.Evaluate(new ReminderEvaluationInput(data2, "", later, now, false, TimeZoneInfo.Utc, 15m), state, prefs, warnings);
         Assert.Single(second.Notifications);
     }
+
+    [Fact]
+    public void SettingsPolicy_NormalizesDynamicIslandSlots()
+    {
+        var valid = new Preferences { IslandPrimaryMetric = "7d", IslandSlot2 = "budget", IslandSlot3 = "none" };
+        SettingsPolicy.Normalize(valid);
+        Assert.Equal("7d", valid.IslandPrimaryMetric);
+        Assert.Equal("budget", valid.IslandSlot2);
+        Assert.Equal("none", valid.IslandSlot3);
+
+        var invalid = new Preferences { IslandPrimaryMetric = "bogus", IslandSlot2 = "bad", IslandSlot3 = "unknown" };
+        SettingsPolicy.Normalize(invalid);
+        Assert.Equal("total", invalid.IslandPrimaryMetric);
+        Assert.Equal("today", invalid.IslandSlot2);
+        Assert.Equal("model", invalid.IslandSlot3);
+    }
+
+    [Fact]
+    public void SettingsPolicy_NormalizesAndMigratesTaskbarProgressMode()
+    {
+        var defaultPrefs = new Preferences();
+        SettingsPolicy.Normalize(defaultPrefs);
+        Assert.Equal("auto", defaultPrefs.TaskbarProgressMode);
+        Assert.True(defaultPrefs.ShowInTaskbarWithProgress);
+
+        var legacyOff = new Preferences { ShowInTaskbarWithProgress = false, TaskbarProgressMode = "" };
+        SettingsPolicy.Normalize(legacyOff);
+        Assert.Equal("off", legacyOff.TaskbarProgressMode);
+        Assert.False(legacyOff.ShowInTaskbarWithProgress);
+
+        var always = new Preferences { TaskbarProgressMode = "always" };
+        SettingsPolicy.Normalize(always);
+        Assert.Equal("always", always.TaskbarProgressMode);
+        Assert.True(always.ShowInTaskbarWithProgress);
+
+        var invalid = new Preferences { TaskbarProgressMode = "weird" };
+        SettingsPolicy.Normalize(invalid);
+        Assert.Equal("auto", invalid.TaskbarProgressMode);
+    }
 }
