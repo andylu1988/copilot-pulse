@@ -41,7 +41,7 @@ internal static class PlatformRuntime
     internal static bool IsArm64Os => OsArchitecture == Architecture.Arm64;
     internal static bool IsEmulatedOnArm64 => IsArm64Os && !IsArm64Process;
 
-    internal static string InstallerArch(Architecture osArchitecture) => osArchitecture == Architecture.Arm64 ? "arm64" : "x64";
+    internal static string InstallerArch(Architecture osArchitecture) => osArchitecture == Architecture.Arm64 ? "arm64" : osArchitecture == Architecture.X86 ? "x86" : "x64";
 
     internal static PowerSnapshot CurrentPower()
     {
@@ -64,6 +64,8 @@ internal static class PlatformRuntime
             return english ? "Windows ARM64 · Native Optimized" : "Windows ARM64 · 原生性能优化版";
         if (osArchitecture == Architecture.Arm64)
             return english ? "Windows x64 (Emulated on ARM64 · Native available)" : "Windows x64（ARM64 仿真运行 · 可升级原生版）";
+        if (processArchitecture == Architecture.X86 && osArchitecture == Architecture.X86)
+            return "Windows x86";
         return "Windows x64";
     }
 

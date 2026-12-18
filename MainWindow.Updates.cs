@@ -159,6 +159,7 @@ public partial class MainWindow
             string secondary = key == "total" ? UiText.T("本月 ", "Month ") + (data == null ? "—" : Money(data.Total))
                 : key == "task" ? UiText.T("任务 Δ ", "Task Δ ") + FormatDelta(miniBaselineDelta)
                 : key == "rate" ? UiText.T("速率 ", "Rate ") + (preferences.HideAmounts ? "••••" : recentBurnRatePerHour.HasValue ? $"${recentBurnRatePerHour.Value:0.00}/h" : "—")
+                : key == "model" ? (ModelSpendAnalytics.Summarize(data)?.TopModel is { } top ? UiText.T($"主力 {top.Name} {top.SharePercent:0}%", $"Top {top.Name} {top.SharePercent:0}%") : UiText.T("主力 —", "Top —"))
                 : UiText.Range(key) + " Δ " + FormatDelta(key == "today" ? miniTodayDelta : miniSecondaryDelta);
             mini = (warningActive ? "⚠ " : "") + secondary;
             MiniUsageProgress.FontWeight = warningActive ? FontWeights.Bold : FontWeights.SemiBold;

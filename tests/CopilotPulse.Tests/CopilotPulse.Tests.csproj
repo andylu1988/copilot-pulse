@@ -25,6 +25,7 @@
     <Compile Include="..\..\History.cs" Link="Source\History.cs" />
     <Compile Include="..\..\IntegrationService.cs" Link="Source\IntegrationService.cs" />
     <Compile Include="..\..\Models.cs" Link="Source\Models.cs" />
+    <Compile Include="..\..\ModelSpendAnalytics.cs" Link="Source\ModelSpendAnalytics.cs" />
     <Compile Include="..\..\MonthlyArchiveService.cs" Link="Source\MonthlyArchiveService.cs" />
     <Compile Include="..\..\PlatformRuntime.cs" Link="Source\PlatformRuntime.cs" />
     <Compile Include="..\..\QuotaForecasting.cs" Link="Source\QuotaForecasting.cs" />

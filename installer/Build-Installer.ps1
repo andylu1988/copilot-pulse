@@ -1,7 +1,7 @@
-param(
+﻿param(
     [Parameter(Mandatory)][string]$CompilerPath,
     [Parameter(Mandatory)][string]$WebViewBootstrapper,
-    [ValidateSet('win-x64','win-arm64')][string]$Runtime = 'win-x64',
+    [ValidateSet('win-x64','win-x86','win-arm64')][string]$Runtime = 'win-x64',
     [string]$OutputDirectory = (Join-Path $PSScriptRoot '..\..\CopilotPulse-Installer'),
     [string]$BuildDirectory = (Join-Path $PSScriptRoot '..\..\..\work\installer-build'),
     [string]$PackageCache,
@@ -13,7 +13,7 @@ param(
     [string]$TimestampUrl = 'http://timestamp.digicert.com'
 )
 $ErrorActionPreference = 'Stop'
-$arch = if ($Runtime -eq 'win-arm64') { 'arm64' } else { 'x64' }
+$arch = if ($Runtime -eq 'win-arm64') { 'arm64' } elseif ($Runtime -eq 'win-x86') { 'x86' } else { 'x64' }
 $compiler = (Resolve-Path -LiteralPath $CompilerPath).Path
 $bootstrapper = (Resolve-Path -LiteralPath $WebViewBootstrapper).Path
 if ([IO.Path]::GetFileName($bootstrapper) -ne 'MicrosoftEdgeWebview2Setup.exe') {

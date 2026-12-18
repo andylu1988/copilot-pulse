@@ -1,5 +1,5 @@
 #ifndef AppVersion
-  #define AppVersion "1.17.1"
+  #define AppVersion "1.18.0"
 #endif
 #ifndef AppArch
   #define AppArch "x64"
@@ -36,6 +36,8 @@ PrivilegesRequired=lowest
 #if AppArch == "arm64"
 ArchitecturesAllowed=arm64
 ArchitecturesInstallIn64BitMode=arm64
+#elif AppArch == "x86"
+ArchitecturesAllowed=x86compatible
 #else
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible

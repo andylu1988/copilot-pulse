@@ -43,7 +43,7 @@ public static class SettingsPolicy
         p.MiniReturnMode = p.MiniReturnMode is "compact" or "full" ? p.MiniReturnMode : p.Compact ? "compact" : "full";
         p.MiniHistoryRange = string.IsNullOrWhiteSpace(p.MiniHistoryRange) ? "" : HistoryRanges.Normalize(p.MiniHistoryRange);
         if (p.MiniShowRecordDelta) p.MiniHistoryRange = "";
-        if (p.MiniSecondaryMetric is not ("auto" or "total" or "task" or "today" or "24h" or "7d" or "month" or "rate")) p.MiniSecondaryMetric = "auto";
+        if (p.MiniSecondaryMetric is not ("auto" or "total" or "task" or "today" or "24h" or "7d" or "month" or "rate" or "model")) p.MiniSecondaryMetric = "auto";
         if (!string.IsNullOrWhiteSpace(p.MeasurementBaselineUtc))
         {
             if (DateTimeOffset.TryParse(p.MeasurementBaselineUtc, CultureInfo.InvariantCulture, DateTimeStyles.AllowWhiteSpaces | DateTimeStyles.AssumeUniversal, out var baseline)) p.MeasurementBaselineUtc = baseline.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture);

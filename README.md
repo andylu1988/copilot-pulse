@@ -2,17 +2,36 @@
 
 **把 Copilot 用量放在桌面上，让每一次增长都看得见。 / Copilot usage at a glance on your desktop.**
 
-Windows 桌面小组件，读取 Microsoft 内部 Copilot Consumption 页面，显示 Overall 月度累计、历史趋势、预算节奏、任务计量观测增量与短时突增预警。支持完整 / 紧凑 / 迷你模式、22 套皮肤、中英文界面、Webhook / 状态摘要导出与本机持久化记录。
+Windows 桌面小组件，读取 Microsoft 内部 Copilot Consumption 页面，显示 Overall 月度累计、模型分类 Cost 构成（矢量环形图）、历史趋势、预算节奏、任务计量观测增量与短时突增预警。支持完整 / 紧凑 / 迷你模式、Proxima 账户、22 套皮肤、中英文界面、Webhook / 状态摘要导出与本机持久化记录。
 
-**当前正式版：v1.17.1 · 2026-12-09 · Windows x64 / ARM64**
+**当前正式版：v1.18.0 · 2026-12-18 · Windows x64 / x86 / ARM64**
 
-[正式版下载](https://github.com/andylu1988/copilot-pulse/releases/latest) · [v1.17.1 发布介绍](docs/RELEASE-v1.17.1.md) · [1.12.0 之后全部更新](docs/UPDATES-SINCE-v1.12.0.md) · [中文指南](docs/USER-GUIDE.zh-CN.md) · [English guide](docs/USER-GUIDE.en.md) · [English](#v1171-highlights-budget-pacing-spike-alerts--power-optimizations)
+[正式版下载](https://github.com/andylu1988/copilot-pulse/releases/latest) · [v1.18.0 发布介绍](docs/RELEASE-v1.18.0.md) · [v1.17.1 发布介绍](docs/RELEASE-v1.17.1.md) · [1.12.0 之后全部更新](docs/UPDATES-SINCE-v1.12.0.md) · [中文指南](docs/USER-GUIDE.zh-CN.md) · [English guide](docs/USER-GUIDE.en.md) · [English](#v1180-highlights-redesigned-source-model-spend-donut--proxima-support)
 
-> 下方均为当前 v1.17.1 实际 WPF 控件渲染的 Matrix 皮肤截图，使用隔离的虚构账户、金额、任务和日期。静态截图是动画的一帧；正式菜单没有只读演示入口。 / Screenshots use the actual v1.17.1 WPF app, Matrix skin and isolated fictional data.
+> 下方截图均由当前版本实际 WPF 控件结合 Matrix 皮肤与隔离虚构数据渲染。静态截图是动画的一帧；正式菜单没有只读演示入口。 / Screenshots use the actual WPF app, Matrix skin and isolated fictional data.
 
 ---
 
-## v1.17.1 新特性：预算节奏、短时突增告警与省电性能升级
+## v1.18.0 新特性：新版数据源适配、模型构成环图与 Proxima 支持
+
+**v1.18.0 已发布。** 适配改版后的 GitHub Copilot Consumption 页面，新增原生矢量模型分布环形图、Proxima 账户识别与 `x64 / x86 / ARM64` 三架构安装包。详见 [v1.18.0 完整发布说明](docs/RELEASE-v1.18.0.md)。
+
+- **新版数据源与 Proxima 账户支持**：兼容改版页面标题、后置徽章布局与异步加载的 `GitHub Copilot spend` 卡片；新增紫色 `PROXIMA` 徽章并展示 `Shared / Dedicated Proxima stamp`。
+- **主面板「模型构成」左环右表玻璃卡片**：紧凑模式与完整模式均展示 `96×96` 矢量环形图与 5 项明细，悬停扇区微幅外扩高亮、点击直达详情，支持「设置 → 外观」开关与隐私脱敏。
+- **洞察窗口「模型分布」与历史快照增量**：「用量预估」新增「模型分布」页，展示 `168×168` 环形图、实时总额 vs 前日归因差额、去重历史快照日变化及 PNG 报告导出。
+- **迷你「主力模型」与三架构发布**：迷你副指标新增「主力模型」；`status-summary.json` 透出 `TopModelName` / `TopModelSharePercent` / `Models`；CI/Release 支持 Windows `x64`、`x86` 与原生 `ARM64` 安装包。
+
+![紧凑面板：左环右表模型构成卡片](docs/screenshots/v1.18.0/v118-compact-model-donut-zh-CN.png)
+
+![完整面板：模型构成卡片与 Proxima 账户](docs/screenshots/v1.18.0/v118-full-model-proxima-zh-CN.png)
+
+![洞察窗口：模型分布环形图与快照变化](docs/screenshots/v1.18.0/v118-insights-models-zh-CN.png)
+
+![迷你模式：主力模型副指标](docs/screenshots/v1.18.0/v118-mini-top-model-zh-CN.png)
+
+---
+
+## v1.17.1 特性回顾：预算节奏、短时突增告警与省电性能升级
 
 **v1.17.1 已发布。** 在 [v1.16.0](docs/RELEASE-v1.16.0.md) 完成原子写入、结构化 DOM+文本双通道解析、XAML/MVVM 现代化重构与自动化双架构 CI/Release 的基础上，v1.17.1 进一步带来界面信息降噪、预算节奏把控、任务模板聚合、Webhook 与深度省电。详见 [v1.17.1 完整发布说明](docs/RELEASE-v1.17.1.md)。
 
@@ -114,7 +133,7 @@ Windows 桌面小组件，读取 Microsoft 内部 Copilot Consumption 页面，�
 
 ## 安装、登录与数据 / Installation, sign-in and data
 
-1. 当前正式版为 [v1.17.1](https://github.com/andylu1988/copilot-pulse/releases/tag/v1.17.1)，支持 Windows 10 1809+ / Windows 11（提供 `x64` 与原生 `ARM64` 自包含安装包），需 WebView2。
+1. 当前正式版为 [v1.18.0](https://github.com/andylu1988/copilot-pulse/releases/tag/v1.18.0)，支持 Windows 10 1809+ / Windows 11（提供 `x64`、`x86` 与原生 `ARM64` 自包含安装包），需 WebView2。
 2. 启动后点击 **连接 Microsoft 账户**，使用自己的、有源站权限的公司账户完成官方登录，等待首个成功同步。
 3. WebView2 尝试 Windows 公司账户 SSO，不保证复用浏览器会话或 PRT。安装包不含作者账号、会话或密钥。
 4. 正式版支持每小时检查、按系统架构（`x64` / `ARM64`）匹配下载、SHA-256 校验、48 小时提醒期及静默安装重启客户端；Windows 无需重启（Windows on ARM 上的旧版 x64 仿真安装会自动升级切换至原生 ARM64 版）。
@@ -127,9 +146,24 @@ Windows 桌面小组件，读取 Microsoft 内部 Copilot Consumption 页面，�
 
 这是个人开发的非官方辅助工具，金额为源页面 INTERNAL USD，请以源站为准。本地文件未额外加密；匿名任务导出仍含时间、金额和任务 ID，分享前应检查。诊断报告、状态摘要及 Webhook 负载均排除账户、登录名、凭据、Cookie 和网页正文。
 
-Install the stable `x64` or native `ARM64` release ([v1.17.1](https://github.com/andylu1988/copilot-pulse/releases/tag/v1.17.1)), connect your own authorized corporate account, and wait for synchronization. WebView2 attempts Windows-account SSO; browser-session/PRT reuse is not guaranteed. No author credentials are included. Stable clients support hourly architecture-aware update checks (`x64` / `arm64`, migrating emulated ARM64 installs to native `arm64`), SHA-256 checksum verification, and silent install + app restart; unopened notices trigger unattended installation after 48 hours. Local unencrypted history, task, sampling, preference, and optional `status-summary.json` files survive upgrades and uninstalls; missing gaps cannot be backfilled. This is an unofficial observation tool; source readings remain authoritative.
+Install the stable `x64`, `x86`, or native `ARM64` release ([v1.18.0](https://github.com/andylu1988/copilot-pulse/releases/tag/v1.18.0)), connect your own authorized corporate account, and wait for synchronization. WebView2 attempts Windows-account SSO; browser-session/PRT reuse is not guaranteed. No author credentials are included. Stable clients support hourly architecture-aware update checks (`x64` / `x86` / `arm64`, migrating emulated ARM64 installs to native `arm64`), SHA-256 checksum verification, and silent install + app restart; unopened notices trigger unattended installation after 48 hours. Local unencrypted history, task, sampling, preference, and optional `status-summary.json` files survive upgrades and uninstalls; missing gaps cannot be backfilled. This is an unofficial observation tool; source readings remain authoritative.
 
 ---
+
+## v1.18.0 highlights: redesigned source, model spend donut & Proxima support
+
+**v1.18.0 is available.** Native Windows `x64`, `x86`, and `ARM64` self-contained installers are published on GitHub with automated multi-architecture Releases and SHA-256 manifests ([full v1.18.0 release notes](docs/RELEASE-v1.18.0.md)).
+
+- **Redesigned source & Proxima support**: Adapts to the updated consumption headings, post-login account badges, `Proxima account` (`Shared/Dedicated Proxima stamp`), and waits for async `GitHub Copilot spend` rendering.
+- **Main-panel Model Breakdown donut card**: Both compact and full modes display a skin-native `96×96` vector donut + 5-row legend with hover slice highlight and click-to-open details (toggleable in **Settings → Appearance**, masked under **Hide amounts**).
+- **Insights Models tab & deduplicated history**: `168×168` vector donut chart comparing live MTD vs prior-day attributed spend and unattributed delta, per-model snapshot delta, and PNG report export.
+- **Mini Top Model & integrations**: New `Top model` secondary metric in mini mode and `TopModelName` / `TopModelSharePercent` / `Models` fields in `status-summary.json`.
+
+![Compact panel: Model Breakdown donut card](docs/screenshots/v1.18.0/v118-compact-model-donut-en.png)
+
+![Full panel: Model Breakdown and Proxima account](docs/screenshots/v1.18.0/v118-full-model-proxima-en.png)
+
+![Insights window: Models donut chart and snapshot delta](docs/screenshots/v1.18.0/v118-insights-models-en.png)
 
 ## v1.17.1 highlights: budget pacing, spike alerts & power optimizations
 
@@ -155,6 +189,6 @@ Install the stable `x64` or native `ARM64` release ([v1.17.1](https://github.com
 
 ## Build & Verify
 
-- **Node parser tests**: `node --test tests/parser.test.cjs` (**18/18**)
-- **xUnit unit tests**: `dotnet test tests/CopilotPulse.Tests/CopilotPulse.Tests.csproj -c Release` (**42/42**)
-- **Windows publish**: `dotnet publish CopilotPulse.csproj -c Release -r win-x64 --self-contained true` (or `-r win-arm64`), or run `powershell -ExecutionPolicy Bypass -File .\scripts\Verify-Local.ps1` on Windows to verify tests, multi-arch builds, GUI captures, Review Harnesses, WebView2 SSO, and Inno Setup packaging. Do not distribute local profiles, account sessions, personal history, or credentials.
+- **Node parser tests**: `node --test tests/parser.test.cjs` (**22/22**)
+- **xUnit unit tests**: `dotnet test tests/CopilotPulse.Tests/CopilotPulse.Tests.csproj -c Release` (**45/45**)
+- **Windows publish**: `dotnet publish CopilotPulse.csproj -c Release -r win-x64 --self-contained true` (or `-r win-x86`, `-r win-arm64`), or run `powershell -ExecutionPolicy Bypass -File .\scripts\Verify-Local.ps1` on Windows to verify tests, multi-arch builds, GUI captures, Review Harnesses, WebView2 SSO, and Inno Setup packaging. Do not distribute local profiles, account sessions, personal history, or credentials.

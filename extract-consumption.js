@@ -14,34 +14,86 @@
     return null;
   }
 
+  function parseModelSpend(lines, section) {
+    const start = lines.findIndex((s, idx) => idx < section && /^GitHub Copilot spend$/i.test(s));
+    if (start < 0) return null;
+    const singleMoney = new RegExp('^(.+?)\\s+' + money + '$');
+    const exactMoney = new RegExp('^' + money + '$');
+    const terminator = /^(?:Partial coverage\.?|Chart based on prior day data|Open My AI Spend.*)$/i;
+    const footnote = /^(?:Internal USD cost|Your month-to-date)/i;
+    let partialCoverage = false;
+    let priorDay = false;
+    const models = [];
+    const seen = new Set();
+    let ended = false;
+    for (let i = start + 1; i < section; i++) {
+      const line = lines[i];
+      if (/^Partial coverage\.?$/i.test(line)) { partialCoverage = true; ended = true; continue; }
+      if (/^Chart based on prior day data$/i.test(line)) { priorDay = true; ended = true; continue; }
+      if (terminator.test(line)) { ended = true; continue; }
+      if (ended) continue;
+      let name = '';
+      let rawCost = null;
+      const single = line.match(singleMoney);
+      if (single) {
+        name = single[1].trim();
+        rawCost = single[2];
+      } else if (i + 1 < section && !terminator.test(lines[i + 1])) {
+        const nextMoney = lines[i + 1].match(exactMoney);
+        if (nextMoney) {
+          name = line.trim();
+          rawCost = nextMoney[1];
+          i++;
+        }
+      }
+      if (!name || rawCost === null || name.startsWith('$') || footnote.test(name)) continue;
+      const cost = number(rawCost);
+      const key = name.toLowerCase();
+      if (!Number.isFinite(cost) || cost < 0 || seen.has(key)) return null;
+      seen.add(key);
+      models.push({ name, cost });
+    }
+    if (!models.length) return null;
+    return { models, partialCoverage, priorDay };
+  }
+
   function parseText(raw) {
     const lines = String(raw || '').replace(/\u00a0/g, ' ').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
     const text = lines.join('\n');
-    const totalMatch = text.match(new RegExp('Your month-to-date consumption\\s*:?\\s*' + money, 'i'));
-    const section = lines.findIndex(s => /^Month-to-date consumption by enterprise$/i.test(s));
+    const totalMatch = text.match(new RegExp('Your month-to-date(?:\\s+GitHub\\s+Copilot)?\\s+consumption\\s*:?\\s*' + money, 'i'));
+    const section = lines.findIndex(s => /^Month-to-date consumption by (?:GitHub )?enterprise$/i.test(s));
     if (!totalMatch || section < 0) {
       const loading = lines.some(s => /^loading[.\u2026]*$/i.test(s));
       const signIn = !loading && lines.some(s => /^sign in(?:\s+with\s+microsoft)?$/i.test(s));
       return { ok: false, reason: signIn ? 'login' : 'missing-section' };
     }
     const accounts = [];
+    const badge = /^(EMU account|GitHub\.com account|Proxima account)$/i;
+    const stampPattern = /^((?:Shared|Dedicated)\s+Proxima\s+stamp)$/i;
     for (let i = section + 1; i < lines.length; i++) {
       const loginInfo = matchLoginAt(lines, i);
       if (!loginInfo) continue;
       let previous = i - 1;
-      const badge = /^(EMU account|GitHub\.com account)$/i;
-      const kind = badge.test(lines[previous] || '') ? lines[previous--] : '';
+      let kind = badge.test(lines[previous] || '') ? lines[previous--] : '';
       const name = lines[previous] || '';
       let end = loginInfo.contentStart;
       while (end < lines.length && !matchLoginAt(lines, end)) end++;
-      const content = lines.slice(loginInfo.contentStart, end).join('\n');
+      const contentLines = lines.slice(loginInfo.contentStart, end);
+      if (!kind) {
+        const inlineBadge = contentLines.find(l => badge.test(l));
+        if (inlineBadge) kind = inlineBadge;
+      }
+      const stampLine = contentLines.find(l => stampPattern.test(l));
+      const content = contentLines.join('\n');
       const cost = content.match(new RegExp(money + '\\s*internal cost', 'i'));
       const limit = content.match(new RegExp('Monthly limit\\s*\\(not a budget\\)\\s*:?\\s*' + money, 'i'));
       const standardLimit = !limit && /Monthly limit\s*\(not a budget\)(?:\s*:\s*|\s*\n\s*|\s+)Standard(?:\n|$)/i.test(content);
       const percentage = content.match(/([\d,]+(?:\.\d+)?)\s*%\s*consumed/i);
       if (!name || !cost || (!limit && !standardLimit) || !percentage) return { ok: false, reason: 'incomplete-account' };
-      const account = { name, login: loginInfo.login, kind: kind || (name.includes('(EMU)') ? 'EMU account' : 'GitHub.com account'), cost: number(cost[1]), limit: limit ? number(limit[1]) : null, percent: number(percentage[1]) };
+      const fallbackKind = name.includes('(EMU)') ? 'EMU account' : /\.ghe\.com$/i.test(name) ? 'Proxima account' : 'GitHub.com account';
+      const account = { name, login: loginInfo.login, kind: kind || fallbackKind, cost: number(cost[1]), limit: limit ? number(limit[1]) : null, percent: number(percentage[1]) };
       if (standardLimit) account.limitLabel = 'Standard';
+      if (stampLine) account.stamp = stampLine;
       accounts.push(account);
       i = end - 1;
     }
@@ -49,10 +101,22 @@
     const total = number(totalMatch[1]);
     if (!Number.isFinite(total) || accounts.some(a => !Number.isFinite(a.cost) || (a.limit === null ? a.limitLabel !== 'Standard' : !Number.isFinite(a.limit) || a.limit < 0) || !Number.isFinite(a.percent) || a.cost < 0 || a.percent < 0)) return { ok: false, reason: 'invalid-values' };
     if (new Set(accounts.map(a => a.name + '/' + a.login)).size !== accounts.length) return { ok: false, reason: 'duplicate-accounts' };
-    const count = text.match(/across\s+(\d+)\s+enterprises?\s+with consumption/i);
+    const count = text.match(/across\s+(\d+)\s+(?:GitHub\s+)?enterprises?(?:\s+(?:accounts?|with consumption))?/i);
     if (count && Number(count[1]) !== accounts.length) return { ok: false, reason: 'incomplete-accounts' };
     if (Math.abs(total - accounts.reduce((sum, a) => sum + a.cost, 0)) > 0.02 + accounts.length * 0.01) return { ok: false, reason: 'total-mismatch' };
-    return { ok: true, total, accounts };
+    const result = { ok: true, total, accounts };
+    const retrievedLine = lines.slice(0, section).find(s => /^Data retrieved\s+(.+)$/i.test(s));
+    if (retrievedLine) {
+      const m = retrievedLine.match(/^Data retrieved\s+(.+)$/i);
+      if (m) result.dataRetrievedLabel = m[1].trim();
+    }
+    const modelSpend = parseModelSpend(lines, section);
+    if (modelSpend) {
+      result.models = modelSpend.models;
+      result.modelSpendPartialCoverage = modelSpend.partialCoverage;
+      result.modelSpendPriorDay = modelSpend.priorDay;
+    }
+    return result;
   }
 
   function isHiddenElement(el) {

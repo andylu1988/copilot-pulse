@@ -25,7 +25,7 @@ public partial class MainWindow : Window
     private Consumption? data;
     private string status = "connecting";
     private DateTimeOffset nextRefresh;
-    private bool paused, closing, monitorDeferred, zeroAccountsExpanded;
+    private bool paused, closing, monitorDeferred, zeroAccountsExpanded, modelSpendExpanded;
     private int failures;
     private string? lastAccountCardsSignature;
     private static readonly CultureInfo Us = CultureInfo.GetCultureInfo("en-US");
@@ -148,8 +148,20 @@ public partial class MainWindow : Window
                 Ok = true, Total = 1234.56m, FetchedAt = DateTimeOffset.Now,
                 Accounts = new() {
                     new Account { Name = "Example Enterprise", Kind = "EMU account", Login = "demo-emu", Cost = 1200m, Limit = 100000, Percent = 1.20 },
-                    new Account { Name = "Example Organization", Kind = "GitHub.com account", Login = "demo-user", Cost = 34.56m, Limit = 100000, Percent = 0.03 }
-                }
+                    new Account { Name = "Example Organization", Kind = "GitHub.com account", Login = "demo-user", Cost = 34.56m, Limit = 100000, Percent = 0.03 },
+                    new Account { Name = "example.ghe.com", Kind = "Proxima account", Stamp = "Shared Proxima stamp", Login = "demo-proxima", Cost = 0m, Limit = 10000, Percent = 0.00 }
+                },
+                Models = new()
+                {
+                    new ModelSpend { Name = "Gemini", Cost = 682.10m },
+                    new ModelSpend { Name = "MAI Code", Cost = 294.40m },
+                    new ModelSpend { Name = "Avocet", Cost = 112.80m },
+                    new ModelSpend { Name = "Sol", Cost = 48.20m },
+                    new ModelSpend { Name = "Other", Cost = 16.50m }
+                },
+                ModelSpendPartialCoverage = true,
+                ModelSpendPriorDay = true,
+                DataRetrievedLabel = "Demo T-1"
             });
             SetStatus("demo");
 #if ENABLE_REVIEW_HARNESS
@@ -224,7 +236,7 @@ public partial class MainWindow : Window
     private static TextBlock Text(string text, double size, string color, bool bold = false) => new() { Text = text, FontSize = size, Foreground = Brush(color), FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal };
     private static string Money(decimal value) => SkinTheme.Settings.HideAmounts ? "••••" : value.ToString("C2", Us);
 
-    private static string BuildAccountSignature(Consumption received, Preferences prefs, bool zeroExpanded)
+    private static string BuildAccountSignature(Consumption received, Preferences prefs, bool zeroExpanded, bool modelExpanded)
     {
         var sb = new System.Text.StringBuilder();
         sb.Append(received.Total.ToString(CultureInfo.InvariantCulture)).Append('|')
@@ -234,10 +246,15 @@ public partial class MainWindow : Window
             .Append(prefs.NumberFont).Append('|')
             .Append(UiText.Language).Append('|')
             .Append(prefs.CollapseZeroAccounts).Append('|')
-            .Append(zeroExpanded);
+            .Append(zeroExpanded).Append('|')
+            .Append(prefs.ShowModelSpend).Append('|')
+            .Append(modelExpanded).Append('|')
+            .Append(ModelSpendAnalytics.Signature(received.Models)).Append('|')
+            .Append(received.ModelSpendPartialCoverage).Append('|')
+            .Append(received.ModelSpendPriorDay);
         foreach (var a in received.Accounts)
         {
-            sb.Append(';').Append(a.Name).Append('|').Append(a.Login).Append('|').Append(a.Kind).Append('|')
+            sb.Append(';').Append(a.Name).Append('|').Append(a.Login).Append('|').Append(a.Kind).Append('|').Append(a.Stamp).Append('|')
                 .Append(a.Cost.ToString(CultureInfo.InvariantCulture)).Append('|')
                 .Append(a.Limit?.ToString(CultureInfo.InvariantCulture) ?? "").Append('|')
                 .Append(a.LimitLabel).Append('|').Append(a.Percent.ToString("R", CultureInfo.InvariantCulture));
@@ -253,11 +270,12 @@ public partial class MainWindow : Window
         AccountsLabel.Text = UiText.T($"{data.Accounts.Count} 个企业账户", $"{data.Accounts.Count} enterprise accounts");
         MonthLabel.Text = data.FetchedAt.UtcDateTime.ToString("MMM yyyy", Us).ToUpperInvariant();
         EmptyState.Visibility = Visibility.Collapsed;
-        string signature = BuildAccountSignature(data, preferences, zeroAccountsExpanded);
+        string signature = BuildAccountSignature(data, preferences, zeroAccountsExpanded, modelSpendExpanded);
         if (!string.Equals(signature, lastAccountCardsSignature, StringComparison.Ordinal))
         {
             lastAccountCardsSignature = signature;
             AccountCards.Children.Clear();
+            RenderModelSpendSection(data);
             var ordered = data.Accounts.OrderByDescending(a => a.Cost).ToArray();
             var positive = ordered.Where(a => a.Cost > 0m).ToArray();
             var zero = ordered.Where(a => a.Cost <= 0m).ToArray();
@@ -301,9 +319,210 @@ public partial class MainWindow : Window
         ExportStatusSummaryIfEnabled();
     }
 
+    private void RenderModelSpendSection(Consumption received)
+    {
+        ModelSpendSection.Children.Clear();
+        var summary = preferences.ShowModelSpend ? ModelSpendAnalytics.Summarize(received) : null;
+        if (summary == null)
+        {
+            ModelSpendSection.Visibility = Visibility.Collapsed;
+            return;
+        }
+        ModelSpendSection.Visibility = Visibility.Visible;
+
+        var cardContent = new StackPanel();
+        var topRow = new Grid();
+        topRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        topRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+        var titleStack = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        var cardTitle = new TextBlock { Text = UiText.T("模型构成", "Model breakdown"), FontSize = 11, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+        cardTitle.SetResourceReference(TextBlock.ForegroundProperty, "SkinAccent");
+        titleStack.Children.Add(cardTitle);
+
+        string tagText = summary.PriorDay
+            ? (summary.PartialCoverage ? UiText.T("T-1 · 部分覆盖", "T-1 · Partial") : UiText.T("T-1", "T-1"))
+            : (summary.PartialCoverage ? UiText.T("部分覆盖", "Partial") : UiText.T("归因", "Attributed"));
+        var tagLabel = new TextBlock { Text = tagText, FontSize = 8.5, FontWeight = FontWeights.SemiBold };
+        tagLabel.SetResourceReference(TextBlock.ForegroundProperty, "SkinMuted");
+        var tagBadge = new Border
+        {
+            CornerRadius = new CornerRadius(5),
+            BorderThickness = new Thickness(1),
+            Padding = new Thickness(6, 2, 6, 2),
+            Margin = new Thickness(8, 0, 0, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+            Child = tagLabel,
+            ToolTip = UiText.T("基于前一日统计且为部分覆盖，合计通常低于实时本月总额。", "Based on prior-day partial coverage; attributed sum is usually below the live MTD total.")
+        };
+        tagBadge.SetResourceReference(Border.BackgroundProperty, "SkinPanel");
+        tagBadge.SetResourceReference(Border.BorderBrushProperty, "SkinEdge");
+        titleStack.Children.Add(tagBadge);
+        topRow.Children.Add(titleStack);
+
+        var linksPanel = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        Grid.SetColumn(linksPanel, 1);
+        var detailsBtn = new Button
+        {
+            Content = UiText.T("详情 ↗", "Details ↗"),
+            Style = (Style)FindResource("GlassButtonStyle"),
+            FontSize = 9,
+            Padding = new Thickness(6, 2, 6, 2),
+            Margin = new Thickness(0, 0, 4, 0),
+            ToolTip = UiText.T("打开模型分布环形图与日变化", "Open model donut chart and daily delta")
+        };
+        detailsBtn.Click += (_, _) => OpenInsights(4);
+        var webBtn = new Button
+        {
+            Content = "AI Spend ↗",
+            Style = (Style)FindResource("GlassButtonStyle"),
+            FontSize = 9,
+            Padding = new Thickness(6, 2, 6, 2),
+            ToolTip = UiText.T("在浏览器打开 My AI Spend", "Open My AI Spend in browser")
+        };
+        webBtn.Click += (_, _) => { try { Process.Start(new ProcessStartInfo(ModelSpendAnalytics.MyAiSpendUrl) { UseShellExecute = true }); } catch (Exception) { } };
+        linksPanel.Children.Add(detailsBtn);
+        linksPanel.Children.Add(webBtn);
+        topRow.Children.Add(linksPanel);
+        cardContent.Children.Add(topRow);
+
+        var bodyGrid = new Grid { Margin = new Thickness(0, 10, 0, 0) };
+        bodyGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        bodyGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+        var donut = new ModelDonutChart
+        {
+            Width = 96,
+            Height = 96,
+            Margin = new Thickness(0, 0, 14, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+            Cursor = Cursors.Hand
+        };
+        donut.SetData(summary, preferences.HideAmounts);
+        donut.Clicked += () => OpenInsights(4);
+        bodyGrid.Children.Add(donut);
+
+        var legendPanel = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        Grid.SetColumn(legendPanel, 1);
+
+        int defaultLimit = summary.Items.Count <= 5 ? summary.Items.Count : 4;
+        int visibleCount = modelSpendExpanded ? summary.Items.Count : defaultLimit;
+        var numberFont = new FontFamily(SettingsPolicy.ResolveFont("Segoe UI", preferences));
+        for (int i = 0; i < visibleCount; i++)
+        {
+            var item = summary.Items[i];
+            var row = new Grid { Margin = new Thickness(0, 0, 0, i == visibleCount - 1 ? 0 : 4.5) };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            var dot = new Border
+            {
+                Width = 6,
+                Height = 6,
+                CornerRadius = new CornerRadius(3),
+                Background = Brush(item.ColorHex),
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 6, 0)
+            };
+            var name = new TextBlock
+            {
+                Text = item.Name,
+                FontSize = 10.5,
+                FontWeight = i == 0 ? FontWeights.SemiBold : FontWeights.Normal,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            name.SetResourceReference(TextBlock.ForegroundProperty, "SkinText");
+            Grid.SetColumn(name, 1);
+
+            var share = new TextBlock
+            {
+                Text = $"{item.SharePercent:0.0}%",
+                FontSize = 9.5,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(6, 0, 8, 0)
+            };
+            share.SetResourceReference(TextBlock.ForegroundProperty, "SkinMuted");
+            Grid.SetColumn(share, 2);
+
+            var cost = new TextBlock
+            {
+                Text = Money(item.Cost),
+                FontSize = 10.5,
+                FontWeight = FontWeights.SemiBold,
+                FontFamily = numberFont,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            cost.SetResourceReference(TextBlock.ForegroundProperty, "SkinText");
+            Grid.SetColumn(cost, 3);
+
+            row.Children.Add(dot);
+            row.Children.Add(name);
+            row.Children.Add(share);
+            row.Children.Add(cost);
+            legendPanel.Children.Add(row);
+        }
+
+        if (summary.Items.Count > 5)
+        {
+            int hidden = summary.Items.Count - 4;
+            var toggle = new Button
+            {
+                Content = modelSpendExpanded
+                    ? UiText.T("收起 ▴", "Hide ▴")
+                    : UiText.T($"其余 {hidden} 项 ▾", $"+{hidden} more ▾"),
+                Style = (Style)FindResource("GlassButtonStyle"),
+                FontSize = 9.5,
+                Padding = new Thickness(6, 3, 6, 3),
+                Margin = new Thickness(0, 6, 0, 0),
+                HorizontalContentAlignment = HorizontalAlignment.Center
+            };
+            toggle.Click += (_, _) =>
+            {
+                modelSpendExpanded = !modelSpendExpanded;
+                lastAccountCardsSignature = null;
+                if (data != null) RenderData(data);
+            };
+            legendPanel.Children.Add(toggle);
+        }
+
+        bodyGrid.Children.Add(legendPanel);
+        cardContent.Children.Add(bodyGrid);
+
+        string coverageText = summary.CoveragePercent.HasValue ? $"{summary.CoveragePercent.Value:0.0}%" : "—";
+        var footer = new TextBlock
+        {
+            Text = UiText.T($"前日已归因 {Money(summary.AttributedTotal)}（占实时总额 {coverageText}）",
+                            $"Prior-day attributed {Money(summary.AttributedTotal)} ({coverageText} of live total)"),
+            FontSize = 9.5,
+            Margin = new Thickness(0, 9, 0, 0),
+            TextWrapping = TextWrapping.Wrap
+        };
+        footer.SetResourceReference(TextBlock.ForegroundProperty, "SkinFaint");
+        cardContent.Children.Add(footer);
+
+        var card = new Border
+        {
+            Child = cardContent,
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(SkinTheme.Current.Id == "matrix" ? 10 : 14),
+            Padding = new Thickness(14, 12, 14, 11),
+            Margin = new Thickness(0, 10, 0, 0)
+        };
+        card.SetResourceReference(Border.BackgroundProperty, "SkinChart");
+        card.SetResourceReference(Border.BorderBrushProperty, "SkinEdge");
+        ModelSpendSection.Children.Add(card);
+    }
+
     private UIElement CreateCard(Account account, int index)
     {
-        string accent = index % 2 == 0 ? "#78B6FF" : "#68DAC8";
+        bool isProxima = account.Kind.StartsWith("Proxima", StringComparison.OrdinalIgnoreCase);
+        bool isEmu = account.Kind.StartsWith("EMU", StringComparison.OrdinalIgnoreCase);
+        string accent = isProxima ? "#B197FC" : index % 2 == 0 ? "#78B6FF" : "#68DAC8";
+        string badgeBg = isProxima ? "#2D2448" : index % 2 == 0 ? "#223B5B" : "#193F40";
+        string badgeText = isEmu ? "EMU" : isProxima ? "PROXIMA" : "GITHUB.COM";
         var content = new StackPanel();
         var title = new Grid();
         title.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -312,10 +531,11 @@ public partial class MainWindow : Window
         name.TextTrimming = TextTrimming.CharacterEllipsis;
         name.ToolTip = account.Name;
         name.Margin = new Thickness(0, 0, 6, 0);
-        var badge = new Border { Background = Brush(index % 2 == 0 ? "#223B5B" : "#193F40"), CornerRadius = new CornerRadius(5), Padding = new Thickness(6, 3, 6, 3), Child = Text(account.Kind.StartsWith("EMU") ? "EMU" : "GITHUB.COM", 8, accent, true) };
+        var badge = new Border { Background = Brush(badgeBg), CornerRadius = new CornerRadius(5), Padding = new Thickness(6, 3, 6, 3), Child = Text(badgeText, 8, accent, true) };
         Grid.SetColumn(badge, 1);
         title.Children.Add(name); title.Children.Add(badge); content.Children.Add(title);
-        var login = Text(account.Login, 10, "#738BAE"); login.FontFamily = new FontFamily("Cascadia Mono, Consolas"); login.Margin = new Thickness(0, 5, 0, 14); content.Children.Add(login);
+        string loginText = string.IsNullOrWhiteSpace(account.Stamp) ? account.Login : $"{account.Login} · {account.Stamp}";
+        var login = Text(loginText, 10, "#738BAE"); login.FontFamily = new FontFamily("Cascadia Mono, Consolas"); login.TextTrimming = TextTrimming.CharacterEllipsis; login.ToolTip = loginText; login.Margin = new Thickness(0, 5, 0, 14); content.Children.Add(login);
         var amountRow = new Grid();
         amountRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         amountRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -336,7 +556,9 @@ public partial class MainWindow : Window
         var limitAmount = Text(account.Limit is decimal numericLimit ? Money(numericLimit) : account.LimitLabel, 10, "#8EA6C7");
         if (account.Limit == null) limitAmount.ToolTip = "页面显示的限额方案：" + account.LimitLabel + "。页面未提供具体美元限额。";
         limitAmount.HorizontalAlignment = HorizontalAlignment.Right; limit.Children.Add(limitAmount); content.Children.Add(limit);
-        return new Border { Child = content, Background = Brush(index % 2 == 0 ? (preferences.PhotoBackground ? "#D4152338" : "#152338") : (preferences.PhotoBackground ? "#D0132630" : "#132630")), BorderBrush = Brush(index % 2 == 0 ? "#2B3E59" : "#264348"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(SkinTheme.Current.Id == "matrix" ? 9 : 14), Padding = new Thickness(15, 14, 15, 13), Margin = new Thickness(0, 0, 0, 10) };
+        string cardBg = isProxima ? (preferences.PhotoBackground ? "#D21D1A34" : "#1D1A34") : index % 2 == 0 ? (preferences.PhotoBackground ? "#D4152338" : "#152338") : (preferences.PhotoBackground ? "#D0132630" : "#132630");
+        string cardBorder = isProxima ? "#3D3263" : index % 2 == 0 ? "#2B3E59" : "#264348";
+        return new Border { Child = content, Background = Brush(cardBg), BorderBrush = Brush(cardBorder), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(SkinTheme.Current.Id == "matrix" ? 9 : 14), Padding = new Thickness(15, 14, 15, 13), Margin = new Thickness(0, 0, 0, 10) };
     }
 
     private void SetStatus(string value)
@@ -496,6 +718,7 @@ public partial class MainWindow : Window
         ActionItem(usage.Items, "历史趋势…", "Usage history…", () => OpenHistory(this, new RoutedEventArgs()));
         ActionItem(usage.Items, "月记录 / 热力图…", "Months / Heatmap…", () => OpenMonthlyActivity(this, new RoutedEventArgs()));
         ActionItem(usage.Items, "用量预估…", "Usage forecast…", () => OpenInsights());
+        ActionItem(usage.Items, "模型分布…", "Model spend…", () => OpenInsights(4));
         var source = Group("数据与连接", "Data & connection");
         var pause = ActionItem(source.Items, "暂停自动刷新", "Pause automatic refresh", ToggleSampling); pause.IsCheckable = true; pause.IsChecked = paused;
         ActionItem(source.Items, "Windows 账户登录 / 数据源", "Windows sign-in / Data source", () => OpenSource(this, new RoutedEventArgs()));
@@ -563,6 +786,7 @@ public partial class MainWindow : Window
         menu.Items.Add(UiText.T("最近任务…", "Recent tasks…"), null, (_, _) => Dispatcher.Invoke(() => OpenTasks(this, new RoutedEventArgs())));
         menu.Items.Add(UiText.T(paused ? "恢复采样" : "暂停采样", paused ? "Resume sampling" : "Pause sampling"), null, (_, _) => Dispatcher.Invoke(ToggleSampling));
         menu.Items.Add(UiText.T("用量预估…", "Usage forecast…"), null, (_, _) => Dispatcher.Invoke(() => OpenInsights()));
+        menu.Items.Add(UiText.T("模型分布…", "Model spend…"), null, (_, _) => Dispatcher.Invoke(() => OpenInsights(4)));
         menu.Items.Add("显示小组件", null, (_, _) => Dispatcher.Invoke(() => { Show(); Activate(); }));
         menu.Items.Add("迷你数字模式", null, (_,_) => Dispatcher.Invoke(() => SetDisplayMode("mini")));
         menu.Items.Add("展开完整模式", null, (_,_) => Dispatcher.Invoke(() => SetDisplayMode("full")));

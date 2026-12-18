@@ -17,6 +17,12 @@ public sealed class HistoryAccount
     public string Key => Name + "\n" + Login;
 }
 
+public sealed class HistoryModel
+{
+    public string Name { get; set; } = "";
+    public decimal Cost { get; set; }
+}
+
 public sealed class HistoryFrame
 {
     public int Version { get; set; } = 1;
@@ -25,11 +31,17 @@ public sealed class HistoryFrame
     public decimal Total { get; set; }
     public int Cadence { get; set; } = 60;
     public List<HistoryAccount> Accounts { get; set; } = new();
-    public static HistoryFrame From(Consumption data, int cadence) => new()
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<HistoryModel>? Models { get; set; }
+    public static HistoryFrame From(Consumption data, int cadence, bool includeModels = false) => new()
     {
         Time = data.FetchedAt, Period = HistoryRanges.Period(data.FetchedAt),
         Total = data.Total, Cadence = cadence,
-        Accounts = data.Accounts.Select(a => new HistoryAccount { Name = a.Name, Login = a.Login, Cost = a.Cost }).ToList()
+        Accounts = data.Accounts.Select(a => new HistoryAccount { Name = a.Name, Login = a.Login, Cost = a.Cost }).ToList(),
+        Models = includeModels && data.Models is { Count: > 0 }
+            ? data.Models.Where(m => m != null && !string.IsNullOrWhiteSpace(m.Name) && m.Cost >= 0)
+                .Select(m => new HistoryModel { Name = m.Name.Trim(), Cost = m.Cost }).ToList()
+            : null
     };
 }
 
@@ -39,6 +51,7 @@ public sealed class HistoryRepository
     private readonly string directory;
     private readonly object gate = new();
     private DateTimeOffset latest;
+    private string lastModelSignature = "", lastModelPeriod = "";
     private static readonly JsonSerializerOptions Json = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase, PropertyNameCaseInsensitive = true };
     public string? LastError { get; private set; }
     public event Action? Changed;
@@ -46,7 +59,7 @@ public sealed class HistoryRepository
     public HistoryRepository(string directory)
     {
         this.directory = directory;
-        try { latest = ReadLatest()?.Time ?? DateTimeOffset.MinValue; }
+        try { latest = ReadLatest()?.Time ?? DateTimeOffset.MinValue; SeedLatestModelState(); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { LastError = "无法读取本机历史文件。"; }
     }
 
@@ -55,7 +68,7 @@ public sealed class HistoryRepository
         try
         {
             var f = JsonSerializer.Deserialize<HistoryFrame>(line, Json);
-            return f != null && f.Version == 1 && f.Time > DateTimeOffset.MinValue && f.Total >= 0 && f.Accounts != null && f.Accounts.Count > 0 && f.Accounts.All(a => a != null && a.Name != null && a.Login != null && a.Cost >= 0) ? f : null;
+            return f != null && f.Version == 1 && f.Time > DateTimeOffset.MinValue && f.Total >= 0 && f.Accounts != null && f.Accounts.Count > 0 && f.Accounts.All(a => a != null && a.Name != null && a.Login != null && a.Cost >= 0) && (f.Models == null || f.Models.All(m => m != null && !string.IsNullOrWhiteSpace(m.Name) && m.Cost >= 0)) ? f : null;
         }
         catch (JsonException) { return null; }
     }
@@ -64,6 +77,26 @@ public sealed class HistoryRepository
     private IEnumerable<string> Files() => Directory.Exists(directory)
         ? Directory.EnumerateFiles(directory, "????-??.jsonl").OrderBy(f => f, StringComparer.Ordinal)
         : Enumerable.Empty<string>();
+
+    private void SeedLatestModelState()
+    {
+        foreach (string file in Files().Reverse())
+        {
+            using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            stream.Seek(Math.Max(0, stream.Length - 131072), SeekOrigin.Begin);
+            using var reader = new StreamReader(stream, Encoding.UTF8);
+            foreach (string line in reader.ReadToEnd().Split('\n').Reverse())
+            {
+                var frame = Parse(line);
+                if (frame?.Models is { Count: > 0 })
+                {
+                    lastModelSignature = ModelSpendAnalytics.Signature(frame.Models);
+                    lastModelPeriod = frame.Period;
+                    return;
+                }
+            }
+        }
+    }
 
     public HistoryFrame? ReadLatest()
     {
@@ -88,7 +121,10 @@ public sealed class HistoryRepository
         lock (gate)
         {
             if (data.FetchedAt <= latest) return false;
-            var frame = HistoryFrame.From(data, Math.Clamp(cadence, 30, 900));
+            string period = HistoryRanges.Period(data.FetchedAt);
+            string modelSig = ModelSpendAnalytics.Signature(data.Models);
+            bool includeModels = !string.IsNullOrEmpty(modelSig) && (modelSig != lastModelSignature || period != lastModelPeriod);
+            var frame = HistoryFrame.From(data, Math.Clamp(cadence, 30, 900), includeModels);
             byte[] bytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(frame, Json) + "\n");
             try
             {
@@ -104,6 +140,7 @@ public sealed class HistoryRepository
                 stream.Write(bytes);
                 stream.Flush(true);
                 latest = data.FetchedAt;
+                if (includeModels) { lastModelSignature = modelSig; lastModelPeriod = period; }
                 LastError = null;
                 saved = true;
             }

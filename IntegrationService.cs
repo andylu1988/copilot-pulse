@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Net.Http;
 using System.Text;
@@ -18,7 +19,10 @@ public sealed record StatusSummarySnapshot(
     string? ActiveTaskName,
     decimal? ActiveTaskDelta,
     bool WarningActive,
-    bool HideAmounts);
+    bool HideAmounts,
+    string? TopModelName = null,
+    double? TopModelSharePercent = null,
+    IReadOnlyList<ModelSpend>? Models = null);
 
 public static class IntegrationService
 {
@@ -36,6 +40,7 @@ public static class IntegrationService
         DateTimeOffset nowUtc)
     {
         bool hide = preferences.HideAmounts;
+        var modelSummary = ModelSpendAnalytics.Summarize(data);
         return new StatusSummarySnapshot(
             UpdatePolicy.Current.ToString(),
             string.IsNullOrEmpty(status) ? "connecting" : status,
@@ -46,7 +51,10 @@ public static class IntegrationService
             activeTask?.Name,
             hide ? null : activeTaskDelta,
             warningActive,
-            hide);
+            hide,
+            modelSummary?.TopModel?.Name,
+            modelSummary?.TopModel is { } top ? Math.Round(top.SharePercent, 1) : null,
+            hide || modelSummary == null ? null : data!.Models);
     }
 
     public static void WriteStatusSummary(string directory, StatusSummarySnapshot snapshot)

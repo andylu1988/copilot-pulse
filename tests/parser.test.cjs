@@ -178,3 +178,203 @@ test('parseDocument detects visible password login form and avoids overriding lo
   assert.equal(parse.parseDocument(mismatchDoc).reason, 'total-mismatch');
 });
 
+const redesignedFixture = `My token consumption
+Data retrieved Dec 18, 2026, 10:56 AM
+Microsoft Confidential
+
+Your month-to-date GitHub Copilot consumption
+
+$225.74
+
+Internal USD cost across 5 GitHub enterprise accounts
+
+GitHub Copilot spend
+Gemini
+$136.31
+MAI Code
+$48.01
+Avocet
+$13.83
+Sol
+$1.75
+Other
+$0.49
+
+Partial coverage.
+
+Chart based on prior day data
+
+Open My AI Spend across surfaces
+Month-to-date consumption by GitHub enterprise
+microsoft (EMU)
+
+GitHub login andylu_microsoft
+
+EMU account
+$187.22 internal cost
+1.87% consumed
+
+Monthly limit (not a budget)
+
+$10,000.00
+microsoftcopilot
+
+GitHub login andylu1988
+
+GitHub.com account
+$38.52 internal cost
+0.39% consumed
+
+Monthly limit (not a budget)
+
+$10,000.00
+microsoftopensource
+
+GitHub login andylu1988
+
+GitHub.com account
+$0.00 internal cost
+0.00% consumed
+
+Monthly limit (not a budget)
+
+$10,000.00
+microsoft.ghe.com
+
+GitHub login andylu
+
+Shared Proxima stamp
+
+Proxima account
+$0.00 internal cost
+0.00% consumed
+
+Monthly limit (not a budget)
+
+$10,000.00
+msft.ghe.com
+
+GitHub login andylu
+
+Dedicated Proxima stamp
+
+Proxima account
+$0.00 internal cost
+0.00% consumed
+
+Monthly limit (not a budget)
+
+$10,000.00`;
+
+test('parses redesigned page with Proxima accounts, stamps, and T-1 model spend', () => {
+  const value = parse(redesignedFixture);
+  assert.equal(value.ok, true);
+  assert.equal(value.total, 225.74);
+  assert.equal(value.dataRetrievedLabel, 'Dec 18, 2026, 10:56 AM');
+  assert.equal(value.accounts.length, 5);
+  assert.deepEqual(value.accounts[0], {
+    name: 'microsoft (EMU)',
+    login: 'andylu_microsoft',
+    kind: 'EMU account',
+    cost: 187.22,
+    limit: 10000,
+    percent: 1.87
+  });
+  assert.deepEqual(value.accounts[3], {
+    name: 'microsoft.ghe.com',
+    login: 'andylu',
+    kind: 'Proxima account',
+    cost: 0,
+    limit: 10000,
+    percent: 0,
+    stamp: 'Shared Proxima stamp'
+  });
+  assert.deepEqual(value.accounts[4], {
+    name: 'msft.ghe.com',
+    login: 'andylu',
+    kind: 'Proxima account',
+    cost: 0,
+    limit: 10000,
+    percent: 0,
+    stamp: 'Dedicated Proxima stamp'
+  });
+  assert.equal(value.modelSpendPartialCoverage, true);
+  assert.equal(value.modelSpendPriorDay, true);
+  assert.deepEqual(value.models, [
+    { name: 'Gemini', cost: 136.31 },
+    { name: 'MAI Code', cost: 48.01 },
+    { name: 'Avocet', cost: 13.83 },
+    { name: 'Sol', cost: 1.75 },
+    { name: 'Other', cost: 0.49 }
+  ]);
+});
+
+test('parses redesigned page even when GitHub Copilot spend card is absent', () => {
+  const withoutModels = redesignedFixture.replace(/GitHub Copilot spend[\s\S]*?Open My AI Spend across surfaces\n/, '');
+  const value = parse(withoutModels);
+  assert.equal(value.ok, true);
+  assert.equal(value.total, 225.74);
+  assert.equal(value.accounts.length, 5);
+  assert.equal(value.models, undefined);
+});
+
+test('parses single-line model entries and ignores malformed model spend without failing main parse', () => {
+  const singleLine = redesignedFixture.replace(/Gemini\n\$136\.31\nMAI Code\n\$48\.01/, 'Gemini $136.31\nMAI Code $48.01');
+  const parsedSingle = parse(singleLine);
+  assert.equal(parsedSingle.ok, true);
+  assert.equal(parsedSingle.models.length, 5);
+  assert.equal(parsedSingle.models[0].name, 'Gemini');
+  assert.equal(parsedSingle.models[0].cost, 136.31);
+
+  const duplicateModels = redesignedFixture.replace('Sol\n$1.75', 'Gemini\n$1.75');
+  const parsedMalformed = parse(duplicateModels);
+  assert.equal(parsedMalformed.ok, true);
+  assert.equal(parsedMalformed.total, 225.74);
+  assert.equal(parsedMalformed.models, undefined);
+});
+
+test('parseDocument extracts redesigned DOM structure with Proxima and model list', () => {
+  const doc = {
+    body: {
+      nodeType: 1,
+      tagName: 'BODY',
+      innerText: '',
+      getAttribute() { return null; },
+      childNodes: [
+        el('div', {}, [], 'Data retrieved Dec 18, 2026, 10:56 AM'),
+        el('div', {}, [
+          el('p', {}, [], 'Your month-to-date GitHub Copilot consumption'),
+          el('p', {}, [], '$50.00'),
+          el('p', {}, [], 'Internal USD cost across 1 GitHub enterprise accounts')
+        ]),
+        el('a', {}, [
+          el('h3', {}, [], 'GitHub Copilot spend'),
+          el('ul', {}, [
+            el('li', {}, [el('span', {}, [], 'Gemini'), el('span', {}, [], '$30.00')]),
+            el('li', {}, [el('span', {}, [], 'Other'), el('span', {}, [], '$5.00')])
+          ]),
+          el('p', {}, [], 'Partial coverage.'),
+          el('p', {}, [], 'Chart based on prior day data')
+        ]),
+        el('h3', {}, [], 'Month-to-date consumption by GitHub enterprise'),
+        el('article', {}, [
+          el('h3', {}, [], 'microsoft.ghe.com'),
+          el('p', {}, [], 'GitHub login andylu'),
+          el('p', {}, [], 'Shared Proxima stamp'),
+          el('span', {}, [], 'Proxima account'),
+          el('span', {}, [], '$50.00 internal cost'),
+          el('span', {}, [], '0.50% consumed'),
+          el('p', {}, [], 'Monthly limit (not a budget)'),
+          el('span', {}, [], '$10,000.00')
+        ])
+      ]
+    }
+  };
+  const value = parse.parseDocument(doc);
+  assert.equal(value.ok, true);
+  assert.equal(value.total, 50);
+  assert.equal(value.accounts[0].kind, 'Proxima account');
+  assert.equal(value.accounts[0].stamp, 'Shared Proxima stamp');
+  assert.equal(value.models.length, 2);
+});
+

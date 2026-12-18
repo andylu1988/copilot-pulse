@@ -1,5 +1,12 @@
 # 变更记录 / Changelog
 
+## v1.18.0 · 2026-12-18
+
+适配新版 GitHub Copilot Consumption 数据源页面，新增模型分类 Cost 矢量环形图与 Proxima 账户支持：支持新版页面标题与异步加载等待、`Proxima account` 紫色徽章与 `Shared/Dedicated Proxima stamp`；主面板（紧凑/完整模式）新增左环右表「模型构成」玻璃卡片（悬停扇区高亮、点击直达详情、可配置开关）；用量预估窗口新增「模型分布」标签页（`168×168` 矢量环形图、实时 vs 前日归因差额、去重历史快照日变化、PNG 导出）；迷你模式新增「主力模型」副指标、`status-summary.json` 扩展模型字段，并新增 Windows `x86` 安装包构建与发布（`x64 / x86 / ARM64`）。[完整介绍与截图](docs/RELEASE-v1.18.0.md)。
+
+Adapts to the redesigned GitHub Copilot Consumption source page and adds model-category cost donut visualizations and Proxima account support: resilient parsing + async model-card wait, `PROXIMA` badge with stamp subtitle, compact & full main-panel left-donut/right-legend Model Breakdown card, Insights Models tab with live vs prior-day delta and deduplicated history snapshots, PNG report export, Mini Top Model secondary metric, `status-summary.json` model fields, and `x86 / x64 / ARM64` Windows installers. [Full release notes & screenshots](docs/RELEASE-v1.18.0.md).
+
+
 ## v1.17.1 · 2026-12-09
 
 聚焦日常实用性与功耗优化：未开启警告时隐藏无配额干扰文案、完整面板默认折叠零用量（`$0.00`）企业账户并按消费降序展示、金额阈值下新增预算时间节奏条与剩余日均可用额、迷你模式新增 1 小时消耗速率（`$/h`）与快捷任务启停/打点菜单；设置新增 10/15/30/60 分钟短时突增告警、脱敏 `status-summary.json` 导出及 `https://`/`http://localhost` Webhook 通知（含测试按钮）；计量记录新增按任务名称汇总统计表；新增锁屏/睡眠自动停动画与暂停采样、主卡片无变化跳过重绘及 `BitmapCache`、以及可选的后台 WebView2 空闲冷休眠。[完整介绍与截图](docs/RELEASE-v1.17.1.md)。

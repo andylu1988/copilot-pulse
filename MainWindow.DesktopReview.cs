@@ -431,6 +431,56 @@ public partial class MainWindow
                 CaptureControl(aggWindow, Path.Combine(directory, $"v117-tasks-aggregation-{lang}.png"));
                 aggWindow.Close();
             }
+
+            // 7. v1.18.0 Model spend donut card, Proxima support, Insights Models tab & Mini Top Model.
+            var v118Data = FreshDemoConsumption();
+            v118Data.Models = originalData.Models.Select(m => new ModelSpend { Name = m.Name, Cost = m.Cost }).ToList();
+            v118Data.ModelSpendPartialCoverage = true;
+            v118Data.ModelSpendPriorDay = true;
+            v118Data.DataRetrievedLabel = "Dec 18, 2026, 10:56 AM";
+            demoHistory = originalDemoHistory;
+            data = v118Data;
+            preferences.ShowModelSpend = true;
+            preferences.CollapseZeroAccounts = false;
+            preferences.WarningEnabled = true;
+            preferences.WarningMode = "amount";
+            preferences.WarningAmount = 2000m;
+            foreach (string lang in new[] { "zh-CN", "en" })
+            {
+                preferences.Language = lang;
+                UiText.Language = lang;
+                ApplySettings();
+                lastAccountCardsSignature = null;
+                RenderData(v118Data);
+
+                SetDisplayMode("compact");
+                await RefreshMiniHistoryAsync();
+                UpdateLayout();
+                await Task.Delay(140);
+                check(ModelSpendSection.Visibility == Visibility.Visible, "v1.18.0 model spend card visible in compact mode (" + lang + ")");
+                Capture(Path.Combine(directory, $"v118-compact-model-donut-{lang}.png"));
+
+                SetDisplayMode("full");
+                UpdateLayout();
+                await Task.Delay(140);
+                Capture(Path.Combine(directory, $"v118-full-model-proxima-{lang}.png"));
+
+                OpenInsights(4);
+                await Task.Delay(250);
+                CaptureControl(insightsWindow!, Path.Combine(directory, $"v118-insights-models-{lang}.png"));
+                insightsWindow?.Close();
+
+                preferences.MiniDualMetrics = true;
+                preferences.MiniShowRecordDelta = false;
+                preferences.MiniHistoryRange = "";
+                preferences.MiniSecondaryMetric = "model";
+                SetDisplayMode("mini");
+                RefreshUsageProgress();
+                UpdateLayout();
+                await Task.Delay(120);
+                check(MiniUsageProgress.Text.Contains("Gemini"), "v1.18.0 mini top model renders (" + lang + ")");
+                Capture(Path.Combine(directory, $"v118-mini-top-model-{lang}.png"));
+            }
         }
         finally
         {

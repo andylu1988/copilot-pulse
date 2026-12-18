@@ -50,12 +50,13 @@ public partial class MainWindow
         dual.Click += (_, _) => { preferences.MiniDualMetrics = dual.IsChecked; RefreshUsageProgress(); SavePreferences(); };
         yield return dual;
         var secondary = new MenuItem { Header = UiText.T("副指标 ▸", "Secondary metric"), Tag = "secondary" };
-        foreach (var key in new[] { "auto", "total", "today", "24h", "7d", "month", "rate", "task" })
+        foreach (var key in new[] { "auto", "total", "today", "24h", "7d", "month", "rate", "model", "task" })
         {
             string label = key == "auto" ? UiText.T("自动搭配", "Automatic pairing")
                 : key == "total" ? UiText.T("本月累计", "Monthly total")
                 : key == "task" ? UiText.T("任务增量", "Task delta")
                 : key == "rate" ? UiText.T("消耗速率 ($/h)", "Burn rate ($/h)")
+                : key == "model" ? UiText.T("主力模型", "Top model")
                 : UiText.Range(key) + UiText.T("增量", " delta");
             var item = new MenuItem { Header = label, Tag = key, IsCheckable = true, IsChecked = preferences.MiniDualMetrics && preferences.MiniSecondaryMetric == key, IsEnabled = key != "task" || HasActiveMeasurement };
             item.Click += (_, _) => SelectMiniSecondaryMetric(key);

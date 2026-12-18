@@ -56,7 +56,7 @@ public partial class MainWindow
             var miniStart = HistoryRanges.Start(miniRange, now); var miniEnd = HistoryRanges.End(miniRange, now);
             var todayStart = HistoryRanges.Start("today", now);
             string secondaryRange = EffectiveMiniSecondaryMetric;
-            if (secondaryRange is "total" or "task" or "rate") secondaryRange = "today";
+            if (secondaryRange is "total" or "task" or "rate" or "model") secondaryRange = "today";
             var secondaryStart = HistoryRanges.Start(secondaryRange, now); var secondaryEnd = HistoryRanges.End(secondaryRange, now);
             var spikeStart = now.AddMinutes(-Math.Max(60, preferences.SpikeWindowMinutes));
             var sharedStart = new[] { miniStart, todayStart, secondaryStart, spikeStart }.Min();
@@ -194,7 +194,14 @@ public partial class MainWindow
             result.Add(new HistoryFrame { Time = time, Period = HistoryRanges.Period(time), Cadence = Math.Max(60, (int)((now - monthStart).TotalSeconds / 99)), Total = first + second, Accounts = new() {
                 new HistoryAccount { Name = "Example Enterprise", Login = "demo-emu", Cost = first },
                 new HistoryAccount { Name = "Example Organization", Login = "demo-user", Cost = second }
-            } });
+            }, Models = i == 90 ? new() {
+                new HistoryModel { Name = "Gemini", Cost = 610.00m },
+                new HistoryModel { Name = "MAI Code", Cost = 265.00m },
+                new HistoryModel { Name = "Avocet", Cost = 102.00m },
+                new HistoryModel { Name = "Sol", Cost = 44.00m },
+                new HistoryModel { Name = "Other", Cost = 15.00m }
+            } : null });
+
         }
         return result;
     }

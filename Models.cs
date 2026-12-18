@@ -10,10 +10,17 @@ public sealed class Account
     public string Name { get; set; } = "";
     public string Login { get; set; } = "";
     public string Kind { get; set; } = "";
+    public string Stamp { get; set; } = "";
     public decimal Cost { get; set; }
     public decimal? Limit { get; set; }
     public string LimitLabel { get; set; } = "";
     public double Percent { get; set; }
+}
+
+public sealed class ModelSpend
+{
+    public string Name { get; set; } = "";
+    public decimal Cost { get; set; }
 }
 
 public sealed class Consumption
@@ -22,6 +29,10 @@ public sealed class Consumption
     public string Reason { get; set; } = "";
     public decimal Total { get; set; }
     public List<Account> Accounts { get; set; } = new();
+    public List<ModelSpend> Models { get; set; } = new();
+    public bool ModelSpendPartialCoverage { get; set; }
+    public bool ModelSpendPriorDay { get; set; }
+    public string DataRetrievedLabel { get; set; } = "";
     public DateTimeOffset FetchedAt { get; set; }
 }
 
@@ -80,6 +91,7 @@ public sealed class Preferences
     public bool EdgeTuck { get; set; }
     public bool HideForFullscreen { get; set; }
     public bool CollapseZeroAccounts { get; set; } = true;
+    public bool ShowModelSpend { get; set; } = true;
     public bool SpikeAlertEnabled { get; set; }
     public int SpikeWindowMinutes { get; set; } = 15;
     public decimal SpikeAmount { get; set; } = 15m;

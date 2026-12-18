@@ -344,6 +344,8 @@ public sealed class SourceMonitor : IDisposable
             return;
         }
         int loginHits = 0;
+        Consumption? pendingWithoutModels = null;
+        int modelWaitTicks = 0;
         for (int i = 0; i < 24 && !disposed && !ct.IsCancellationRequested; i++)
         {
             if (!IsSource(web.Source))
@@ -357,14 +359,19 @@ public sealed class SourceMonitor : IDisposable
             var data = JsonSerializer.Deserialize<Consumption>(json, Store.Json);
             if (data?.Ok == true)
             {
-                data.FetchedAt = DateTimeOffset.Now;
-                lastSourceVerified = true;
-                canParkIdle = true;
-                lastSourceHost = web.Source?.Host ?? "copilot.github.microsoft.com";
-                lastExtractionReason = "";
-                recovery.RecordHealthy();
-                Received?.Invoke(data);
-                Status?.Invoke("live");
+                if (data.Models is { Count: > 0 } || modelWaitTicks >= 8)
+                {
+                    CommitConsumption(data);
+                    return;
+                }
+                pendingWithoutModels = data;
+                modelWaitTicks++;
+                await Task.Delay(600, ct);
+                continue;
+            }
+            if (pendingWithoutModels != null && !disposed && !ct.IsCancellationRequested)
+            {
+                CommitConsumption(pendingWithoutModels);
                 return;
             }
             lastSourceHost = web.Source?.Host ?? lastSourceHost;
@@ -381,7 +388,24 @@ public sealed class SourceMonitor : IDisposable
             else loginHits = 0;
             await Task.Delay(600, ct);
         }
+        if (pendingWithoutModels != null && !disposed && !ct.IsCancellationRequested)
+        {
+            CommitConsumption(pendingWithoutModels);
+            return;
+        }
         if (!disposed && !ct.IsCancellationRequested) Status?.Invoke("layout");
+    }
+
+    private void CommitConsumption(Consumption data)
+    {
+        data.FetchedAt = DateTimeOffset.Now;
+        lastSourceVerified = true;
+        canParkIdle = true;
+        lastSourceHost = web.Source?.Host ?? "copilot.github.microsoft.com";
+        lastExtractionReason = "";
+        recovery.RecordHealthy();
+        Received?.Invoke(data);
+        Status?.Invoke("live");
     }
 
     public async Task<object> GetDiagnosticsAsync()
