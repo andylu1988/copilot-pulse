@@ -137,13 +137,15 @@ internal sealed class InsightsWindow : Window
     private void RenderDigest(Consumption? value, IReadOnlyList<HistoryFrame> history)
     {
         digestPanel.Children.Clear();
-        bool hide = (Owner as MainWindow)?.ForecastPreferences.HideAmounts ?? false;
+        var prefs = (Owner as MainWindow)?.ForecastPreferences;
+        bool hide = prefs?.HideAmounts ?? false;
         var us = CultureInfo.GetCultureInfo("en-US");
         string FmtMoney(decimal amount) => hide ? "••••" : amount.ToString("C2", us);
 
         string month = HistoryRanges.Period(value?.FetchedAt ?? DateTimeOffset.UtcNow);
         var taskSnapshot = tasks?.Tasks.Select(t => t.Copy()).ToArray() ?? Array.Empty<MeasurementTask>();
-        var reportData = AiDigestService.Build(month, history, value, taskSnapshot, TimeZoneInfo.Local);
+        decimal? budget = prefs is { WarningEnabled: true, WarningMode: "amount" } ? prefs.WarningAmount : null;
+        var reportData = AiDigestService.Build(month, history, value, taskSnapshot, TimeZoneInfo.Local, budget, DateTimeOffset.UtcNow);
 
         var card = BuildDigestVisual(reportData, hide, FmtMoney);
         digestPanel.Children.Add(card);
@@ -166,6 +168,17 @@ internal sealed class InsightsWindow : Window
             exportDoc.Children.Add(BuildDigestVisual(reportData, hide, FmtMoney));
             InsightUi.Export(this, exportDoc);
         }));
+        if (prefs != null)
+        {
+            var eq = AiDigestService.ResolveEquivalent(prefs.DigestEquivalentUnit);
+            actions.Children.Add(InsightUi.Button(UiText.T($"换算：{eq.LabelZh}", $"Unit: {eq.LabelEn}"), () =>
+            {
+                int idx = Array.FindIndex(AiDigestService.Equivalents, e => e.Key == prefs.DigestEquivalentUnit);
+                prefs.DigestEquivalentUnit = AiDigestService.Equivalents[(idx + 1) % AiDigestService.Equivalents.Length].Key;
+                if (!App.Demo && !App.Smoke) Store.Write("preferences.json", prefs);
+                RenderDigest(value, history);
+            }));
+        }
         digestPanel.Children.Add(actions);
     }
 
@@ -254,11 +267,41 @@ internal sealed class InsightsWindow : Window
             stack.Children.Add(modelRow);
         }
 
+        string eqKey = (Owner as MainWindow)?.ForecastPreferences.DigestEquivalentUnit ?? "latte";
+        var eqInfo = AiDigestService.ResolveEquivalent(eqKey);
+        double eqCount = AiDigestService.ComputeEquivalentCount(reportData.TotalSpend, eqKey);
         string funText = hide
             ? UiText.T($"活跃日均 •••• · 已开启金额隐私保护", $"Daily avg •••• · Privacy protection active")
-            : UiText.T($"活跃日均 {fmtMoney(reportData.DailyAverage)} · 本月约等于 {reportData.CoffeeCups:0.#} 杯拿铁",
-                       $"Active daily avg {fmtMoney(reportData.DailyAverage)} · ≈ {reportData.CoffeeCups:0.#} lattes");
+            : UiText.T($"活跃日均 {fmtMoney(reportData.DailyAverage)} · 本月约等于 {eqCount:0.#} {eqInfo.LabelZh}",
+                       $"Active daily avg {fmtMoney(reportData.DailyAverage)} · ≈ {eqCount:0.#} {eqInfo.LabelEn}");
         stack.Children.Add(new TextBlock { Text = funText, FontSize = 10.5, Foreground = SkinTheme.Resolve(SkinTheme.Current.Muted), TextWrapping = TextWrapping.Wrap });
+
+        if (reportData.Badges is { Count: > 0 })
+        {
+            var badgeWrap = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) };
+            foreach (var b in reportData.Badges)
+            {
+                var pillText = new TextBlock
+                {
+                    Text = $"{b.Icon} {UiText.T(b.TitleZh, b.TitleEn)}",
+                    FontSize = 10,
+                    FontWeight = FontWeights.SemiBold,
+                    Foreground = SkinTheme.Resolve(SkinTheme.Current.Text)
+                };
+                badgeWrap.Children.Add(new Border
+                {
+                    Background = SkinTheme.Resolve(SkinTheme.Current.Panel),
+                    BorderBrush = SkinTheme.Resolve(SkinTheme.Current.Edge),
+                    BorderThickness = new Thickness(1),
+                    CornerRadius = new CornerRadius(10),
+                    Padding = new Thickness(8, 3, 8, 3),
+                    Margin = new Thickness(0, 0, 6, 6),
+                    ToolTip = UiText.T(b.DetailZh, b.DetailEn),
+                    Child = pillText
+                });
+            }
+            stack.Children.Add(badgeWrap);
+        }
 
         return new Border
         {
@@ -331,6 +374,21 @@ internal sealed class InsightsWindow : Window
         }
         hero.Children.Add(stats);
         modelsPanel.Children.Add(InsightUi.Card(hero));
+
+        var shifts = ModelSpendAnalytics.ComputeShareShifts(value, history, 7);
+        if (shifts.Count > 0)
+        {
+            string shiftText = string.Join(" · ", shifts.Select(s => $"{s.Name} {(s.DeltaSharePercent >= 0 ? "+" : "")}{s.DeltaSharePercent:0.0}% {(s.DeltaSharePercent >= 0 ? "↑" : "↓")}"));
+            var shiftBlock = new TextBlock
+            {
+                Text = UiText.T($"近 7 天主力变化：{shiftText}", $"7-day share shift: {shiftText}"),
+                FontSize = 11.5,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = SkinTheme.Resolve(SkinTheme.Current.Accent),
+                TextWrapping = TextWrapping.Wrap
+            };
+            modelsPanel.Children.Add(InsightUi.Card(shiftBlock));
+        }
 
         var listCard = new StackPanel();
         var listTitle = InsightUi.Text(UiText.T("模型分类明细", "Model spend breakdown"), 14);

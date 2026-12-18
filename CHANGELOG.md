@@ -1,5 +1,12 @@
 # 变更记录 / Changelog
 
+## v1.20.0 · 2026-12-18
+
+全面打磨灵动岛与极客体验：新增灵动岛专属「脉搏脉冲」增长动效、位置记忆与快捷阶段打点、任务空闲防呆提醒、AI 战报极客成就徽章与可切换趣味换算、近 7 天模型偏好变化、终端状态栏（PowerShell / Oh My Posh / Starship）一键复制片段、昼夜自动换肤，以及每日下班消耗微报。[发布说明](docs/RELEASE-v1.20.0.md)。
+
+Polishes the Dynamic Island and geek workflows: adds Dynamic Island growth pulse pill & border flash, independent position memory & EdgeTuck guard, quick stage markers & idle-task reminder, AI Digest achievement badges & switchable fun equivalents, 7-day model share shift, one-click PowerShell / Oh My Posh / Starship prompt snippets, day/night auto-skin switching, and optional daily wrap-up recap notifications. [Release notes](docs/RELEASE-v1.20.0.md).
+
+
 ## v1.19.2 · 2026-12-18
 
 升级灵动岛悬停抽屉为三段式迷你仪表盘：新增本月用量与预算节奏条、零额外 I/O 可点击迷你增长曲线卡片，以及可点击直达详情的 `86×86` 模型占比环形图与图例。[发布说明](docs/RELEASE-v1.19.2.md)。

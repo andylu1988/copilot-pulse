@@ -19,6 +19,18 @@ public partial class MainWindow
         ApplyPhotoBackground();
         PinButton.Foreground = Brush(Topmost ? SkinTheme.Current.Accent : SkinTheme.Current.Faint);
         skinSaveTimer.Tick += (_, _) => { skinSaveTimer.Stop(); SavePreferences(); };
+        ApplyScheduledSkinIfNeeded();
+    }
+
+    private void ApplyScheduledSkinIfNeeded()
+    {
+        string? target = SettingsPolicy.ResolveScheduledSkin(preferences, DateTimeOffset.Now);
+        if (target != null && preferences.SkinId != target)
+        {
+            preferences.SkinId = target;
+            SkinEdited();
+            skinWindow?.RefreshSelection();
+        }
     }
 
     private void ApplyPhotoBackground()

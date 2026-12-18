@@ -634,6 +634,7 @@ public partial class MainWindow : Window
     private async void Tick(object? sender, EventArgs e)
     {
         CheckSystemZone();
+        ApplyScheduledSkinIfNeeded();
         AdvanceTaskSettlement();
         _ = RefreshArchivesAsync();
         EvaluateReminders();

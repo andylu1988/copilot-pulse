@@ -146,4 +146,42 @@ public sealed class ModelSpendTests
         Assert.Equal("Gemini", hidden.TopModelName);
         Assert.Null(hidden.Models);
     }
+
+    [Fact]
+    public void ComputeShareShifts_DetectsSevenDayPreferenceChange()
+    {
+        var now = new DateTimeOffset(2026, 12, 18, 12, 0, 0, TimeSpan.Zero);
+        var history = new[]
+        {
+            new HistoryFrame
+            {
+                Time = now.AddDays(-5),
+                Period = "2026-12",
+                Total = 100m,
+                Models = new()
+                {
+                    new HistoryModel { Name = "Gemini", Cost = 50m },
+                    new HistoryModel { Name = "Claude", Cost = 50m }
+                }
+            }
+        };
+        var current = new Consumption
+        {
+            Ok = true,
+            Total = 200m,
+            FetchedAt = now,
+            Models = new()
+            {
+                new ModelSpend { Name = "Gemini", Cost = 150m },
+                new ModelSpend { Name = "Claude", Cost = 50m }
+            }
+        };
+
+        var shifts = ModelSpendAnalytics.ComputeShareShifts(current, history, 7);
+        Assert.Equal(2, shifts.Count);
+        Assert.Equal("Gemini", shifts[0].Name);
+        Assert.Equal(25.0, shifts[0].DeltaSharePercent);
+        Assert.Equal("Claude", shifts[1].Name);
+        Assert.Equal(-25.0, shifts[1].DeltaSharePercent);
+    }
 }

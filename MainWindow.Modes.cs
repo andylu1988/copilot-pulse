@@ -40,7 +40,7 @@ public partial class MainWindow
         RefreshDisplayEffects();
         UpdateTaskbarProgress();
         UpdateMainTimerInterval();
-        if (mode == "island") { RefreshIslandView(); if (IsLoaded) Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle, new Action(PositionIslandAtTop)); }
+        if (mode == "island") { RefreshIslandView(); if (IsLoaded) Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle, new Action(() => PositionIslandAtTop())); }
         else if (IsLoaded) Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle, new Action(KeepOnCurrentScreen));
     }
     private void KeepOnCurrentScreen()

@@ -4,9 +4,9 @@
 
 Windows 桌面小组件，读取 Microsoft 内部 Copilot Consumption 页面，显示 Overall 月度累计、模型分类 Cost 构成（矢量环形图）、24 小时编程生物钟 AI 战报、历史趋势、预算节奏、任务计量观测增量与短时突增预警。支持完整 / 紧凑 / 迷你 / 灵动岛四种形态、任务栏进度条、22 套皮肤（默认矩阵雨）、中英文界面、Webhook / 状态摘要导出与本机持久化记录。
 
-**当前正式版：v1.19.2 · 2026-12-18 · Windows x64 / ARM64（提供 `.zip` 便携包与 `.exe` 安装包）**
+**当前正式版：v1.20.0 · 2026-12-18 · Windows x64 / ARM64（提供 `.zip` 便携包与 `.exe` 安装包）**
 
-[正式版下载](https://github.com/andylu1988/copilot-pulse/releases/latest) · [v1.19.2 发布说明](docs/RELEASE-v1.19.2.md) · [v1.19.1 发布说明](docs/RELEASE-v1.19.1.md) · [v1.19.0 完整特性](docs/RELEASE-v1.19.0.md) · [1.12.0 之后全部更新](docs/UPDATES-SINCE-v1.12.0.md) · [中文指南](docs/USER-GUIDE.zh-CN.md) · [English guide](docs/USER-GUIDE.en.md) · [English](#v1190-highlights-dynamic-island-taskbar-progress--monthly-ai-digest)
+[正式版下载](https://github.com/andylu1988/copilot-pulse/releases/latest) · [v1.20.0 发布说明](docs/RELEASE-v1.20.0.md) · [v1.19.2 发布说明](docs/RELEASE-v1.19.2.md) · [v1.19.1 发布说明](docs/RELEASE-v1.19.1.md) · [v1.19.0 完整特性](docs/RELEASE-v1.19.0.md) · [1.12.0 之后全部更新](docs/UPDATES-SINCE-v1.12.0.md) · [中文指南](docs/USER-GUIDE.zh-CN.md) · [English guide](docs/USER-GUIDE.en.md) · [English](#v1190-highlights-dynamic-island-taskbar-progress--monthly-ai-digest)
 
 > 下方截图均由当前版本实际 WPF 控件结合 Matrix 皮肤与隔离虚构数据渲染。静态截图是动画的一帧；正式菜单没有只读演示入口。 / Screenshots use the actual WPF app, Matrix skin and isolated fictional data.
 

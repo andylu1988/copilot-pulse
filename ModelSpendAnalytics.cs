@@ -13,6 +13,8 @@ public sealed record ModelSpendItem(
     string ColorHex,
     decimal? DeltaFromPrevious);
 
+public sealed record ModelShareShift(string Name, double DeltaSharePercent, string ColorHex);
+
 public sealed record ModelSpendSummary(
     IReadOnlyList<ModelSpendItem> Items,
     decimal AttributedTotal,
@@ -130,5 +132,41 @@ public static class ModelSpendAnalytics
             data.ModelSpendPriorDay,
             data.DataRetrievedLabel ?? "",
             items[0]);
+    }
+
+    public static IReadOnlyList<ModelShareShift> ComputeShareShifts(Consumption? data, IReadOnlyList<HistoryFrame>? history, int windowDays = 7)
+    {
+        var current = Summarize(data, null);
+        if (current == null || history == null || history.Count == 0) return Array.Empty<ModelShareShift>();
+        var anchor = data!.FetchedAt == default ? DateTimeOffset.UtcNow : data.FetchedAt;
+        string currentPeriod = HistoryRanges.Period(anchor);
+        string currentSig = Signature(data.Models);
+        var windowStart = anchor.AddDays(-Math.Max(1, windowDays));
+
+        var baselineFrame = history
+            .Where(f => f != null && f.Period == currentPeriod && f.Time >= windowStart && f.Models is { Count: > 0 } && Signature(f.Models) != currentSig)
+            .OrderBy(f => f.Time)
+            .FirstOrDefault();
+        if (baselineFrame?.Models == null) return Array.Empty<ModelShareShift>();
+
+        var prevValid = baselineFrame.Models
+            .Where(m => m != null && !string.IsNullOrWhiteSpace(m.Name) && m.Cost >= 0)
+            .ToArray();
+        decimal prevTotal = prevValid.Sum(m => m.Cost);
+        if (prevTotal <= 0m) return Array.Empty<ModelShareShift>();
+
+        var prevShares = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
+        foreach (var pm in prevValid)
+            prevShares[pm.Name.Trim()] = (double)(pm.Cost / prevTotal * 100m);
+
+        var shifts = new List<ModelShareShift>();
+        foreach (var item in current.Items)
+        {
+            double prevShare = prevShares.TryGetValue(item.Name, out var ps) ? ps : 0.0;
+            double delta = item.SharePercent - prevShare;
+            if (Math.Abs(delta) >= 0.5)
+                shifts.Add(new ModelShareShift(item.Name, Math.Round(delta, 1), item.ColorHex));
+        }
+        return shifts.OrderByDescending(s => Math.Abs(s.DeltaSharePercent)).Take(3).ToArray();
     }
 }

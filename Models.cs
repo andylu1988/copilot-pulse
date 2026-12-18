@@ -98,6 +98,18 @@ public sealed class Preferences
     public string IslandPrimaryMetric { get; set; } = "total";
     public string IslandSlot2 { get; set; } = "today";
     public string IslandSlot3 { get; set; } = "model";
+    public double IslandLeft { get; set; } = -1;
+    public double IslandTop { get; set; } = -1;
+    public bool AutoSkinByTime { get; set; }
+    public string DaySkinId { get; set; } = "eink";
+    public string NightSkinId { get; set; } = "matrix";
+    public int DayStartHour { get; set; } = 8;
+    public int NightStartHour { get; set; } = 19;
+    public bool DailyRecapEnabled { get; set; }
+    public int DailyRecapHour { get; set; } = 18;
+    public int DailyRecapMinute { get; set; } = 30;
+    public bool IdleTaskReminder { get; set; } = true;
+    public string DigestEquivalentUnit { get; set; } = "latte";
     public bool SpikeAlertEnabled { get; set; }
     public int SpikeWindowMinutes { get; set; } = 15;
     public decimal SpikeAmount { get; set; } = 15m;

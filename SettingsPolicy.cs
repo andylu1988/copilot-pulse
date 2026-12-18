@@ -22,6 +22,15 @@ public static class SettingsPolicy
                 || uri.Host == "127.0.0.1"
                 || uri.Host == "::1");
     }
+    public static string? ResolveScheduledSkin(Preferences p, DateTimeOffset localNow)
+    {
+        if (!p.AutoSkinByTime) return null;
+        int h = localNow.Hour;
+        bool isDay = p.DayStartHour <= p.NightStartHour
+            ? (h >= p.DayStartHour && h < p.NightStartHour)
+            : (h >= p.DayStartHour || h < p.NightStartHour);
+        return isDay ? p.DaySkinId : p.NightSkinId;
+    }
     public static void Normalize(Preferences p)
     {
         if (!RefreshOptions.Contains(p.RefreshSeconds)) p.RefreshSeconds = 60;
@@ -47,6 +56,13 @@ public static class SettingsPolicy
         if (p.IslandPrimaryMetric is not ("total" or "today" or "7d" or "task")) p.IslandPrimaryMetric = "total";
         if (p.IslandSlot2 is not ("none" or "model" or "today" or "7d" or "budget" or "rate" or "task")) p.IslandSlot2 = "today";
         if (p.IslandSlot3 is not ("none" or "auto" or "rate" or "today" or "budget" or "model" or "task")) p.IslandSlot3 = "model";
+        p.DayStartHour = Math.Clamp(p.DayStartHour, 0, 23);
+        p.NightStartHour = Math.Clamp(p.NightStartHour, 0, 23);
+        p.DailyRecapHour = Math.Clamp(p.DailyRecapHour, 0, 23);
+        p.DailyRecapMinute = Math.Clamp(p.DailyRecapMinute, 0, 59);
+        if (p.DigestEquivalentUnit is not ("latte" or "luckin" or "kfc" or "hotpot" or "keyboard")) p.DigestEquivalentUnit = "latte";
+        p.DaySkinId = string.IsNullOrWhiteSpace(p.DaySkinId) ? "eink" : p.DaySkinId.Trim();
+        p.NightSkinId = string.IsNullOrWhiteSpace(p.NightSkinId) ? "matrix" : p.NightSkinId.Trim();
         if (string.IsNullOrWhiteSpace(p.TaskbarProgressMode)) p.TaskbarProgressMode = p.ShowInTaskbarWithProgress ? "auto" : "off";
         else if (p.TaskbarProgressMode is not ("auto" or "always" or "off")) p.TaskbarProgressMode = "auto";
         p.ShowInTaskbarWithProgress = p.TaskbarProgressMode != "off";

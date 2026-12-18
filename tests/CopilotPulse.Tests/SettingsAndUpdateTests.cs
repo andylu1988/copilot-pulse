@@ -372,4 +372,42 @@ public sealed class SettingsAndUpdateTests : IDisposable
         }
         await Assert.ThrowsAsync<InvalidDataException>(() => Task.Run(() => UpdatePolicy.ExtractZipSafely(evilZip, ws.SubPath("extracted-evil"))));
     }
+
+    [Fact]
+    public void ScheduledSkinDailyRecapAndTerminalSnippetsWork()
+    {
+        var prefs = new Preferences
+        {
+            AutoSkinByTime = true,
+            DaySkinId = "eink",
+            NightSkinId = "matrix",
+            DayStartHour = 8,
+            NightStartHour = 19,
+            DailyRecapEnabled = true,
+            DailyRecapHour = 18,
+            DailyRecapMinute = 30,
+            DigestEquivalentUnit = "invalid"
+        };
+        SettingsPolicy.Normalize(prefs);
+        Assert.Equal("latte", prefs.DigestEquivalentUnit);
+        Assert.Equal("eink", SettingsPolicy.ResolveScheduledSkin(prefs, new DateTimeOffset(2026, 12, 18, 10, 0, 0, TimeSpan.Zero)));
+        Assert.Equal("matrix", SettingsPolicy.ResolveScheduledSkin(prefs, new DateTimeOffset(2026, 12, 18, 22, 0, 0, TimeSpan.Zero)));
+
+        var state = new ReminderState();
+        var warnings = new UsageWarnings();
+        var now = new DateTimeOffset(2026, 12, 18, 18, 45, 0, TimeSpan.Zero);
+        var data = new Consumption { Ok = true, Total = 100m, FetchedAt = now };
+        var recap = ReminderCoordinator.Evaluate(
+            new ReminderEvaluationInput(data, "", now, now, false, TimeZoneInfo.Utc, null, 12.50m, 14, 75m),
+            state,
+            prefs,
+            warnings);
+        Assert.Single(recap.Notifications);
+        Assert.Contains("$12.50", recap.Notifications[0].Body);
+        Assert.Contains("14:00", recap.Notifications[0].Body);
+
+        Assert.Contains("Get-CopilotPulsePrompt", IntegrationService.TerminalSnippet("powershell", @"C:\data\status-summary.json"));
+        Assert.Contains("powerline", IntegrationService.TerminalSnippet("ohmyposh", @"C:\data\status-summary.json"));
+        Assert.Contains("[custom.copilot_pulse]", IntegrationService.TerminalSnippet("starship", @"C:\data\status-summary.json"));
+    }
 }

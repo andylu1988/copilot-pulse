@@ -109,4 +109,36 @@ public sealed class AiDigestTests
         SettingsPolicy.Normalize(invalid);
         Assert.Equal("auto", invalid.TaskbarProgressMode);
     }
+
+    [Fact]
+    public void AiDigestService_ComputesBadgesAndFunEquivalents()
+    {
+        var zone = TimeZoneInfo.Utc;
+        var frames = new[]
+        {
+            new HistoryFrame { Time = new DateTimeOffset(2026, 12, 18, 1, 0, 0, TimeSpan.Zero), Period = "2026-12", Cadence = 60, Total = 10m },
+            new HistoryFrame { Time = new DateTimeOffset(2026, 12, 18, 1, 1, 0, TimeSpan.Zero), Period = "2026-12", Cadence = 60, Total = 70m }
+        };
+        var current = new Consumption
+        {
+            Ok = true,
+            Total = 70m,
+            FetchedAt = new DateTimeOffset(2026, 12, 18, 2, 0, 0, TimeSpan.Zero),
+            Models = new()
+            {
+                new ModelSpend { Name = "Gemini", Cost = 30m },
+                new ModelSpend { Name = "MAI Code", Cost = 20m },
+                new ModelSpend { Name = "Avocet", Cost = 10m },
+                new ModelSpend { Name = "Sol", Cost = 10m }
+            }
+        };
+        var digest = AiDigestService.Build("2026-12", frames, current, Array.Empty<MeasurementTask>(), zone, budget: 500m, nowUtc: new DateTimeOffset(2026, 12, 18, 2, 0, 0, TimeSpan.Zero));
+        Assert.NotNull(digest.Badges);
+        Assert.Contains(digest.Badges!, b => b.Icon == "🦉");
+        Assert.Contains(digest.Badges!, b => b.Icon == "🧪");
+        Assert.Contains(digest.Badges!, b => b.Icon == "🧘");
+        Assert.Contains(digest.Badges!, b => b.Icon == "⚡");
+        Assert.Equal(20.0, AiDigestService.ComputeEquivalentCount(70m, "luckin"));
+        Assert.Equal(10.0, AiDigestService.ComputeEquivalentCount(70m, "kfc"));
+    }
 }

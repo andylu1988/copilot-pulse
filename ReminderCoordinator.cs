@@ -13,7 +13,10 @@ public sealed record ReminderEvaluationInput(
     DateTimeOffset SamplingWatchStartedUtc,
     bool Paused,
     TimeZoneInfo LocalZone,
-    decimal? SpikeDelta = null);
+    decimal? SpikeDelta = null,
+    decimal? TodayDelta = null,
+    int? TodayPeakHour = null,
+    decimal? BudgetRemainingPercent = null);
 
 public sealed record ReminderEvaluationResult(
     IReadOnlyList<ReminderNotification> Notifications,
@@ -117,6 +120,23 @@ public static class ReminderCoordinator
                 UiText.T($"预计在本机时间 {resetLocal:MM/dd HH:mm} 重置（UTC 0点）。", $"Expected reset: {resetLocal:MM/dd HH:mm} local (00:00 UTC)."),
                 once: true,
                 warning: false);
+        }
+
+        if (preferences.DailyRecapEnabled && input.TodayDelta is decimal td && td > 0m)
+        {
+            var localNow = TimeZoneInfo.ConvertTime(now, input.LocalZone);
+            if (localNow.Hour > preferences.DailyRecapHour || (localNow.Hour == preferences.DailyRecapHour && localNow.Minute >= preferences.DailyRecapMinute))
+            {
+                string spendStr = preferences.HideAmounts ? "••••" : $"${td:0.00}";
+                string peakStr = input.TodayPeakHour is int ph ? UiText.T($" · 最忙时段 {ph:00}:00", $" · Peak {ph:00}:00") : "";
+                string budgetStr = input.BudgetRemainingPercent is decimal br ? UiText.T($" · 本月预算剩余 {br:0.#}%", $" · {br:0.#}% budget left") : "";
+                Send(
+                    $"daily-recap:{localNow:yyyy-MM-dd}",
+                    UiText.T("今日 Copilot 消耗微报", "Daily Copilot recap"),
+                    UiText.T($"今日花费 {spendStr}{peakStr}{budgetStr}", $"Spent {spendStr} today{peakStr}{budgetStr}"),
+                    once: true,
+                    warning: false);
+            }
         }
 
         string statusLabel = ReminderPolicy.Muted(preferences, now)

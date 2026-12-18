@@ -53,6 +53,7 @@ public partial class MainWindow
         insightsWindow?.Close(); diagnosticsWindow?.Close();
         if (monitor != null) monitor.ColdSleepEnabled = preferences.WebViewColdSleep;
         ExportStatusSummaryIfEnabled();
+        ApplyScheduledSkinIfNeeded();
         SavePreferences();
     }
     private void EvaluateWarning(bool notify)
@@ -133,6 +134,29 @@ internal sealed partial class SettingsWindow : Window
         Label(UiText.T("开启后在后台采集完成约 15 秒后释放浏览器实例，保留登录会话，下次刷新时重新启动；适合刷新间隔较长或低内存设备。", "Releases the browser instance ~15s after background refresh while keeping your sign-in profile; best for longer intervals or low-memory devices."), 10);
         Check("导出只读脱敏状态摘要 (status-summary.json)", "Export sanitized local summary (status-summary.json)", preferences.ExportStatusSummary, v => preferences.ExportStatusSummary = v);
         Label(UiText.T("写入数据目录供终端提示符 / 外部工具读取，仅含汇总数值、速率与状态，不含账户名或登录凭据。", "Writes summary metrics to the data folder for terminal prompts or tools; excludes account names and credentials."), 10);
+        var snippetStatus = Label("", 10);
+        var snippetBar = new WrapPanel { Margin = new Thickness(0, 2, 0, 6) };
+        void AddSnippetBtn(string labelZh, string labelEn, string kind)
+        {
+            var btn = new Button { Content = UiText.T(labelZh, labelEn), Padding = new Thickness(9, 5, 9, 5), Margin = new Thickness(0, 0, 6, 4) };
+            btn.Click += (_, _) =>
+            {
+                string summaryPath = System.IO.Path.Combine(App.DataDirectory, "status-summary.json");
+                try
+                {
+                    Clipboard.SetText(IntegrationService.TerminalSnippet(kind, summaryPath));
+                    snippetStatus.Foreground = Brushes.LightGreen;
+                    snippetStatus.Text = UiText.T($"已复制 {labelZh} 配置片段。", $"Copied {labelEn} snippet.");
+                }
+                catch (System.Runtime.InteropServices.COMException) { }
+            };
+            snippetBar.Children.Add(btn);
+        }
+        AddSnippetBtn("复制 PowerShell", "Copy PowerShell", "powershell");
+        AddSnippetBtn("复制 Oh My Posh", "Copy Oh My Posh", "ohmyposh");
+        AddSnippetBtn("复制 Starship", "Copy Starship", "starship");
+        body.Children.Add(snippetBar);
+        body.Children.Add(snippetStatus);
         Page("skins", "皮肤", "Skins", "选择皮肤、实时预览与特效调节", "Skin gallery, live preview and effects");
         skinEditorHost = new Grid(); body.Children.Add(skinEditorHost);
         Page("appearance", "外观", "Appearance", "皮肤动画与数字字体", "Skin animation and number font");
@@ -147,6 +171,25 @@ internal sealed partial class SettingsWindow : Window
         Choices(Array.ConvertAll(SettingsPolicy.NumberFonts, f => f == "skin" ? UiText.T("跟随皮肤（液晶 / 像素 / 辉光管）", "Follow skin (LCD / pixels / nixie)") : f), Array.IndexOf(SettingsPolicy.NumberFonts, preferences.NumberFont), i => { preferences.NumberFont = SettingsPolicy.NumberFonts[i]; changed(); Build(); });
         var fontPreview = Label("$1,234.56  ·  78.90%", 26);
         fontPreview.FontFamily = new FontFamily(SettingsPolicy.ResolveFont("Segoe UI", preferences));
+        Section("昼夜自动换肤", "Day / night auto-skin");
+        var autoSkin = new CheckBox { Content = UiText.T("按昼夜时段自动切换皮肤（日间护眼 / 夜间酷炫）", "Automatically switch skins by time of day"), IsChecked = preferences.AutoSkinByTime, Margin = new Thickness(0, 2, 0, 8) };
+        autoSkin.SetResourceReference(Control.ForegroundProperty, "SkinText");
+        autoSkin.Click += (_, _) => { preferences.AutoSkinByTime = autoSkin.IsChecked == true; changed(); };
+        body.Children.Add(autoSkin);
+        var skinChoices = Array.FindAll(SkinTheme.Catalog, s => s.Id != "custom");
+        var skinScheduleGrid = new Grid { Margin = new Thickness(0, 0, 0, 6) };
+        skinScheduleGrid.ColumnDefinitions.Add(new ColumnDefinition());
+        skinScheduleGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(10) });
+        skinScheduleGrid.ColumnDefinitions.Add(new ColumnDefinition());
+        var daySkinBox = new ComboBox { ItemsSource = skinChoices, DisplayMemberPath = "Name", SelectedValuePath = "Id", SelectedValue = preferences.DaySkinId, Padding = new Thickness(6, 4, 6, 4) };
+        daySkinBox.SelectionChanged += (_, _) => { if (!building && daySkinBox.SelectedValue is string id) { preferences.DaySkinId = id; changed(); } };
+        var nightSkinBox = new ComboBox { ItemsSource = skinChoices, DisplayMemberPath = "Name", SelectedValuePath = "Id", SelectedValue = preferences.NightSkinId, Padding = new Thickness(6, 4, 6, 4) };
+        nightSkinBox.SelectionChanged += (_, _) => { if (!building && nightSkinBox.SelectedValue is string id) { preferences.NightSkinId = id; changed(); } };
+        var dayStack = new StackPanel(); dayStack.Children.Add(new TextBlock { Text = UiText.T($"日间 ({preferences.DayStartHour:00}:00 起)", $"Day (from {preferences.DayStartHour:00}:00)"), FontSize = 10, Margin = new Thickness(0, 0, 0, 3) }); dayStack.Children.Add(daySkinBox);
+        var nightStack = new StackPanel(); nightStack.Children.Add(new TextBlock { Text = UiText.T($"夜间 ({preferences.NightStartHour:00}:00 起)", $"Night (from {preferences.NightStartHour:00}:00)"), FontSize = 10, Margin = new Thickness(0, 0, 0, 3) }); nightStack.Children.Add(nightSkinBox);
+        Grid.SetColumn(nightStack, 2);
+        skinScheduleGrid.Children.Add(dayStack); skinScheduleGrid.Children.Add(nightStack);
+        body.Children.Add(skinScheduleGrid);
         if (desktopOptions != null) body.Children.Add(desktopOptions(this, "appearance"));
         Page("warnings", "警告", "Warnings", "配置用量阈值", "Configure usage thresholds");
         Section("用量警告", "Usage warnings");

@@ -233,7 +233,7 @@ public partial class MainWindow
         }
         if (full && IsVisible && !OwnedWindows.Cast<Window>().Any(w => w.IsVisible)) { fullscreenHidden = true; Hide(); }
         else if (!full && fullscreenHidden) { fullscreenHidden = false; Show(); UpdateDesktopTimer(); }
-        if (!preferences.EdgeTuck || preferences.DesktopLocked || clickThrough || !IsVisible || IsMouseOver || OwnedWindows.Cast<Window>().Any(w => w.IsVisible) || DateTimeOffset.UtcNow - desktopIdle < TimeSpan.FromSeconds(3)) return;
+        if (preferences.DisplayMode == "island" || !preferences.EdgeTuck || preferences.DesktopLocked || clickThrough || !IsVisible || IsMouseOver || OwnedWindows.Cast<Window>().Any(w => w.IsVisible) || DateTimeOffset.UtcNow - desktopIdle < TimeSpan.FromSeconds(3)) return;
         if (!tucked)
         {
             var area = System.Windows.Forms.Screen.FromHandle(own).WorkingArea;

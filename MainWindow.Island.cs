@@ -14,6 +14,7 @@ public partial class MainWindow
     private readonly DispatcherTimer islandOpenTimer = new() { Interval = TimeSpan.FromMilliseconds(180) };
     private readonly DispatcherTimer islandCloseTimer = new() { Interval = TimeSpan.FromMilliseconds(260) };
     private bool islandTimersWired;
+    private int islandPulseSequence;
 
     private void EnsureIslandTimers()
     {
@@ -23,11 +24,21 @@ public partial class MainWindow
         islandCloseTimer.Tick += (_, _) => { islandCloseTimer.Stop(); SetIslandDrawerOpen(false); };
     }
 
-    private void PositionIslandAtTop()
+    private void PositionIslandAtTop(bool forceCenter = false)
     {
         if (!IsLoaded) return;
         try
         {
+            if (!forceCenter && preferences.IslandLeft >= 0 && preferences.IslandTop >= 0)
+            {
+                automaticMove = true;
+                Left = preferences.IslandLeft;
+                Top = preferences.IslandTop;
+                automaticMove = false;
+                untuckedLeft = Left;
+                KeepOnCurrentScreen();
+                return;
+            }
             var area = System.Windows.Forms.Screen.FromHandle(new System.Windows.Interop.WindowInteropHelper(this).Handle).WorkingArea;
             var dpi = VisualTreeHelper.GetDpi(this);
             double widthDip = Width;
@@ -36,9 +47,41 @@ public partial class MainWindow
             Top = area.Top / dpi.DpiScaleY + 6;
             automaticMove = false;
             untuckedLeft = Left;
-            if (!App.Demo && !App.Smoke) { preferences.Left = Left; preferences.Top = Top; }
+            if (!App.Demo && !App.Smoke) { preferences.IslandLeft = Left; preferences.IslandTop = Top; preferences.Left = Left; preferences.Top = Top; }
         }
         catch (InvalidOperationException) { }
+    }
+
+    private void PulseIslandChange(decimal delta)
+    {
+        if (!IsInitialized || preferences.DisplayMode != "island") return;
+        int seq = ++islandPulseSequence;
+        IslandPulseText.Text = "+" + delta.ToString("C2", Us);
+        IslandPulseBadge.Visibility = Visibility.Visible;
+        IslandPulseBadge.BeginAnimation(OpacityProperty, null);
+        IslandPulseBadge.Opacity = 0;
+        IslandPill.BorderBrush = Brush(SkinTheme.Current.Accent);
+
+        var sb = new System.Windows.Media.Animation.Storyboard();
+        var fadeIn = new System.Windows.Media.Animation.DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(180));
+        var hold = new System.Windows.Media.Animation.DoubleAnimation(1, 1, TimeSpan.FromMilliseconds(2200)) { BeginTime = TimeSpan.FromMilliseconds(180) };
+        var fadeOut = new System.Windows.Media.Animation.DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(350)) { BeginTime = TimeSpan.FromMilliseconds(2380) };
+        System.Windows.Media.Animation.Storyboard.SetTarget(fadeIn, IslandPulseBadge);
+        System.Windows.Media.Animation.Storyboard.SetTargetProperty(fadeIn, new PropertyPath(UIElement.OpacityProperty));
+        System.Windows.Media.Animation.Storyboard.SetTarget(hold, IslandPulseBadge);
+        System.Windows.Media.Animation.Storyboard.SetTargetProperty(hold, new PropertyPath(UIElement.OpacityProperty));
+        System.Windows.Media.Animation.Storyboard.SetTarget(fadeOut, IslandPulseBadge);
+        System.Windows.Media.Animation.Storyboard.SetTargetProperty(fadeOut, new PropertyPath(UIElement.OpacityProperty));
+        sb.Children.Add(fadeIn); sb.Children.Add(hold); sb.Children.Add(fadeOut);
+        sb.Completed += (_, _) =>
+        {
+            if (seq != islandPulseSequence) return;
+            IslandPulseBadge.Visibility = Visibility.Collapsed;
+            IslandPulseBadge.Opacity = 0;
+            IslandPill.SetResourceReference(Border.BorderBrushProperty, "SkinEdge");
+        };
+        System.Windows.Media.Animation.Timeline.SetDesiredFrameRate(sb, preferences.AnimationFps);
+        sb.Begin();
     }
 
     private void SetIslandDrawerOpen(bool open)
@@ -406,6 +449,7 @@ public partial class MainWindow
 
         ActionItem(menu.Items, "展开主面板", "Expand main panel", () => SetDisplayMode(preferences.MiniReturnMode == "compact" ? "compact" : "full"));
         ActionItem(menu.Items, "切换至迷你数字模式", "Switch to mini mode", () => SetDisplayMode("mini"));
+        ActionItem(menu.Items, "顶部居中归位", "Reset to top center", () => { PositionIslandAtTop(forceCenter: true); SavePreferences(); });
         menu.Items.Add(new Separator());
 
         var display = new MenuItem { Header = UiText.T("灵动岛显示", "Island display") };
@@ -453,6 +497,8 @@ public partial class MainWindow
 
         menu.Items.Add(new Separator());
         ActionItem(menu.Items, HasActiveMeasurement ? "结束并保存计量" : "开始任务计量…", HasActiveMeasurement ? "End & save measurement" : "Start task measurement…", () => ToggleRecordPoint(this, new RoutedEventArgs()));
+        if (HasActiveMeasurement)
+            ActionItem(menu.Items, "添加阶段标记…", "Add stage marker…", AddTaskMarker);
         ActionItem(menu.Items, "本月 AI 战报…", "Monthly AI Digest…", () => OpenInsights(5));
         ActionItem(menu.Items, "换肤与背景…", "Skins & background…", () => OpenSkins(this, new RoutedEventArgs()));
         ActionItem(menu.Items, "设置…", "Settings…", OpenPreferences);
@@ -496,7 +542,7 @@ public partial class MainWindow
             }
             BeginDesktopDrag();
             try { e.Handled = true; DragMove(); }
-            finally { EndDesktopDrag(); }
+            finally { EndDesktopDrag(); if (!App.Demo && !App.Smoke) { preferences.IslandLeft = Left; preferences.IslandTop = Top; SavePreferences(); } }
         }
     }
 

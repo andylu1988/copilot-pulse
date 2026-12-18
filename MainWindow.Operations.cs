@@ -104,8 +104,11 @@ public partial class MainWindow
         var now = DateTimeOffset.UtcNow;
         if (App.Demo || App.Smoke || tray == null || closing || (!force && now < remindersDue)) return;
         remindersDue = now.AddSeconds(30);
+        decimal? budgetRemPct = data?.Ok == true && QuotaForecasting.Pacing(data, preferences, now) is { } p
+            ? Math.Max(0m, (1m - p.UsedRatio) * 100m)
+            : null;
         var result = ReminderCoordinator.Evaluate(
-            new ReminderEvaluationInput(data, WarningText.Text, now, samplingWatchStarted, paused, TimeZoneInfo.Local, recentSpikeDelta),
+            new ReminderEvaluationInput(data, WarningText.Text, now, samplingWatchStarted, paused, TimeZoneInfo.Local, recentSpikeDelta, miniTodayDelta, todayPeakHour, budgetRemPct),
             reminderState,
             preferences,
             usageWarnings);

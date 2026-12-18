@@ -114,4 +114,41 @@ public static class IntegrationService
             return (false, UiText.T("Webhook 发送失败，请检查地址和网络。", "Webhook failed; check URL and network."));
         }
     }
+
+    public static string TerminalSnippet(string kind, string summaryPath)
+    {
+        string escaped = (summaryPath ?? "").Replace("'", "''");
+        string escapedFwd = (summaryPath ?? "").Replace("\\", "/");
+        return kind switch
+        {
+            "ohmyposh" =>
+                "{\n" +
+                "  \"type\": \"command\",\n" +
+                "  \"style\": \"powerline\",\n" +
+                "  \"foreground\": \"#78EFB0\",\n" +
+                "  \"background\": \"#101B18\",\n" +
+                "  \"properties\": {\n" +
+                "    \"shell\": \"pwsh\",\n" +
+                $"    \"command\": \"if (Test-Path '{escaped}') {{ $s = Get-Content '{escaped}' -Raw | ConvertFrom-Json; if ($null -ne $s.MonthTotal) {{ $t = if ($null -ne $s.TodayDelta) {{ ' (+$' + [math]::Round($s.TodayDelta, 2) + ')' }} else {{ '' }}; Write-Output ('⚡ $' + [math]::Round($s.MonthTotal, 2) + $t) }} }}\"\n" +
+                "  }\n" +
+                "}",
+            "starship" =>
+                "[custom.copilot_pulse]\n" +
+                $"command = \"pwsh -NoProfile -Command \\\"if (Test-Path '{escapedFwd}') {{ $s = Get-Content '{escapedFwd}' -Raw | ConvertFrom-Json; if ($null -ne $s.MonthTotal) {{ $d = if ($null -ne $s.TodayDelta) {{ ' (+$' + [math]::Round($s.TodayDelta,2) + ')' }} else {{ '' }}; Write-Output ('⚡ $' + [math]::Round($s.MonthTotal,2) + $d) }} }}\\\"\"\n" +
+                $"when = \"test -f '{escapedFwd}'\"\n" +
+                "style = \"bold green\"",
+            _ =>
+                "# Add to your PowerShell $PROFILE:\n" +
+                "function Get-CopilotPulsePrompt {\n" +
+                $"    $p = '{escaped}'\n" +
+                "    if (-not (Test-Path $p)) { return '' }\n" +
+                "    try {\n" +
+                "        $s = Get-Content $p -Raw | ConvertFrom-Json\n" +
+                "        if ($null -eq $s.MonthTotal) { return '' }\n" +
+                "        $d = if ($null -ne $s.TodayDelta) { \" (+`$([math]::Round($s.TodayDelta, 2)))\" } else { '' }\n" +
+                "        return \"⚡ `$([math]::Round($s.MonthTotal, 2))$d\"\n" +
+                "    } catch { return '' }\n" +
+                "}\n"
+        };
+    }
 }

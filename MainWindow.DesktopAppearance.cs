@@ -76,6 +76,7 @@ public partial class MainWindow
         if (!GrowthPulseAllowed()) return;
         growthPulseCount++;
         decimal shown = delta ?? .12m;
+        if (preferences.DisplayMode == "island") { PulseIslandChange(shown); return; }
         var local = (sampledAt ?? DateTimeOffset.Now).ToLocalTime();
         GrowthText.Text = UiText.T("新增 ", "Added ") + "+" + shown.ToString("C2", Us);
         GrowthMeta.Text = preview ? UiText.T("效果预览 · 不计入用量", "Effect preview · not recorded") : UiText.T($"采样 {local:HH:mm:ss}", $"Sampled {local:HH:mm:ss}");

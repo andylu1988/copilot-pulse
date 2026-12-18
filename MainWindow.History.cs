@@ -21,10 +21,35 @@ public partial class MainWindow
     private DateTimeOffset? islandHistoryFrom, islandHistoryUntil;
     private string islandHistoryNetText = "";
     private decimal? miniBaselineDelta, miniTrendDelta, miniTodayDelta, mini7dDelta, miniSecondaryDelta, recentBurnRatePerHour, recentSpikeDelta;
+    private int? todayPeakHour;
+    private string? idleTaskRemindedId;
     private bool ShowMiniHistoryDelta => !ShowMiniTaskDelta && !string.IsNullOrEmpty(preferences.MiniHistoryRange);
     private string MiniMetricCaption => ShowMiniTaskDelta ? UiText.T("任务增量", "TASK DELTA") : ShowMiniHistoryDelta ? UiText.Range(preferences.MiniHistoryRange) + UiText.T("增量", " DELTA") : UiText.T("本月累计", "MONTH TO DATE");
     private bool HasActiveMeasurement => DateTimeOffset.TryParse(preferences.MeasurementBaselineUtc, out _);
     private bool ShowMiniTaskDelta => preferences.MiniShowRecordDelta && HasActiveMeasurement;
+
+    private static int? ComputeTodayPeakHour(HistoryFrame[] todayFrames)
+    {
+        if (todayFrames.Length < 2) return null;
+        var ordered = todayFrames.OrderBy(f => f.Time).ToArray();
+        var buckets = new decimal[24];
+        for (int i = 1; i < ordered.Length; i++)
+        {
+            var a = ordered[i - 1];
+            var b = ordered[i];
+            if (a.Period != b.Period) continue;
+            var delta = HistoryMath.BaselineNetChange(new[] { a, b }, null);
+            if (delta.HasValue && delta.Value > 0)
+                buckets[b.Time.ToLocalTime().Hour] += delta.Value;
+        }
+        int? best = null;
+        decimal bestVal = 0m;
+        for (int h = 0; h < 24; h++)
+        {
+            if (buckets[h] > bestVal) { bestVal = buckets[h]; best = h; }
+        }
+        return best;
+    }
 
     private void InitializeHistory()
     {
@@ -76,10 +101,21 @@ public partial class MainWindow
             mini7dDelta = need7d ? HistoryMath.BaselineNetChange(sharedFrames.Where(f => f.Time >= weekStart && f.Time <= now).ToArray(), null) : null;
             recentBurnRatePerHour = UsageInsights.RecentTotalRate(sharedFrames, TimeSpan.FromHours(1), now)?.PerHour;
             recentSpikeDelta = preferences.SpikeAlertEnabled ? UsageInsights.RecentSpikeDelta(sharedFrames, preferences.SpikeWindowMinutes, now) : null;
+            todayPeakHour = ComputeTodayPeakHour(todayFrames);
             BaselinePanel.Visibility = hasBaseline ? Visibility.Visible : Visibility.Collapsed;
             RecordPointButton.Content = hasBaseline ? UiText.T("结束并保存计量", "End & save measurement") : UiText.T("开始任务计量", "Start measurement");
             RefreshMiniRecordDeltaButton();
             var activeTask = measurementTasks?.Tasks.SingleOrDefault(t => t.EndUtc == null);
+            if (activeTask == null) idleTaskRemindedId = null;
+            else if (preferences.IdleTaskReminder && activeTask.SettlementRequestedUtc == null && (now - activeTask.StartUtc) >= TimeSpan.FromHours(3))
+            {
+                var lastHourFrames = sharedFrames.Where(f => f.Time >= now.AddHours(-1) && f.Time <= now).ToArray();
+                if (lastHourFrames.Length >= 2 && (HistoryMath.BaselineNetChange(lastHourFrames, null) ?? 0m) <= 0m && idleTaskRemindedId != activeTask.Id)
+                {
+                    idleTaskRemindedId = activeTask.Id;
+                    ShowDesktopStatus(UiText.T($"任务「{UiText.TaskName(activeTask.Name)}」已空闲 1 小时，可右键或展开面板结束结算", $"Task \"{UiText.TaskName(activeTask.Name)}\" has been idle for 1h — ready to finish?"));
+                }
+            }
             if (activeTask?.SettlementRequestedUtc != null) RecordPointButton.Content = UiText.T("等待结算 · 立即结束", "Settling · Finish now");
             BaselineTitle.Text = activeTask != null ? UiText.TaskName(activeTask.Name) : UiText.T("任务计量增量  ↗", "Task measurement delta  ↗");
             BaselineTitle.ToolTip = BaselineTitle.Text;

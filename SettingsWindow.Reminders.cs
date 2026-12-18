@@ -37,6 +37,11 @@ internal sealed partial class SettingsWindow
         int[] minutes = { 2, 5, 10, 15, 30, 60, 120 };
         Choices(minutes.Select(m => UiText.T($"{m} 分钟没有成功采样", $"No successful sample for {m} minutes")).ToArray(), Array.IndexOf(minutes, preferences.SamplingReminderMinutes), i => { preferences.SamplingReminderMinutes = minutes[i]; changed(); });
         Check("警告解除 / 采样恢复时通知", "Notify when warning clears / sampling resumes", preferences.RecoveryReminder, v => preferences.RecoveryReminder = v);
+        Section("下班每日微报", "Daily wrap-up recap");
+        Check("每日定时推送当日消耗微报（当天有消耗时触发）", "Send daily wrap-up recap when today has usage", preferences.DailyRecapEnabled, v => preferences.DailyRecapEnabled = v);
+        (int Hour, int Minute, string Label)[] recapTimes = { (17, 30, "17:30"), (18, 0, "18:00"), (18, 30, "18:30"), (19, 0, "19:00"), (20, 0, "20:00"), (21, 0, "21:00"), (22, 0, "22:00") };
+        int recapIdx = Array.FindIndex(recapTimes, t => t.Hour == preferences.DailyRecapHour && t.Minute == preferences.DailyRecapMinute);
+        Choices(recapTimes.Select(t => UiText.T($"每日 {t.Label}", $"Daily at {t.Label}")).ToArray(), recapIdx >= 0 ? recapIdx : 2, i => { preferences.DailyRecapHour = recapTimes[i].Hour; preferences.DailyRecapMinute = recapTimes[i].Minute; changed(); });
         Section("短时突增告警", "Short-term spike alert");
         Check("短时用量突增提醒（防异常跑飞）", "Alert on sudden short-term spend spikes", preferences.SpikeAlertEnabled, v => preferences.SpikeAlertEnabled = v);
         Choices(SettingsPolicy.SpikeWindowOptions.Select(m => UiText.T($"统计最近 {m} 分钟增量", $"Over last {m} minutes")).ToArray(), Array.IndexOf(SettingsPolicy.SpikeWindowOptions, preferences.SpikeWindowMinutes), i => { preferences.SpikeWindowMinutes = SettingsPolicy.SpikeWindowOptions[i]; changed(); });
