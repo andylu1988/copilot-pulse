@@ -1,5 +1,12 @@
 # 变更记录 / Changelog
 
+## v1.20.6 · 2026-12-19
+
+优化未置顶状态下的任务栏可用性：窗口处于**未置顶**时，无论完整 / 紧凑 / 迷你 / 灵动岛哪种形态或任务栏进度条设置（含「仅主面板」与「关闭」），均始终保留 Windows 任务栏图标以便随时切回，切换置顶状态即时生效；同时为月度归档 `MonthlyArchiveService` 的 `File.Move` 增加瞬时文件锁重试。[发布说明](docs/RELEASE-v1.20.6.md)。
+
+Keeps the Windows taskbar button visible whenever the window is **unpinned** (`Topmost == false`) across all display modes (Full, Compact, Mini, Dynamic Island) and taskbar progress modes (`auto`, `always`, `off`, where `off` only disables the progress overlay), updating immediately on pin toggle; also hardens `MonthlyArchiveService` `File.Move` with a short retry for transient Windows file locks. [Release notes](docs/RELEASE-v1.20.6.md).
+
+
 ## v1.20.5 · 2026-12-19
 
 优化桌面灵动岛展开防误触交互：默认启用**悬停 2 秒自动展开**与**单击胶囊展开/收起抽屉**（`< 4px` 判定点击与拖拽无冲突，双击展开主面板），并在「设置 → 迷你与灵动岛」与灵动岛右键菜单提供「单击展开 / 悬停展开 / 延迟（0.5s–3s）」多选配置；同时在主页紧凑模型环、灵动岛抽屉模型环与洞察弹窗金额下方统一标示 **`T-1 · 89%`** 前日归因与覆盖率。[发布说明](docs/RELEASE-v1.20.5.md)。

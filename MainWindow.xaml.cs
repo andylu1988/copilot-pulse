@@ -708,7 +708,7 @@ public partial class MainWindow : Window
             : UiText.T("未置顶 · 点击置顶到最上层", "Not pinned · click to pin on top");
     }
 
-    private void TogglePin(object sender, RoutedEventArgs e) { Topmost = !Topmost; preferences.Topmost = Topmost; RefreshPinButtonVisual(); SavePreferences(); }
+    private void TogglePin(object sender, RoutedEventArgs e) { Topmost = !Topmost; preferences.Topmost = Topmost; RefreshPinButtonVisual(); UpdateTaskbarProgress(); SavePreferences(); }
     private void HideToTray(object sender, RoutedEventArgs e) { if (tray == null) Close(); else Hide(); }
     private void SavePreferences() { if (!App.Demo && !App.Smoke) Store.Write("preferences.json", preferences); }
 

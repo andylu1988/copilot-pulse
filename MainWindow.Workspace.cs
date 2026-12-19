@@ -334,7 +334,7 @@ public partial class MainWindow
             var taskbarLbl = new TextBlock { Text = UiText.T("任务栏预算进度条", "Taskbar budget progress"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) };
             taskbarLbl.SetResourceReference(TextBlock.ForegroundProperty, "SkinText");
             string[] taskbarKeys = { "auto", "always", "off" };
-            string[] taskbarLabels = { UiText.T("仅主面板显示（迷你/灵动岛隐藏）", "Main panel only (hide in mini/island)"), UiText.T("始终显示", "Always show"), UiText.T("关闭", "Off") };
+            string[] taskbarLabels = { UiText.T("仅主面板显示（迷你/灵动岛置顶时隐藏）", "Main panel only (hide in pinned mini/island)"), UiText.T("始终显示", "Always show"), UiText.T("关闭", "Off") };
             var taskbarCombo = new ComboBox { ItemsSource = taskbarLabels, SelectedIndex = Math.Max(0, Array.IndexOf(taskbarKeys, preferences.TaskbarProgressMode)), MinHeight = 28, Background = Brushes.White, Foreground = Brushes.Black };
             taskbarCombo.SelectionChanged += (_, _) => { if (taskbarCombo.SelectedIndex >= 0) { preferences.TaskbarProgressMode = taskbarKeys[taskbarCombo.SelectedIndex]; preferences.ShowInTaskbarWithProgress = preferences.TaskbarProgressMode != "off"; UpdateTaskbarProgress(); SavePreferences(); } };
             Grid.SetColumn(taskbarCombo, 1);

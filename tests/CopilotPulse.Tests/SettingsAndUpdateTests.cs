@@ -417,5 +417,18 @@ public sealed class SettingsAndUpdateTests : IDisposable
         islandPrefs.IslandHoverDelayMs = 1000;
         SettingsPolicy.Normalize(islandPrefs);
         Assert.Equal(1000, islandPrefs.IslandHoverDelayMs);
+
+        foreach (string mode in new[] { "mini", "island", "compact", "full" })
+            foreach (string tbMode in new[] { "auto", "always", "off" })
+                Assert.True(SettingsPolicy.ShouldShowInTaskbar(mode, tbMode, false));
+
+        Assert.False(SettingsPolicy.ShouldShowInTaskbar("mini", "auto", true));
+        Assert.False(SettingsPolicy.ShouldShowInTaskbar("island", "auto", true));
+        Assert.True(SettingsPolicy.ShouldShowInTaskbar("compact", "auto", true));
+        Assert.True(SettingsPolicy.ShouldShowInTaskbar("full", "auto", true));
+        Assert.True(SettingsPolicy.ShouldShowInTaskbar("mini", "always", true));
+        Assert.True(SettingsPolicy.ShouldShowInTaskbar("island", "always", true));
+        Assert.False(SettingsPolicy.ShouldShowInTaskbar("compact", "off", true));
+        Assert.False(SettingsPolicy.ShouldShowInTaskbar("mini", "off", true));
     }
 }

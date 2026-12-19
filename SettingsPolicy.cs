@@ -14,6 +14,16 @@ public static class SettingsPolicy
     public static readonly string[] NumberFonts = { "skin", "Segoe UI", "Bahnschrift", "Consolas", "Cascadia Mono", "Georgia", "Impact" };
     public static string ResolveFont(string fallback, Preferences p) => p.NumberFont == "skin" ? fallback : p.NumberFont;
     public static decimal? QuotaPercent(Account a) => a.Limit > 0 ? a.Cost / a.Limit.Value * 100 : null;
+    public static bool ShouldShowInTaskbar(string? displayMode, string? taskbarProgressMode, bool topmost)
+    {
+        if (!topmost) return true;
+        return taskbarProgressMode switch
+        {
+            "always" => true,
+            "off" => false,
+            _ => displayMode is not ("mini" or "island")
+        };
+    }
     public static bool IsValidWebhookUrl(string? url)
     {
         if (!Uri.TryCreate(url?.Trim(), UriKind.Absolute, out var uri)) return false;

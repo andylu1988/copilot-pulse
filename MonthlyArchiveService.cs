@@ -45,7 +45,18 @@ public static class MonthlyArchiveService
             {
                 temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
                 File.WriteAllText(temp, json);
-                File.Move(temp, path, true);
+                for (int attempt = 0; ; attempt++)
+                {
+                    try
+                    {
+                        File.Move(temp, path, true);
+                        break;
+                    }
+                    catch (Exception ex) when (attempt < 3 && ex is UnauthorizedAccessException or IOException)
+                    {
+                        System.Threading.Thread.Sleep(25 * (attempt + 1));
+                    }
+                }
                 temp = null;
                 written++;
             }
