@@ -36,8 +36,10 @@ public partial class MainWindow : Window
         if (RenderOptions.ProcessRenderMode == System.Windows.Interop.RenderMode.SoftwareOnly)
         {
             SurfaceShadow.Effect = null;
+            SurfaceShadow.CacheMode = null;
             SurfaceShadow.Opacity = 0.28;
             SurfaceShadow.Margin = new Thickness(9, 11, 9, 8);
+            IslandGlowHalo.Effect = null;
         }
         else
         {

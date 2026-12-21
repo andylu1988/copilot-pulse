@@ -5,6 +5,17 @@ namespace CopilotPulse;
 
 public static class ErrorLogPolicy
 {
+    public const int RenderThreadFailureHResult = unchecked((int)0x88980406);
+
+    public static bool IsRenderThreadFailure(Exception? exception)
+    {
+        for (Exception? current = exception; current != null; current = current.InnerException)
+        {
+            if (current.HResult == RenderThreadFailureHResult) return true;
+        }
+        return false;
+    }
+
     public static string Format(string source, Exception exception, DateTimeOffset timestamp)
     {
         // Never log exception messages or inner messages because WebView/OAuth exceptions may embed URLs or account details.

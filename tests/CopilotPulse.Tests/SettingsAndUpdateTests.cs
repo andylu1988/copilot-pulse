@@ -430,5 +430,11 @@ public sealed class SettingsAndUpdateTests : IDisposable
         Assert.True(SettingsPolicy.ShouldShowInTaskbar("island", "always", true));
         Assert.False(SettingsPolicy.ShouldShowInTaskbar("compact", "off", true));
         Assert.False(SettingsPolicy.ShouldShowInTaskbar("mini", "off", true));
+
+        var renderFailure = new System.Runtime.InteropServices.COMException("UCEERR_RENDERTHREADFAILURE", ErrorLogPolicy.RenderThreadFailureHResult);
+        Assert.True(ErrorLogPolicy.IsRenderThreadFailure(renderFailure));
+        Assert.True(ErrorLogPolicy.IsRenderThreadFailure(new InvalidOperationException("wrapped", renderFailure)));
+        Assert.False(ErrorLogPolicy.IsRenderThreadFailure(new InvalidOperationException("normal")));
+        Assert.False(ErrorLogPolicy.IsRenderThreadFailure(null));
     }
 }

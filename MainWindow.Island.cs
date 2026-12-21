@@ -220,13 +220,15 @@ public partial class MainWindow
         var secondaryColor = ((SolidColorBrush)Brush(SkinTheme.Current.Secondary)).Color;
         var edgeColor = ((SolidColorBrush)Brush(SkinTheme.Current.Edge)).Color;
         IslandGlowHalo.SetState(ratio, primaryColor, secondaryColor, edgeColor);
-        IslandGlowShadow.Color = primaryColor;
+        bool hasGlowShadow = IslandGlowHalo.Effect != null;
+        if (hasGlowShadow) IslandGlowShadow.Color = primaryColor;
 
         bool isVisibleIsland = IsVisible && preferences.DisplayMode == "island" && !PlatformRuntime.SessionLocked;
         bool animateGlow = isVisibleIsland && !preferences.ReduceMotion && SkinTheme.Current.Id != "eink" && SystemParameters.ClientAreaAnimation;
-        int gpuFps = PlatformRuntime.CurrentPower().OnBattery ? 30 : 60;
+        bool softwareRender = RenderOptions.ProcessRenderMode == System.Windows.Interop.RenderMode.SoftwareOnly;
+        int gpuFps = softwareRender ? 20 : (PlatformRuntime.CurrentPower().OnBattery ? 30 : 60);
         IslandGlowHalo.SetMotion(animateGlow, gpuFps);
-        IslandGlowShadow.BlurRadius = 12;
+        if (hasGlowShadow) IslandGlowShadow.BlurRadius = 12;
         if (animateGlow)
         {
             if (!islandGlowAnimating)
@@ -240,22 +242,25 @@ public partial class MainWindow
                 System.Windows.Media.Animation.Timeline.SetDesiredFrameRate(pulse, gpuFps);
                 IslandGlowHalo.BeginAnimation(OpacityProperty, pulse);
 
-                var shadowPulse = new System.Windows.Media.Animation.DoubleAnimation(0.30, 0.95, TimeSpan.FromMilliseconds(1800))
+                if (hasGlowShadow)
                 {
-                    AutoReverse = true,
-                    RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever
-                };
-                System.Windows.Media.Animation.Timeline.SetDesiredFrameRate(shadowPulse, gpuFps);
-                IslandGlowShadow.BeginAnimation(System.Windows.Media.Effects.DropShadowEffect.OpacityProperty, shadowPulse);
+                    var shadowPulse = new System.Windows.Media.Animation.DoubleAnimation(0.30, 0.95, TimeSpan.FromMilliseconds(1800))
+                    {
+                        AutoReverse = true,
+                        RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever
+                    };
+                    System.Windows.Media.Animation.Timeline.SetDesiredFrameRate(shadowPulse, gpuFps);
+                    IslandGlowShadow.BeginAnimation(System.Windows.Media.Effects.DropShadowEffect.OpacityProperty, shadowPulse);
+                }
             }
         }
         else
         {
             IslandGlowHalo.BeginAnimation(OpacityProperty, null);
-            IslandGlowShadow.BeginAnimation(System.Windows.Media.Effects.DropShadowEffect.OpacityProperty, null);
+            if (hasGlowShadow) IslandGlowShadow.BeginAnimation(System.Windows.Media.Effects.DropShadowEffect.OpacityProperty, null);
             islandGlowAnimating = false;
             IslandGlowHalo.Opacity = 0.85;
-            IslandGlowShadow.Opacity = 0.65;
+            if (hasGlowShadow) IslandGlowShadow.Opacity = 0.65;
         }
     }
 

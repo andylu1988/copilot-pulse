@@ -4,9 +4,9 @@
 
 Windows 桌面小组件，读取 Microsoft 内部 Copilot Consumption 页面，显示 Overall 月度累计、模型分类 Cost 构成（矢量环形图）、24 小时编程生物钟 AI 战报、历史趋势、预算节奏、任务计量观测增量与短时突增预警。支持完整 / 紧凑 / 迷你 / 灵动岛四种形态、任务栏进度条、22 套皮肤（默认矩阵雨）、中英文界面、Webhook / 状态摘要导出与本机持久化记录。
 
-**当前正式版：v1.20.6 · 2026-12-19 · Windows x64 / ARM64（提供 `.zip` 便携包与 `.exe` 安装包）**
+**当前正式版：v1.20.7 · 2026-12-21 · Windows x64 / ARM64（提供 `.zip` 便携包与 `.exe` 安装包）**
 
-[正式版下载](https://github.com/andylu1988/copilot-pulse/releases/latest) · [v1.20.6 发布说明](docs/RELEASE-v1.20.6.md) · [v1.20.5 发布说明](docs/RELEASE-v1.20.5.md) · [v1.20.4 发布说明](docs/RELEASE-v1.20.4.md) · [v1.20.3 发布说明](docs/RELEASE-v1.20.3.md) · [v1.20.2 发布说明](docs/RELEASE-v1.20.2.md) · [v1.20.1 发布说明](docs/RELEASE-v1.20.1.md) · [v1.20.0 发布说明](docs/RELEASE-v1.20.0.md) · [v1.19.2 发布说明](docs/RELEASE-v1.19.2.md) · [v1.19.1 发布说明](docs/RELEASE-v1.19.1.md) · [v1.19.0 完整特性](docs/RELEASE-v1.19.0.md) · [1.12.0 之后全部更新](docs/UPDATES-SINCE-v1.12.0.md) · [中文指南](docs/USER-GUIDE.zh-CN.md) · [English guide](docs/USER-GUIDE.en.md) · [English](#v120-highlights-clockwise-island-halo-ring-3-tier-drawer--geek-toolkit)
+[正式版下载](https://github.com/andylu1988/copilot-pulse/releases/latest) · [v1.20.7 发布说明](docs/RELEASE-v1.20.7.md) · [v1.20.6 发布说明](docs/RELEASE-v1.20.6.md) · [v1.20.5 发布说明](docs/RELEASE-v1.20.5.md) · [v1.20.4 发布说明](docs/RELEASE-v1.20.4.md) · [v1.20.3 发布说明](docs/RELEASE-v1.20.3.md) · [v1.20.2 发布说明](docs/RELEASE-v1.20.2.md) · [v1.20.1 发布说明](docs/RELEASE-v1.20.1.md) · [v1.20.0 发布说明](docs/RELEASE-v1.20.0.md) · [v1.19.2 发布说明](docs/RELEASE-v1.19.2.md) · [v1.19.1 发布说明](docs/RELEASE-v1.19.1.md) · [v1.19.0 完整特性](docs/RELEASE-v1.19.0.md) · [1.12.0 之后全部更新](docs/UPDATES-SINCE-v1.12.0.md) · [中文指南](docs/USER-GUIDE.zh-CN.md) · [English guide](docs/USER-GUIDE.en.md) · [English](#v120-highlights-clockwise-island-halo-ring-3-tier-drawer--geek-toolkit)
 
 > 下方截图均由当前版本实际 WPF 控件结合 Matrix 皮肤与隔离虚构数据渲染。静态截图是动画的一帧；正式菜单没有只读演示入口。 / Screenshots use the actual WPF app, Matrix skin and isolated fictional data.
 
@@ -14,7 +14,9 @@ Windows 桌面小组件，读取 Microsoft 内部 Copilot Consumption 页面，�
 
 ## v1.20 新特性：12 点顺时针灵动岛光圈、三段式悬浮仪表盘、极客战报徽章与终端集成
 
-**v1.20.6 已发布。** 在 [v1.19.0](docs/RELEASE-v1.19.0.md) 的基础上全面打磨灵动岛交互、60 FPS 流光动效与极客生态，详见 [v1.20.6](docs/RELEASE-v1.20.6.md) / [v1.20.5](docs/RELEASE-v1.20.5.md) / [v1.20.4](docs/RELEASE-v1.20.4.md) / [v1.20.3](docs/RELEASE-v1.20.3.md) / [v1.20.0](docs/RELEASE-v1.20.0.md) 发布说明：
+**v1.20.7 已发布。** 在 [v1.19.0](docs/RELEASE-v1.19.0.md) 的基础上全面打磨灵动岛交互、60 FPS 流光动效与极客生态，详见 [v1.20.7](docs/RELEASE-v1.20.7.md) / [v1.20.6](docs/RELEASE-v1.20.6.md) / [v1.20.5](docs/RELEASE-v1.20.5.md) / [v1.20.4](docs/RELEASE-v1.20.4.md) / [v1.20.3](docs/RELEASE-v1.20.3.md) / [v1.20.0](docs/RELEASE-v1.20.0.md) 发布说明：
+
+- **ARM64 渲染线程崩溃修复 & 异常自愈重启**：修复 ARM64 灵动岛模式下 `UCEERR_RENDERTHREADFAILURE` 导致的「组件遇到错误」死循环与退出崩溃（软渲染下自动剥离 `DropShadowEffect` 与 `BitmapCache`，x64 硬件渲染效果不变），并在渲染线程失效时自动无感重启恢复。
 
 - **不置顶始终保留任务栏图标**：窗口未置顶时，无论处于哪种形态或任务栏进度条模式，均保留显示 Windows 任务栏图标以便随时切回，切换置顶状态即时联动。
 
@@ -178,7 +180,7 @@ Windows 桌面小组件，读取 Microsoft 内部 Copilot Consumption 页面，�
 
 ## 安装、登录与数据 / Installation, sign-in and data
 
-1. 当前正式版为 [v1.20.6](https://github.com/andylu1988/copilot-pulse/releases/tag/v1.20.6)，支持 Windows 10 1809+ / Windows 11（提供 `x64` 与原生 `ARM64` 便携 `.zip` 包及 `.exe` 安装包；如浏览器拦截 `.exe` 下载，推荐直接下载 `.zip` 解压运行），需 WebView2。
+1. 当前正式版为 [v1.20.7](https://github.com/andylu1988/copilot-pulse/releases/tag/v1.20.7)，支持 Windows 10 1809+ / Windows 11（提供 `x64` 与原生 `ARM64` 便携 `.zip` 包及 `.exe` 安装包；如浏览器拦截 `.exe` 下载，推荐直接下载 `.zip` 解压运行），需 WebView2。
 2. 启动后点击 **连接 Microsoft 账户**，使用自己的、有源站权限的公司账户完成官方登录，等待首个成功同步。
 3. WebView2 尝试 Windows 公司账户 SSO，不保证复用浏览器会话或 PRT。安装包不含作者账号、会话或密钥。
 4. 正式版支持每小时检查、按系统架构（`x64` / `ARM64`）匹配下载、SHA-256 校验、48 小时提醒期及静默安装重启客户端；Windows 无需重启（Windows on ARM 上的旧版 x64 仿真安装会自动升级切换至原生 ARM64 版）。
@@ -191,13 +193,15 @@ Windows 桌面小组件，读取 Microsoft 内部 Copilot Consumption 页面，�
 
 这是个人开发的非官方辅助工具，金额为源页面 INTERNAL USD，请以源站为准。本地文件未额外加密；匿名任务导出仍含时间、金额和任务 ID，分享前应检查。诊断报告、状态摘要及 Webhook 负载均排除账户、登录名、凭据、Cookie 和网页正文。
 
-Install the stable `x64` or native `ARM64` release ([v1.20.6](https://github.com/andylu1988/copilot-pulse/releases/tag/v1.20.6) — portable `.zip` recommended if browsers block `.exe` downloads, or `.exe` installer), connect your own authorized corporate account, and wait for synchronization. WebView2 attempts Windows-account SSO; browser-session/PRT reuse is not guaranteed. No author credentials are included. Stable clients support hourly architecture-aware update checks (`x64` / `arm64`, migrating emulated ARM64 installs to native `arm64`), preferring `.zip` packages with SHA-256 checksum verification and safe in-place rollback (with `.exe` fallback); unopened notices trigger unattended installation after 48 hours. Local unencrypted history, task, sampling, preference, and optional `status-summary.json` files survive upgrades and uninstalls; missing gaps cannot be backfilled. This is an unofficial observation tool; source readings remain authoritative.
+Install the stable `x64` or native `ARM64` release ([v1.20.7](https://github.com/andylu1988/copilot-pulse/releases/tag/v1.20.7) — portable `.zip` recommended if browsers block `.exe` downloads, or `.exe` installer), connect your own authorized corporate account, and wait for synchronization. WebView2 attempts Windows-account SSO; browser-session/PRT reuse is not guaranteed. No author credentials are included. Stable clients support hourly architecture-aware update checks (`x64` / `arm64`, migrating emulated ARM64 installs to native `arm64`), preferring `.zip` packages with SHA-256 checksum verification and safe in-place rollback (with `.exe` fallback); unopened notices trigger unattended installation after 48 hours. Local unencrypted history, task, sampling, preference, and optional `status-summary.json` files survive upgrades and uninstalls; missing gaps cannot be backfilled. This is an unofficial observation tool; source readings remain authoritative.
 
 ---
 
 ## v1.20 highlights: Clockwise Island Halo Ring, 3-Tier Drawer & Geek Toolkit
 
-**v1.20.6 is available.** Builds on [v1.19.0](docs/RELEASE-v1.19.0.md) with 60 FPS GPU animations, refined visualizations, and developer integrations ([v1.20.6](docs/RELEASE-v1.20.6.md) / [v1.20.5](docs/RELEASE-v1.20.5.md) / [v1.20.4](docs/RELEASE-v1.20.4.md) / [v1.20.3](docs/RELEASE-v1.20.3.md) / [v1.20.0](docs/RELEASE-v1.20.0.md)):
+**v1.20.7 is available.** Builds on [v1.19.0](docs/RELEASE-v1.19.0.md) with 60 FPS GPU animations, refined visualizations, and developer integrations ([v1.20.7](docs/RELEASE-v1.20.7.md) / [v1.20.6](docs/RELEASE-v1.20.6.md) / [v1.20.5](docs/RELEASE-v1.20.5.md) / [v1.20.4](docs/RELEASE-v1.20.4.md) / [v1.20.3](docs/RELEASE-v1.20.3.md) / [v1.20.0](docs/RELEASE-v1.20.0.md)):
+
+- **ARM64 Render-Thread Stability & Auto-Recovery**: Fixes the ARM64 `UCEERR_RENDERTHREADFAILURE (0x88980406)` error loop in Dynamic Island mode by applying `SoftwareOnly` before `base.OnStartup`, stripping `DropShadowEffect` and `BitmapCache` under software rendering (x64 hardware visuals unchanged), and adding guarded one-shot auto-recovery if the WPF render thread fails.
 
 - **Keep Taskbar Icon When Unpinned**: Whenever `Always on top` is off, the Windows taskbar button remains visible across every mode (Full, Compact, Mini, Dynamic Island) and taskbar progress setting, updating immediately on pin toggle.
 

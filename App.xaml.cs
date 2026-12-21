@@ -15,6 +15,7 @@ public partial class App : Application
     }
 
     private SingleInstanceGuard? singleInstance;
+    private bool recoveringRenderThread;
 
     public static StartupOptions Options { get; private set; } = StartupOptions.Parse(
         Array.Empty<string>(), false, false, null, null, DataStorage.SharedDirectory);
@@ -62,6 +63,9 @@ public partial class App : Application
 
         try
         {
+            if (Options.ForceSoftwareRendering)
+                System.Windows.Media.RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
+
             if (Options.ApplyUpdateRequested)
             {
                 ShutdownMode = ShutdownMode.OnExplicitShutdown;
@@ -75,9 +79,6 @@ public partial class App : Application
 
             base.OnStartup(e);
             TraceStartup("startup");
-
-            if (Options.ForceSoftwareRendering)
-                System.Windows.Media.RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
 
             string? lockDirectory = !Demo && !Smoke ? DataDirectory : null;
             if (!Demo) Directory.CreateDirectory(DataDirectory);
@@ -123,6 +124,33 @@ public partial class App : Application
                     }
                     args.Handled = true;
                     Shutdown(1);
+                    return;
+                }
+                if (!Demo && ErrorLogPolicy.IsRenderThreadFailure(args.Exception))
+                {
+                    if (recoveringRenderThread) { args.Handled = true; return; }
+                    recoveringRenderThread = true;
+                    ErrorLogPolicy.TryAppend(DataDirectory, "render-thread", args.Exception);
+                    TraceStartup($"render-thread failure 0x{args.Exception.HResult:X8}");
+                    args.Handled = true;
+                    singleInstance?.Dispose();
+                    singleInstance = null;
+                    if (Environment.GetEnvironmentVariable("COPILOTPULSE_RENDER_RECOVERY") != "1"
+                        && Environment.ProcessPath is string exePath
+                        && !string.IsNullOrWhiteSpace(exePath))
+                    {
+                        try
+                        {
+                            var psi = new ProcessStartInfo(exePath, "--review-software") { UseShellExecute = false };
+                            psi.Environment["COPILOTPULSE_RENDER_RECOVERY"] = "1";
+                            Process.Start(psi);
+                        }
+                        catch { }
+                        Environment.Exit(0);
+                        return;
+                    }
+                    MessageBox.Show(UiText.Get("App_ComponentError"), "Copilot Pulse");
+                    Environment.Exit(1);
                     return;
                 }
                 ErrorLogPolicy.TryAppend(DataDirectory, "dispatcher", args.Exception);

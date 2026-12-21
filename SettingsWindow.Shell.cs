@@ -44,7 +44,7 @@ internal sealed partial class SettingsWindow
         shellClose.Content = "✕"; shellClose.Width = 36; shellClose.Height = 34; shellClose.HorizontalAlignment = HorizontalAlignment.Right; shellClose.VerticalAlignment = VerticalAlignment.Top;
         shellClose.Click += (_, _) => Close(); header.Children.Add(shellClose); root.Children.Add(header);
         var middle = new Grid(); middle.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(162) }); middle.ColumnDefinitions.Add(new ColumnDefinition());
-        Grid.SetRow(middle, 1); root.Children.Add(middle); navigation.Margin = new Thickness(0, 0, 18, 0); navigation.CacheMode = new System.Windows.Media.BitmapCache(); middle.Children.Add(navigation);
+        Grid.SetRow(middle, 1); root.Children.Add(middle); navigation.Margin = new Thickness(0, 0, 18, 0); if (RenderOptions.ProcessRenderMode != System.Windows.Interop.RenderMode.SoftwareOnly) navigation.CacheMode = new System.Windows.Media.BitmapCache(); middle.Children.Add(navigation);
         var card = new Border { CornerRadius = new CornerRadius(14), BorderBrush = new SolidColorBrush(Color.FromArgb(65, 150, 194, 200)), BorderThickness = new Thickness(1), ClipToBounds = true };
         var cardLayers = new Grid(); cardLayers.Children.Add(new GlassBackdrop()); cardLayers.Children.Add(new Border { Background = new SolidColorBrush(Color.FromArgb(90, 8, 18, 25)) }); cardLayers.Children.Add(pageHost); card.Child = cardLayers;
         Grid.SetColumn(card, 1); middle.Children.Add(card);

@@ -1,5 +1,12 @@
 # 变更记录 / Changelog
 
+## v1.20.7 · 2026-12-21
+
+修复 ARM64 平台在灵动岛模式下因 `DropShadowEffect` / `BitmapCache` 触发 WPF `UCEERR_RENDERTHREADFAILURE (0x88980406)` 导致的无限「组件遇到错误」弹窗与退出崩溃问题（提前应用 `SoftwareOnly`、软渲染下剥离 `DropShadowEffect` 与 `BitmapCache` 并降至 20 FPS，x64 硬件渲染视觉保持不变）；同时为渲染线程失效新增一次性自动无感重启与防循环守卫。[发布说明](docs/RELEASE-v1.20.7.md)。
+
+Fixes the ARM64 WPF `UCEERR_RENDERTHREADFAILURE (0x88980406)` render-thread failure and repeated component-error loop in Dynamic Island mode (applies `SoftwareOnly` before `base.OnStartup`, strips `DropShadowEffect` and `BitmapCache` under software rendering while capping Island halo animation at 20 FPS, leaving x64 hardware rendering visuals unchanged), and adds guarded one-shot automatic process recovery if the WPF render thread fails. [Release notes](docs/RELEASE-v1.20.7.md).
+
+
 ## v1.20.6 · 2026-12-19
 
 优化未置顶状态下的任务栏可用性：窗口处于**未置顶**时，无论完整 / 紧凑 / 迷你 / 灵动岛哪种形态或任务栏进度条设置（含「仅主面板」与「关闭」），均始终保留 Windows 任务栏图标以便随时切回，切换置顶状态即时生效；同时为月度归档 `MonthlyArchiveService` 的 `File.Move` 增加瞬时文件锁重试。[发布说明](docs/RELEASE-v1.20.6.md)。
