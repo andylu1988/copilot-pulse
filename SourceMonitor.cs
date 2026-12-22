@@ -70,12 +70,24 @@ public sealed class SourceMonitor : IDisposable
         needsRecreate = false;
     }
 
+    private CoreWebView2? TryGetCoreWebView2()
+    {
+        try { return web.CoreWebView2; }
+        catch (Exception)
+        {
+            ready = false;
+            needsRecreate = true;
+            return null;
+        }
+    }
+
     private void SetMemoryTarget(bool low)
     {
-        if (!ready || disposed || web.CoreWebView2 == null) return;
+        var core = TryGetCoreWebView2();
+        if (!ready || disposed || core == null) return;
         try
         {
-            web.CoreWebView2.MemoryUsageTargetLevel = low
+            core.MemoryUsageTargetLevel = low
                 ? CoreWebView2MemoryUsageTargetLevel.Low
                 : CoreWebView2MemoryUsageTargetLevel.Normal;
         }
@@ -153,7 +165,7 @@ public sealed class SourceMonitor : IDisposable
     private async Task<bool> EnsureInitializedLockedAsync(bool manual)
     {
         if (disposed) return false;
-        if (ready && web.CoreWebView2 != null) return true;
+        if (ready && TryGetCoreWebView2() != null) return true;
         if (!recovery.CanAttemptRecovery(DateTimeOffset.UtcNow, manual)) return false;
         if (manual) recovery.ResetForManualRetry();
         if (needsRecreate) RecreateWebViewControl();
@@ -231,50 +243,72 @@ public sealed class SourceMonitor : IDisposable
             window.Show();
             window.Activate();
         }
-        await browserGate.WaitAsync();
         try
         {
-            if (disposed) return;
-            if (!await EnsureInitializedLockedAsync(manual: true)) return;
-            await RefreshCoreAsync();
+            await browserGate.WaitAsync();
+            try
+            {
+                if (disposed) return;
+                if (!await EnsureInitializedLockedAsync(manual: true)) return;
+                await RefreshCoreAsync();
+            }
+            finally { browserGate.Release(); }
+            if (!disposed && !window.IsVisible) { SetMemoryTarget(true); await ParkIdleAsync(); }
         }
-        finally { browserGate.Release(); }
-        if (!disposed && !window.IsVisible) { SetMemoryTarget(true); await ParkIdleAsync(); }
+        catch (OperationCanceledException) when (disposed) { }
+        catch (Exception ex)
+        {
+            ready = false;
+            needsRecreate = true;
+            ErrorLogPolicy.TryAppend(App.DataDirectory, "monitor", ex);
+            if (!disposed) Status?.Invoke("network");
+        }
     }
 
     public async Task RefreshAsync(bool manual = false)
     {
         if (disposed) return;
-        await browserGate.WaitAsync();
         try
         {
-            if (disposed) return;
-            if (!ready || web.CoreWebView2 == null)
+            await browserGate.WaitAsync();
+            try
             {
-                if (!await EnsureInitializedLockedAsync(manual)) return;
+                if (disposed) return;
+                if (!ready || TryGetCoreWebView2() == null)
+                {
+                    if (!await EnsureInitializedLockedAsync(manual)) return;
+                }
+                await RefreshCoreAsync();
             }
-            await RefreshCoreAsync();
+            finally { browserGate.Release(); }
+            if (!disposed && !window.IsVisible) { SetMemoryTarget(true); await ParkIdleAsync(); }
         }
-        finally { browserGate.Release(); }
-        if (!disposed && !window.IsVisible) { SetMemoryTarget(true); await ParkIdleAsync(); }
+        catch (OperationCanceledException) when (disposed) { }
+        catch (Exception ex)
+        {
+            ready = false;
+            needsRecreate = true;
+            ErrorLogPolicy.TryAppend(App.DataDirectory, "monitor", ex);
+            if (!disposed) Status?.Invoke("network");
+        }
     }
 
     private async Task RefreshCoreAsync()
     {
         if (!await WakeForNavigationAsync()) return;
-        var core = web.CoreWebView2;
+        var core = TryGetCoreWebView2();
         if (core == null) return;
         var ct = browserLifetime.Token;
-        if (window.IsVisible && !IsSource(web.Source))
-        {
-            if (web.Source == null || IsParked(web.Source)) core.Navigate(Target);
-            else Status?.Invoke("login");
-            return;
-        }
         busy = true;
         Status?.Invoke("syncing");
         try
         {
+            if (window.IsVisible && !IsSource(web.Source))
+            {
+                if (web.Source == null || IsParked(web.Source)) core.Navigate(Target);
+                else Status?.Invoke("login");
+                return;
+            }
             var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             void OnCompleted(object? s, CoreWebView2NavigationCompletedEventArgs e)
             {
@@ -492,13 +526,13 @@ public sealed class SourceMonitor : IDisposable
             try
             {
                 if (disposed || !windowRequested || !window.IsVisible) return;
-                if (!ready || web.CoreWebView2 == null)
+                if (!ready || TryGetCoreWebView2() == null)
                 {
                     if (!await EnsureInitializedLockedAsync(manual: true) || disposed || !windowRequested || !window.IsVisible) return;
                 }
                 bool navigateToTarget = parkedIdle || parking || web.Source == null || IsParked(web.Source);
                 if (!await WakeForNavigationAsync() || disposed || !windowRequested || !window.IsVisible) return;
-                var core = web.CoreWebView2;
+                var core = TryGetCoreWebView2();
                 if (core == null) return;
                 if (navigateToTarget || web.Source == null || IsParked(web.Source)) core.Navigate(Target);
             }
@@ -509,7 +543,7 @@ public sealed class SourceMonitor : IDisposable
 
     private Task<bool> WakeForNavigationAsync()
     {
-        if (!ready || disposed || web.CoreWebView2 == null) return Task.FromResult(false);
+        if (!ready || disposed || TryGetCoreWebView2() == null) return Task.FromResult(false);
         parkingGeneration++;
         parkedIdle = false;
         canParkIdle = false;
@@ -538,7 +572,7 @@ public sealed class SourceMonitor : IDisposable
 
     private async Task ParkIdleCoreAsync()
     {
-        var core = web.CoreWebView2;
+        var core = TryGetCoreWebView2();
         if (core == null || !ready || disposed) return;
         parking = true;
         int generation = parkingGeneration;

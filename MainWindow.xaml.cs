@@ -657,7 +657,11 @@ public partial class MainWindow : Window
         if (PlatformRuntime.SessionLocked || paused || status == "syncing" || DateTimeOffset.Now < nextRefresh || closing) { UpdateMainTimerInterval(); return; }
         nextRefresh = DateTimeOffset.Now.AddSeconds(preferences.RefreshSeconds);
         UpdateMainTimerInterval();
-        if (monitor != null && !monitorDeferred) await monitor.RefreshAsync();
+        if (monitor != null && !monitorDeferred)
+        {
+            try { await monitor.RefreshAsync(); }
+            catch (Exception ex) { ErrorLogPolicy.TryAppend(App.DataDirectory, "tick", ex); SetStatus("network"); }
+        }
         UpdateMainTimerInterval();
     }
 

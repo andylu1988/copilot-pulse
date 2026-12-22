@@ -1,5 +1,12 @@
 # 变更记录 / Changelog
 
+## v1.20.8 · 2026-12-22
+
+修复 WebView2 控件状态失效时 `SourceMonitor.RefreshAsync` / `MainWindow.Tick` 抛出 `InvalidOperationException (0x80131509)` 导致每 60 秒弹「组件遇到错误」的问题：新增 `TryGetCoreWebView2()` 安全访问器并在定时刷新链路中统一捕获异常与触发静默重建自愈（x64 与 ARM64 通用，零性能开销）。[发布说明](docs/RELEASE-v1.20.8.md)。
+
+Fixes the recurring 60-second `InvalidOperationException (0x80131509)` error dialog from `SourceMonitor.RefreshAsync` / `MainWindow.Tick` when WebView2 becomes invalid: adds `TryGetCoreWebView2()` and self-healing exception guards across refresh, login, wake, and idle-park paths so WebView2 silently marks `needsRecreate` and recovers without interrupting the user (x64 & ARM64, zero overhead). [Release notes](docs/RELEASE-v1.20.8.md).
+
+
 ## v1.20.7 · 2026-12-21
 
 修复 ARM64 平台在灵动岛模式下因 `DropShadowEffect` / `BitmapCache` 触发 WPF `UCEERR_RENDERTHREADFAILURE (0x88980406)` 导致的无限「组件遇到错误」弹窗与退出崩溃问题（提前应用 `SoftwareOnly`、软渲染下剥离 `DropShadowEffect` 与 `BitmapCache` 并降至 20 FPS，x64 硬件渲染视觉保持不变）；同时为渲染线程失效新增一次性自动无感重启与防循环守卫。[发布说明](docs/RELEASE-v1.20.7.md)。
