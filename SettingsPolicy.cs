@@ -24,6 +24,13 @@ public static class SettingsPolicy
             _ => displayMode is not ("mini" or "island")
         };
     }
+
+    public static bool ShouldOpenIslandDrawerAbove(double windowTop, double collapsedHeight, double drawerHeight, double workAreaTop, double workAreaBottom, double gap = 6.0)
+    {
+        double spaceBelow = workAreaBottom - (windowTop + collapsedHeight);
+        double spaceAbove = windowTop - workAreaTop;
+        return spaceBelow < drawerHeight + gap && spaceAbove > spaceBelow;
+    }
     public static bool IsValidWebhookUrl(string? url)
     {
         if (!Uri.TryCreate(url?.Trim(), UriKind.Absolute, out var uri)) return false;

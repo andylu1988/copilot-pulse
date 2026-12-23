@@ -4,9 +4,9 @@
 
 Windows 桌面小组件，读取 Microsoft 内部 Copilot Consumption 页面，显示 Overall 月度累计、模型分类 Cost 构成（矢量环形图）、24 小时编程生物钟 AI 战报、历史趋势、预算节奏、任务计量观测增量与短时突增预警。支持完整 / 紧凑 / 迷你 / 灵动岛四种形态、任务栏进度条、22 套皮肤（默认矩阵雨）、中英文界面、Webhook / 状态摘要导出与本机持久化记录。
 
-**当前正式版：v1.20.8 · 2026-12-22 · Windows x64 / ARM64（提供 `.zip` 便携包与 `.exe` 安装包）**
+**当前正式版：v1.20.9 · 2026-12-23 · Windows x64 / ARM64（提供 `.zip` 便携包与 `.exe` 安装包）**
 
-[正式版下载](https://github.com/andylu1988/copilot-pulse/releases/latest) · [v1.20.8 发布说明](docs/RELEASE-v1.20.8.md) · [v1.20.7 发布说明](docs/RELEASE-v1.20.7.md) · [v1.20.6 发布说明](docs/RELEASE-v1.20.6.md) · [v1.20.5 发布说明](docs/RELEASE-v1.20.5.md) · [v1.20.4 发布说明](docs/RELEASE-v1.20.4.md) · [v1.20.3 发布说明](docs/RELEASE-v1.20.3.md) · [v1.20.2 发布说明](docs/RELEASE-v1.20.2.md) · [v1.20.1 发布说明](docs/RELEASE-v1.20.1.md) · [v1.20.0 发布说明](docs/RELEASE-v1.20.0.md) · [v1.19.2 发布说明](docs/RELEASE-v1.19.2.md) · [v1.19.1 发布说明](docs/RELEASE-v1.19.1.md) · [v1.19.0 完整特性](docs/RELEASE-v1.19.0.md) · [1.12.0 之后全部更新](docs/UPDATES-SINCE-v1.12.0.md) · [中文指南](docs/USER-GUIDE.zh-CN.md) · [English guide](docs/USER-GUIDE.en.md) · [English](#v120-highlights-clockwise-island-halo-ring-3-tier-drawer--geek-toolkit)
+[正式版下载](https://github.com/andylu1988/copilot-pulse/releases/latest) · [v1.20.9 发布说明](docs/RELEASE-v1.20.9.md) · [v1.20.8 发布说明](docs/RELEASE-v1.20.8.md) · [v1.20.7 发布说明](docs/RELEASE-v1.20.7.md) · [v1.20.6 发布说明](docs/RELEASE-v1.20.6.md) · [v1.20.5 发布说明](docs/RELEASE-v1.20.5.md) · [v1.20.4 发布说明](docs/RELEASE-v1.20.4.md) · [v1.20.3 发布说明](docs/RELEASE-v1.20.3.md) · [v1.20.2 发布说明](docs/RELEASE-v1.20.2.md) · [v1.20.1 发布说明](docs/RELEASE-v1.20.1.md) · [v1.20.0 发布说明](docs/RELEASE-v1.20.0.md) · [v1.19.2 发布说明](docs/RELEASE-v1.19.2.md) · [v1.19.1 发布说明](docs/RELEASE-v1.19.1.md) · [v1.19.0 完整特性](docs/RELEASE-v1.19.0.md) · [1.12.0 之后全部更新](docs/UPDATES-SINCE-v1.12.0.md) · [中文指南](docs/USER-GUIDE.zh-CN.md) · [English guide](docs/USER-GUIDE.en.md) · [English](#v120-highlights-clockwise-island-halo-ring-3-tier-drawer--geek-toolkit)
 
 > 下方截图均由当前版本实际 WPF 控件结合 Matrix 皮肤与隔离虚构数据渲染。静态截图是动画的一帧；正式菜单没有只读演示入口。 / Screenshots use the actual WPF app, Matrix skin and isolated fictional data.
 
@@ -14,7 +14,9 @@ Windows 桌面小组件，读取 Microsoft 内部 Copilot Consumption 页面，�
 
 ## v1.20 新特性：12 点顺时针灵动岛光圈、三段式悬浮仪表盘、极客战报徽章与终端集成
 
-**v1.20.8 已发布。** 在 [v1.19.0](docs/RELEASE-v1.19.0.md) 的基础上全面打磨灵动岛交互、60 FPS 流光动效与极客生态，详见 [v1.20.8](docs/RELEASE-v1.20.8.md) / [v1.20.7](docs/RELEASE-v1.20.7.md) / [v1.20.6](docs/RELEASE-v1.20.6.md) / [v1.20.5](docs/RELEASE-v1.20.5.md) / [v1.20.4](docs/RELEASE-v1.20.4.md) / [v1.20.3](docs/RELEASE-v1.20.3.md) / [v1.20.0](docs/RELEASE-v1.20.0.md) 发布说明：
+**v1.20.9 已发布。** 在 [v1.19.0](docs/RELEASE-v1.19.0.md) 的基础上全面打磨灵动岛交互、60 FPS 流光动效与极客生态，详见 [v1.20.9](docs/RELEASE-v1.20.9.md) / [v1.20.8](docs/RELEASE-v1.20.8.md) / [v1.20.7](docs/RELEASE-v1.20.7.md) / [v1.20.6](docs/RELEASE-v1.20.6.md) / [v1.20.5](docs/RELEASE-v1.20.5.md) / [v1.20.4](docs/RELEASE-v1.20.4.md) / [v1.20.3](docs/RELEASE-v1.20.3.md) / [v1.20.0](docs/RELEASE-v1.20.0.md) 发布说明：
+
+- **灵动岛抽屉智能上下自适应翻转**：将灵动岛拖到屏幕下方且下方空间不足时，展开抽屉自动向上翻转显示在胶囊上方，保持胶囊原地锚定且收起/拖拽时自动还原坐标。
 
 - **WebView2 定时刷新自愈防弹窗**：为 `SourceMonitor` 与定时刷新链路增加安全访问器与异常自愈重建，彻底解决 WebView2 控件失效时每 60 秒弹出「组件遇到错误」的问题。
 
@@ -182,7 +184,7 @@ Windows 桌面小组件，读取 Microsoft 内部 Copilot Consumption 页面，�
 
 ## 安装、登录与数据 / Installation, sign-in and data
 
-1. 当前正式版为 [v1.20.8](https://github.com/andylu1988/copilot-pulse/releases/tag/v1.20.8)，支持 Windows 10 1809+ / Windows 11（提供 `x64` 与原生 `ARM64` 便携 `.zip` 包及 `.exe` 安装包；如浏览器拦截 `.exe` 下载，推荐直接下载 `.zip` 解压运行），需 WebView2。
+1. 当前正式版为 [v1.20.9](https://github.com/andylu1988/copilot-pulse/releases/tag/v1.20.9)，支持 Windows 10 1809+ / Windows 11（提供 `x64` 与原生 `ARM64` 便携 `.zip` 包及 `.exe` 安装包；如浏览器拦截 `.exe` 下载，推荐直接下载 `.zip` 解压运行），需 WebView2。
 2. 启动后点击 **连接 Microsoft 账户**，使用自己的、有源站权限的公司账户完成官方登录，等待首个成功同步。
 3. WebView2 尝试 Windows 公司账户 SSO，不保证复用浏览器会话或 PRT。安装包不含作者账号、会话或密钥。
 4. 正式版支持每小时检查、按系统架构（`x64` / `ARM64`）匹配下载、SHA-256 校验、48 小时提醒期及静默安装重启客户端；Windows 无需重启（Windows on ARM 上的旧版 x64 仿真安装会自动升级切换至原生 ARM64 版）。
@@ -195,13 +197,15 @@ Windows 桌面小组件，读取 Microsoft 内部 Copilot Consumption 页面，�
 
 这是个人开发的非官方辅助工具，金额为源页面 INTERNAL USD，请以源站为准。本地文件未额外加密；匿名任务导出仍含时间、金额和任务 ID，分享前应检查。诊断报告、状态摘要及 Webhook 负载均排除账户、登录名、凭据、Cookie 和网页正文。
 
-Install the stable `x64` or native `ARM64` release ([v1.20.8](https://github.com/andylu1988/copilot-pulse/releases/tag/v1.20.8) — portable `.zip` recommended if browsers block `.exe` downloads, or `.exe` installer), connect your own authorized corporate account, and wait for synchronization. WebView2 attempts Windows-account SSO; browser-session/PRT reuse is not guaranteed. No author credentials are included. Stable clients support hourly architecture-aware update checks (`x64` / `arm64`, migrating emulated ARM64 installs to native `arm64`), preferring `.zip` packages with SHA-256 checksum verification and safe in-place rollback (with `.exe` fallback); unopened notices trigger unattended installation after 48 hours. Local unencrypted history, task, sampling, preference, and optional `status-summary.json` files survive upgrades and uninstalls; missing gaps cannot be backfilled. This is an unofficial observation tool; source readings remain authoritative.
+Install the stable `x64` or native `ARM64` release ([v1.20.9](https://github.com/andylu1988/copilot-pulse/releases/tag/v1.20.9) — portable `.zip` recommended if browsers block `.exe` downloads, or `.exe` installer), connect your own authorized corporate account, and wait for synchronization. WebView2 attempts Windows-account SSO; browser-session/PRT reuse is not guaranteed. No author credentials are included. Stable clients support hourly architecture-aware update checks (`x64` / `arm64`, migrating emulated ARM64 installs to native `arm64`), preferring `.zip` packages with SHA-256 checksum verification and safe in-place rollback (with `.exe` fallback); unopened notices trigger unattended installation after 48 hours. Local unencrypted history, task, sampling, preference, and optional `status-summary.json` files survive upgrades and uninstalls; missing gaps cannot be backfilled. This is an unofficial observation tool; source readings remain authoritative.
 
 ---
 
 ## v1.20 highlights: Clockwise Island Halo Ring, 3-Tier Drawer & Geek Toolkit
 
-**v1.20.8 is available.** Builds on [v1.19.0](docs/RELEASE-v1.19.0.md) with 60 FPS GPU animations, refined visualizations, and developer integrations ([v1.20.8](docs/RELEASE-v1.20.8.md) / [v1.20.7](docs/RELEASE-v1.20.7.md) / [v1.20.6](docs/RELEASE-v1.20.6.md) / [v1.20.5](docs/RELEASE-v1.20.5.md) / [v1.20.4](docs/RELEASE-v1.20.4.md) / [v1.20.3](docs/RELEASE-v1.20.3.md) / [v1.20.0](docs/RELEASE-v1.20.0.md)):
+**v1.20.9 is available.** Builds on [v1.19.0](docs/RELEASE-v1.19.0.md) with 60 FPS GPU animations, refined visualizations, and developer integrations ([v1.20.9](docs/RELEASE-v1.20.9.md) / [v1.20.8](docs/RELEASE-v1.20.8.md) / [v1.20.7](docs/RELEASE-v1.20.7.md) / [v1.20.6](docs/RELEASE-v1.20.6.md) / [v1.20.5](docs/RELEASE-v1.20.5.md) / [v1.20.4](docs/RELEASE-v1.20.4.md) / [v1.20.3](docs/RELEASE-v1.20.3.md) / [v1.20.0](docs/RELEASE-v1.20.0.md)):
+
+- **Auto-Flipping Dynamic Island Drawer**: Automatically opens the Island drawer above the pill when positioned near the bottom of the screen with insufficient room below, keeping the pill anchored and restoring its collapsed position on close, drag, or mode switch.
 
 - **WebView2 Self-Healing Refresh**: Adds `TryGetCoreWebView2()` and exception guards across `SourceMonitor` and `MainWindow.Tick` so invalid WebView2 states silently mark `needsRecreate` and recover instead of raising 60-second error dialogs.
 

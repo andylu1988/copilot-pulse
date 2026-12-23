@@ -18,6 +18,9 @@ public partial class MainWindow
     private bool islandGlowAnimating;
     private bool islandPointerDown, islandDragged;
     private Point islandDownScreen;
+    private bool islandDrawerAbove;
+    private double islandCollapsedTop = double.NaN;
+    private double islandCollapsedHeight = 48.0;
 
     private void EnsureIslandTimers()
     {
@@ -87,17 +90,88 @@ public partial class MainWindow
         sb.Begin();
     }
 
+    private (double Top, double Bottom) GetIslandWorkAreaVerticalBounds()
+    {
+        try
+        {
+            var area = System.Windows.Forms.Screen.FromHandle(new System.Windows.Interop.WindowInteropHelper(this).Handle).WorkingArea;
+            var dpi = VisualTreeHelper.GetDpi(this);
+            return (area.Top / dpi.DpiScaleY, area.Bottom / dpi.DpiScaleY);
+        }
+        catch (InvalidOperationException)
+        {
+            var wa = SystemParameters.WorkArea;
+            return (wa.Top, wa.Bottom);
+        }
+    }
+
     private void SetIslandDrawerOpen(bool open)
     {
         if (preferences.DisplayMode != "island") return;
         if (open)
         {
+            if (IslandDrawer.Visibility == Visibility.Visible)
+            {
+                BuildIslandDrawerBody();
+                if (islandDrawerAbove && !double.IsNaN(islandCollapsedTop))
+                {
+                    UpdateLayout();
+                    var (workTop, _) = GetIslandWorkAreaVerticalBounds();
+                    double growth = Math.Max(0, ActualHeight - islandCollapsedHeight);
+                    automaticMove = true;
+                    Top = Math.Max(workTop, islandCollapsedTop - growth);
+                    automaticMove = false;
+                }
+                return;
+            }
+
+            islandCollapsedTop = Top;
+            islandCollapsedHeight = ActualHeight > 0 ? ActualHeight : 48.0;
             BuildIslandDrawerBody();
-            IslandDrawer.Visibility = Visibility.Visible;
+            double drawerWidth = IslandDrawer.Width > 0 ? IslandDrawer.Width : 364.0;
+            IslandDrawer.Measure(new Size(drawerWidth, double.PositiveInfinity));
+            double drawerHeight = IslandDrawer.DesiredSize.Height > 0 ? IslandDrawer.DesiredSize.Height : 300.0;
+            var (waTop, waBottom) = GetIslandWorkAreaVerticalBounds();
+            bool openAbove = SettingsPolicy.ShouldOpenIslandDrawerAbove(islandCollapsedTop, islandCollapsedHeight, drawerHeight, waTop, waBottom);
+            islandDrawerAbove = openAbove;
+
+            if (openAbove)
+            {
+                IslandDrawer.VerticalAlignment = VerticalAlignment.Top;
+                IslandDrawer.Margin = new Thickness(0, 4, 0, 42);
+                IslandPillWrap.VerticalAlignment = VerticalAlignment.Bottom;
+                IslandPillWrap.Margin = new Thickness(0, 0, 0, 0);
+                IslandDrawer.Visibility = Visibility.Visible;
+                UpdateLayout();
+                double growth = Math.Max(0, ActualHeight - islandCollapsedHeight);
+                automaticMove = true;
+                Top = Math.Max(waTop, islandCollapsedTop - growth);
+                automaticMove = false;
+            }
+            else
+            {
+                IslandPillWrap.VerticalAlignment = VerticalAlignment.Top;
+                IslandPillWrap.Margin = new Thickness(0, 4, 0, 0);
+                IslandDrawer.VerticalAlignment = VerticalAlignment.Top;
+                IslandDrawer.Margin = new Thickness(0, 42, 0, 0);
+                IslandDrawer.Visibility = Visibility.Visible;
+            }
         }
         else
         {
+            IslandPillWrap.VerticalAlignment = VerticalAlignment.Top;
+            IslandPillWrap.Margin = new Thickness(0, 4, 0, 0);
+            IslandDrawer.VerticalAlignment = VerticalAlignment.Top;
+            IslandDrawer.Margin = new Thickness(0, 42, 0, 0);
             IslandDrawer.Visibility = Visibility.Collapsed;
+            if (islandDrawerAbove && !double.IsNaN(islandCollapsedTop))
+            {
+                automaticMove = true;
+                Top = islandCollapsedTop;
+                automaticMove = false;
+            }
+            islandDrawerAbove = false;
+            islandCollapsedTop = double.NaN;
         }
     }
 
@@ -726,6 +800,7 @@ public partial class MainWindow
         islandPointerDown = false;
         islandDragged = true;
         islandOpenTimer.Stop();
+        if (IslandDrawer.Visibility == Visibility.Visible) SetIslandDrawerOpen(false);
         BeginDesktopDrag();
         try { DragMove(); }
         finally { EndDesktopDrag(); if (!App.Demo && !App.Smoke) { preferences.IslandLeft = Left; preferences.IslandTop = Top; SavePreferences(); } }

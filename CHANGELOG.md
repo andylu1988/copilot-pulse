@@ -1,5 +1,12 @@
 # 变更记录 / Changelog
 
+## v1.20.9 · 2026-12-23
+
+新增灵动岛抽屉智能上下自适应翻转：当灵动岛位于屏幕下方且下方空间不足时，自动将抽屉向上展开在胶囊上方并保持胶囊原地锚定（支持多屏与负坐标）；收起、拖拽或从抽屉切换其他模式时自动还原原始坐标，不污染位置记忆。[发布说明](docs/RELEASE-v1.20.9.md)。
+
+Automatically flips the Dynamic Island drawer above the pill when dragged near the bottom of the screen with insufficient space below, keeping the pill anchored in place (multi-monitor & negative-coordinate aware) and restoring the collapsed `Top` coordinate cleanly on close, drag, or mode switch. [Release notes](docs/RELEASE-v1.20.9.md).
+
+
 ## v1.20.8 · 2026-12-22
 
 修复 WebView2 控件状态失效时 `SourceMonitor.RefreshAsync` / `MainWindow.Tick` 抛出 `InvalidOperationException (0x80131509)` 导致每 60 秒弹「组件遇到错误」的问题：新增 `TryGetCoreWebView2()` 安全访问器并在定时刷新链路中统一捕获异常与触发静默重建自愈（x64 与 ARM64 通用，零性能开销）。[发布说明](docs/RELEASE-v1.20.8.md)。

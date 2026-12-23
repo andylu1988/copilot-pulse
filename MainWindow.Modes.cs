@@ -27,6 +27,7 @@ public partial class MainWindow
     {
         string mode=DisplayModes.Normalize(preferences.DisplayMode,preferences.Compact);
         if(appliedMode==mode)return;
+        if (appliedMode == "island" && IslandDrawer.Visibility == Visibility.Visible) SetIslandDrawerOpen(false);
         if (IsLoaded && !string.IsNullOrEmpty(appliedMode)) SaveCurrentModePosition(appliedMode);
         appliedMode=mode;preferences.DisplayMode=mode;
         if (mode is not ("mini" or "island")) preferences.Compact = mode == "compact";

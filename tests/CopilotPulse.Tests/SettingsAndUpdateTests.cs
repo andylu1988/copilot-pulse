@@ -436,5 +436,10 @@ public sealed class SettingsAndUpdateTests : IDisposable
         Assert.True(ErrorLogPolicy.IsRenderThreadFailure(new InvalidOperationException("wrapped", renderFailure)));
         Assert.False(ErrorLogPolicy.IsRenderThreadFailure(new InvalidOperationException("normal")));
         Assert.False(ErrorLogPolicy.IsRenderThreadFailure(null));
+
+        Assert.False(SettingsPolicy.ShouldOpenIslandDrawerAbove(6, 48, 320, 0, 1040));
+        Assert.True(SettingsPolicy.ShouldOpenIslandDrawerAbove(980, 48, 320, 0, 1040));
+        Assert.False(SettingsPolicy.ShouldOpenIslandDrawerAbove(400, 48, 320, 0, 1040));
+        Assert.True(SettingsPolicy.ShouldOpenIslandDrawerAbove(-60, 48, 320, -1080, 0));
     }
 }
